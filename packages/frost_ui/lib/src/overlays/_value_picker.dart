@@ -14,6 +14,7 @@ import '../primitives/keyline.dart';
 import 'adaptive_panel.dart';
 import 'menu_anchor.dart';
 import 'menu_entry.dart';
+import 'panel_bleed.dart';
 import 'sheet.dart';
 
 /// Internal shared entry point for compact selectors and sidebar overflow.
@@ -146,18 +147,25 @@ class _ValuePickerListState<T> extends State<_ValuePickerList<T>> {
   );
 
   @override
-  Widget build(BuildContext context) => FrostListScrollView(
-    fitContent: true,
-    center: _center,
-    slivers: [
-      // The selected sliver starts in the viewport on the cold frame. Earlier
-      // rows grow upward lazily; no guessed height or post-layout jump is used.
-      if (_start > 0) SliverList(delegate: SliverChildBuilderDelegate((context, index) => _row(_start - index - 1), childCount: _start)),
-      SliverList(
-        key: _center,
-        delegate: SliverChildBuilderDelegate((context, index) => _row(_start + index), childCount: widget.items.length - _start),
-      ),
-    ],
+  Widget build(BuildContext context) => FrostPanelBleed(
+    builder: (context, padding) => FrostListScrollView(
+      fitContent: true,
+      center: _center,
+      slivers: [
+        // The selected sliver starts in the viewport on the cold frame. Earlier
+        // rows grow upward lazily; no guessed height or post-layout jump is used.
+        if (_start > 0)
+          SliverPadding(
+            padding: padding,
+            sliver: SliverList(delegate: SliverChildBuilderDelegate((context, index) => _row(_start - index - 1), childCount: _start)),
+          ),
+        SliverPadding(
+          key: _center,
+          padding: padding,
+          sliver: SliverList(delegate: SliverChildBuilderDelegate((context, index) => _row(_start + index), childCount: widget.items.length - _start)),
+        ),
+      ],
+    ),
   );
 }
 

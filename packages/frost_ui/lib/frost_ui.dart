@@ -140,6 +140,7 @@ export 'src/overlays/menu_anchor.dart' show FrostMenuAnchor;
 export 'src/overlays/menu_entry.dart' show FrostMenuEntry, FrostMenuAction, FrostMenuSection, FrostMenuSubmenu, FrostMenuDivider;
 export 'src/overlays/overlay_region.dart' show FrostOverlayRegion;
 export 'src/overlays/panel_action.dart' show closeFrostPanelThen;
+export 'src/overlays/panel_bleed.dart' show FrostPanelBleed;
 export 'src/overlays/popover.dart' show FrostPopover;
 export 'src/overlays/sheet.dart' show FrostSheetDetent, FrostSheetPresentation, showFrostSheet;
 export 'src/overlays/tooltip.dart' hide FrostTooltipVisibility, FrostTooltipX;

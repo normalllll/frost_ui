@@ -195,6 +195,7 @@ const _scope = [
 const _layoutHelper = [
   // Pure layout that only makes sense inside a larger structure
   'FrostMediaHeroSource',
+  'FrostPanelBleed',
   'FrostRowLeadingExtent',
   'FrostShellDestination',
   'FrostSliverSectionsHeader',

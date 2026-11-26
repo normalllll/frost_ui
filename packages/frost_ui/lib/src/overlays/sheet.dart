@@ -18,6 +18,7 @@ import '_modal_frame.dart';
 import '_modal_route.dart';
 import 'adaptive_panel.dart';
 import 'dialogs.dart';
+import 'panel_bleed.dart';
 
 // Sheet handle geometry, compact detents and release thresholds.
 const _handleWidth = 36.0;
@@ -41,6 +42,11 @@ enum FrostSheetDetent { medium, large, fitted }
 /// A fitted sheet adopts its content's natural layout height, capped at large.
 /// With scrollable: false, a lazy viewport that cannot report a natural height
 /// fills the available height, so fitted uses large and keeps the list lazy.
+///
+/// A scrollable body scrolls with its scrollbar on the panel edge. With
+/// scrollable: false the body keeps the panel's side inset; a [FrostPanelBleed]
+/// around its own scroll view spans it to the panel edges, with the inset inside
+/// that view.
 Future<T?> showFrostSheet<T>({
   required BuildContext context,
   required WidgetBuilder builder,

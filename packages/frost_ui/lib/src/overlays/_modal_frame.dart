@@ -17,6 +17,7 @@ import '../primitives/divider.dart';
 import '../primitives/surface.dart';
 import '../primitives/text.dart';
 import '_modal_route.dart';
+import 'panel_bleed.dart';
 
 // Shared modal geometry: content insets and the gap before actions.
 const frostModalInset = 20.0;
@@ -173,7 +174,7 @@ class _FrostModalFrameState extends State<FrostModalFrame> with TickerProviderSt
                               child: Align(alignment: AlignmentDirectional.topStart, child: widget.content),
                             ),
                           )
-                        : inset(widget.content),
+                        : FrostPanelBody(inset: widget.horizontalInset, child: widget.content),
                   ),
                 ),
                 if (widget.header != null)

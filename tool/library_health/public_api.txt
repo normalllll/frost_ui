@@ -139,6 +139,7 @@ class	FrostPageTitle	navigation/window_title.dart	-	baseline-20261102
 class	FrostPager	navigation/pager.dart	-	baseline-20261102
 class	FrostPagerController	navigation/pager.dart	-	baseline-20261102
 class	FrostPalettes	foundation/tokens.dart	-	baseline-20261102
+class	FrostPanelBleed	overlays/panel_bleed.dart	-	reviewed:20261127:the panel side inset is applied inside the frame and unreachable from an app body, the library itself uses it in the value picker and sheet dialog, and it cannot be composed from existing public components
 class	FrostPathField	controls/path_field.dart	-	baseline-20261102
 class	FrostPathText	primitives/path_text.dart	-	baseline-20261102
 class	FrostPicker	controls/picker.dart	-	baseline-20261102
@@ -434,6 +435,7 @@ ctor	FrostPageIndicator.new	navigation/page_indicator.dart	count,current,key,onM
 ctor	FrostPageTitle.new	navigation/window_title.dart	id,imageUrl,kind,title	baseline-20261102
 ctor	FrostPager.new	navigation/pager.dart	autofocus,controller,indicatorPlacement,initialPage,itemBuilder,itemCount,key,onPageChanged,showsIndicator	reviewed:20261108:pager focus node is private; autofocus is the minimal hook
 ctor	FrostPalettes.new	foundation/tokens.dart	accentPresets,categorical,darkCool,darkDefaultAccent,darkNeutral,darkWarm,lightCool,lightDefaultAccent,lightNeutral,lightWarm	baseline-20261102
+ctor	FrostPanelBleed.new	overlays/panel_bleed.dart	builder,key	reviewed:20261127:the panel side inset is applied inside the frame and unreachable from an app body, the library itself uses it in the value picker and sheet dialog, and it cannot be composed from existing public components
 ctor	FrostPathField.new	controls/path_field.dart	error,help,key,label,onChoose,onReveal,path,placeholder	baseline-20261102
 ctor	FrostPathText.new	primitives/path_text.dart	key,path,role,selectable,tone	baseline-20261102
 ctor	FrostPicker.inline	controls/picker.dart	error,key,label,onChanged,options,size,value	baseline-20261102

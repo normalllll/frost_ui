@@ -13,6 +13,7 @@ import '../primitives/text.dart';
 import '_modal_frame.dart';
 import '_modal_route.dart';
 import 'adaptive_panel.dart';
+import 'panel_bleed.dart';
 import 'sheet.dart';
 
 // Regular public text-button padding, also used by full-width modal actions.
@@ -106,6 +107,8 @@ class FrostDialog extends StatelessWidget {
   final bool showsCloseButton;
 
   /// False gives a finite viewport and PrimaryScrollController to lazy content.
+  /// Such content keeps the dialog's side inset; a [FrostPanelBleed] around its
+  /// scroll view spans it to the panel edges, with the inset inside it.
   final bool scrollable;
 
   /// An optional plain action at the logical start, separated from the main
@@ -121,17 +124,21 @@ class FrostDialog extends StatelessWidget {
     forceVertical: FrostAdaptiveDialogSheet.of(context) || leadingAction != null && frostPanelUsesSheet(context),
     builder: (context, buttons, contentFocus) {
       final sheet = FrostAdaptiveDialogSheet.of(context);
-      final frame = FrostModalFrame(
+      Widget frame(double horizontalInset) => FrostModalFrame(
         header: FrostModalHeader(title: title, showsCloseButton: showsCloseButton),
         content: FocusScope(node: contentFocus, child: content),
         scrollable: scrollable,
         scrollController: sheet ? PrimaryScrollController.maybeOf(context) : null,
-        horizontalInset: sheet ? 0 : frostModalInset,
+        horizontalInset: horizontalInset,
         topInset: sheet ? 0 : frostModalInset,
         bottomInset: sheet ? 0 : frostModalInset,
         footer: buttons,
       );
-      return sheet ? frame : FrostModalSurface(width: size == FrostDialogSize.regular ? frostDialogWidth : frostWideDialogWidth, child: frame);
+      // In a sheet the frame takes over the sheet's side inset, so its own
+      // scroll view reaches the sheet's edges.
+      return sheet
+          ? FrostPanelBleed(builder: (_, padding) => frame(padding.left))
+          : FrostModalSurface(width: size == FrostDialogSize.regular ? frostDialogWidth : frostWideDialogWidth, child: frame(frostModalInset));
     },
   );
 }

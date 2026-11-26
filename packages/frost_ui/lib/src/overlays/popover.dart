@@ -11,6 +11,7 @@ import '_popover_options.dart';
 import '_popover_surface.dart';
 import 'adaptive_panel.dart';
 import 'menu_anchor.dart';
+import 'panel_bleed.dart';
 import 'sheet.dart';
 
 // Popover sizing is independent of menu item geometry.
@@ -104,7 +105,9 @@ class _PopoverPanel extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   if (title != null) ...[FrostText(title!, role: FrostTextRole.headline), const SizedBox(height: FrostGap.related)],
-                  child,
+                  // This panel pads its content itself, so a body that opens
+                  // it offers it no room to spread into.
+                  FrostPanelBody(inset: 0, child: child),
                 ],
               ),
             ),
