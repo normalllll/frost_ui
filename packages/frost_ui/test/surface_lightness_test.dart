@@ -26,10 +26,10 @@ double lstar(Color c) {
 void main() {
   test('surface lightness aligns all tones with the neutral targets', () {
     final p = FrostPalettes.pink;
-    expect(p.darkNeutral.canvas, const Color(0xFF141518));
-    expect(p.darkNeutral.surface, const Color(0xFF1B1C20));
-    expect(p.darkNeutral.surfaceRaised, const Color(0xFF24252A));
-    expect(p.lightNeutral.canvas, const Color(0xFFEFEFF2));
+    expect(p.darkNeutral.canvas, const Color(0xFF151515));
+    expect(p.darkNeutral.surface, const Color(0xFF1C1C1C));
+    expect(p.darkNeutral.surfaceRaised, const Color(0xFF252525));
+    expect(p.lightNeutral.canvas, const Color(0xFFEFEFEF));
     final targets = surfaces(p.darkNeutral);
     for (final tone in FrostTone.values) {
       final t = p.palette(Brightness.dark, tone, p.darkDefaultAccent);

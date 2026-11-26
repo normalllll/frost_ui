@@ -167,8 +167,17 @@ class FrostThemeTokens extends ThemeExtension<FrostThemeTokens> {
   }
 
   /// Small metadata stays readable on every opaque elevation. The reference
-  /// tertiary hue is retained, with only the tone raised/lowered as necessary.
-  Color get textTertiary => _overrides.textTertiary ?? _readableOnOpaqueSurfaces(isDark ? const Color(0xFF6F707A) : const Color(0xFF7A7B86), 4.5);
+  /// carries the palette's tone (grey, blue-grey or warm grey), with only its
+  /// lightness raised or lowered as necessary.
+  Color get textTertiary => _overrides.textTertiary ?? _readableOnOpaqueSurfaces(_tertiaryReference, 4.5);
+  Color get _tertiaryReference => switch ((tone, isDark)) {
+    (FrostTone.neutral, true) => const Color(0xFF717171),
+    (FrostTone.neutral, false) => const Color(0xFF7C7C7C),
+    (FrostTone.cool, true) => const Color(0xFF6F707A),
+    (FrostTone.cool, false) => const Color(0xFF7A7B86),
+    (FrostTone.warm, true) => const Color(0xFF74706B),
+    (FrostTone.warm, false) => const Color(0xFF7F7B76),
+  };
   Color get textQuaternary => _overrides.textQuaternary ?? textTertiary;
   Color get textSecondaryGlass => _overrides.textSecondaryGlass ?? frostGlassInk(surfaceRaised, textPrimary, isDark, .64, 4.5);
   Color get textTertiaryGlass => _overrides.textTertiaryGlass ?? frostGlassInk(surfaceRaised, textPrimary, isDark, isDark ? .44 : .47, 4.5);
@@ -533,18 +542,18 @@ class FrostPalettes {
       brightness: Brightness.light,
       tone: FrostTone.neutral,
       accent: _pink,
-      canvas: Color(0xFFEFEFF2),
+      canvas: Color(0xFFEFEFEF),
       surface: Color(0xFFFFFFFF),
       surfaceRaised: Color(0xFFFFFFFF),
-      surfaceInset: Color(0xFFF1F1F4),
-      surfaceMuted: Color(0xFFF8F8FA),
-      surfaceTint: Color(0xFFEFEFF2),
-      textPrimary: Color(0xFF17181C),
-      textSecondary: Color(0xA317181C),
-      disabledText: Color(0x4017181C),
+      surfaceInset: Color(0xFFF1F1F1),
+      surfaceMuted: Color(0xFFF8F8F8),
+      surfaceTint: Color(0xFFEFEFEF),
+      textPrimary: Color(0xFF181818),
+      textSecondary: Color(0xA3181818),
+      disabledText: Color(0x40181818),
       line: Color(0xFFD6D6D6),
       hoverSurface: Color(0xFFF9F9F9),
-      pressedSurface: Color(0xFFEBEBEC),
+      pressedSurface: Color(0xFFEBEBEB),
       threadLine: Color(0xFFBABABA),
       shadow: Color(0x10000000),
     ),
@@ -590,19 +599,19 @@ class FrostPalettes {
       brightness: Brightness.dark,
       tone: FrostTone.neutral,
       accent: _pink,
-      canvas: Color(0xFF141518),
-      surface: Color(0xFF1B1C20),
-      surfaceRaised: Color(0xFF24252A),
-      surfaceInset: Color(0xFF16171B),
-      surfaceMuted: Color(0xFF202126),
-      surfaceTint: Color(0xFF2C2D33),
-      textPrimary: Color(0xFFECECF0),
-      textSecondary: Color(0xFFA3A4AC),
-      disabledText: Color(0x40F1F2F4),
-      line: Color(0xFF4A4D51),
-      hoverSurface: Color(0xFF24252A),
-      pressedSurface: Color(0xFF2C2D33),
-      threadLine: Color(0xFF747A82),
+      canvas: Color(0xFF151515),
+      surface: Color(0xFF1C1C1C),
+      surfaceRaised: Color(0xFF252525),
+      surfaceInset: Color(0xFF171717),
+      surfaceMuted: Color(0xFF212121),
+      surfaceTint: Color(0xFF2D2D2D),
+      textPrimary: Color(0xFFECECEC),
+      textSecondary: Color(0xFFA5A5A5),
+      disabledText: Color(0x40F2F2F2),
+      line: Color(0xFF4D4D4D),
+      hoverSurface: Color(0xFF252525),
+      pressedSurface: Color(0xFF2D2D2D),
+      threadLine: Color(0xFF797979),
       shadow: Color(0x52000000),
     ),
     darkCool: FrostThemeTokens(
