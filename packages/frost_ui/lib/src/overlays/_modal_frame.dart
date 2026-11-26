@@ -136,51 +136,68 @@ class _FrostModalFrameState extends State<FrostModalFrame> with TickerProviderSt
   }
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: EdgeInsets.fromLTRB(widget.horizontalInset, widget.topInset, widget.horizontalInset, widget.bottomInset),
-    child: Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        if (widget.leading case final leading?) ...[leading, const SizedBox(height: FrostGap.related)],
-        if (widget.header case final header?) ...[header, SizedBox(height: widget.headerGap)],
-        Flexible(
-          child: Stack(
-            children: [
-              PrimaryScrollController(
-                controller: _scroll,
-                // Lazy slotted scrollables use the supplied controller on all
-                // platforms, rather than only on mobile platforms.
-                automaticallyInheritForPlatforms: TargetPlatform.values.toSet(),
-                // Dialog safe area and sheet detents have already kept this slot
-                // below the system top. Nested pinned content must not add it again.
-                child: MediaQuery.removePadding(
-                  context: context,
-                  removeTop: true,
-                  child: widget.scrollable ? SingleChildScrollView(controller: _scroll, child: widget.content) : widget.content,
+  Widget build(BuildContext context) {
+    // The frame spans the panel's width, so its own scroll view puts the
+    // scrollbar at the panel edge; every part takes the horizontal inset itself.
+    final sides = EdgeInsets.symmetric(horizontal: widget.horizontalInset);
+    Widget inset(Widget child) => Padding(padding: sides, child: child);
+    return Padding(
+      padding: EdgeInsets.only(top: widget.topInset, bottom: widget.bottomInset),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (widget.leading case final leading?) ...[inset(leading), const SizedBox(height: FrostGap.related)],
+          if (widget.header case final header?) ...[inset(header), SizedBox(height: widget.headerGap)],
+          Flexible(
+            child: Stack(
+              children: [
+                PrimaryScrollController(
+                  controller: _scroll,
+                  // Lazy slotted scrollables use the supplied controller on all
+                  // platforms, rather than only on mobile platforms.
+                  automaticallyInheritForPlatforms: TargetPlatform.values.toSet(),
+                  // Dialog safe area and sheet detents have already kept this slot
+                  // below the system top. Nested pinned content must not add it again.
+                  child: MediaQuery.removePadding(
+                    context: context,
+                    removeTop: true,
+                    child: widget.scrollable
+                        // As wide as the panel however narrow the content is,
+                        // which keeps its own width at the start edge.
+                        ? SizedBox(
+                            width: double.infinity,
+                            child: SingleChildScrollView(
+                              controller: _scroll,
+                              padding: sides,
+                              child: Align(alignment: AlignmentDirectional.topStart, child: widget.content),
+                            ),
+                          )
+                        : inset(widget.content),
+                  ),
                 ),
-              ),
-              if (widget.header != null)
-                Positioned(
-                  top: 0,
-                  left: 0,
-                  right: 0,
-                  child: FrostModalScrollDivider(controller: _scroll, animation: _topFade, atTop: true),
-                ),
-              if (widget.footer != null)
-                Positioned(
-                  bottom: 0,
-                  left: 0,
-                  right: 0,
-                  child: FrostModalScrollDivider(controller: _scroll, animation: _bottomFade, atTop: false),
-                ),
-            ],
+                if (widget.header != null)
+                  Positioned(
+                    top: 0,
+                    left: widget.horizontalInset,
+                    right: widget.horizontalInset,
+                    child: FrostModalScrollDivider(controller: _scroll, animation: _topFade, atTop: true),
+                  ),
+                if (widget.footer != null)
+                  Positioned(
+                    bottom: 0,
+                    left: widget.horizontalInset,
+                    right: widget.horizontalInset,
+                    child: FrostModalScrollDivider(controller: _scroll, animation: _bottomFade, atTop: false),
+                  ),
+              ],
+            ),
           ),
-        ),
-        if (widget.footer case final footer?) ...[const SizedBox(height: frostModalActionGap), footer],
-      ],
-    ),
-  );
+          if (widget.footer case final footer?) ...[const SizedBox(height: frostModalActionGap), inset(footer)],
+        ],
+      ),
+    );
+  }
 }
 
 /// Opacity is resolved from real scroll metrics at paint time on the cold

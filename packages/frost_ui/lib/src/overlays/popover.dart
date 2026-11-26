@@ -95,8 +95,10 @@ class _PopoverPanel extends StatelessWidget {
         constraints: BoxConstraints(minWidth: minimum, maxWidth: maximum),
         child: IntrinsicWidth(
           child: FrostPopoverSurface(
+            padding: const EdgeInsets.symmetric(vertical: frostPopoverContentInset),
             child: SingleChildScrollView(
               primary: false,
+              padding: const EdgeInsets.symmetric(horizontal: frostPopoverContentInset),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,

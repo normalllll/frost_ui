@@ -23,11 +23,13 @@ class FrostMenuPanel extends StatelessWidget {
           role: FrostSurfaceRole.overlay,
           borderRadius: BorderRadius.circular(FrostRadius.lg),
           child: Padding(
-            padding: const EdgeInsets.all(FrostMenuMetrics.panelInset),
+            padding: const EdgeInsets.symmetric(vertical: FrostMenuMetrics.panelInset),
             child: SingleChildScrollView(
               // An overlay owns its scrolling instead of joining the page's
               // PrimaryScrollController (RefreshView supplies one on all OSes).
               primary: false,
+              // Inside the viewport, so the scrollbar keeps the panel edge.
+              padding: const EdgeInsets.symmetric(horizontal: FrostMenuMetrics.panelInset),
               child: IntrinsicWidth(
                 child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: children),
               ),

@@ -65,7 +65,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(tester.getSize(panel).width, expected);
       expect(tester.widget<FrostSurface>(panel).borderRadius, FrostRadius.borderRadius(FrostRadius.xl));
-      expect(tester.widget<Padding>(find.descendant(of: panel, matching: find.byType(Padding)).first).padding, const EdgeInsets.all(16));
+      expect(tester.getRect(find.descendant(of: panel, matching: find.byType(Column)).first), tester.getRect(panel).deflate(16));
       await tester.sendKeyEvent(LogicalKeyboardKey.escape);
       await tester.pumpAndSettle();
     }
