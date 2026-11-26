@@ -23,8 +23,9 @@ Widget frostPageScrollbar(BuildContext context, Widget decoration) {
   );
 }
 
-/// Scroll views keep their own normal decoration and controller. Only the
-/// physical scrollbar edge changes; input, physics and caller overrides survive.
+/// Vertical scroll views keep their own normal decoration and controller, with
+/// the scrollbar at the physical right. Horizontal ones draw no scrollbar, which
+/// would lie over the content. Input, physics and explicit scrollbars survive.
 class FrostPageScrollBehavior extends ScrollBehavior {
   const FrostPageScrollBehavior(this.parent);
   final ScrollBehavior parent;
@@ -45,9 +46,8 @@ class FrostPageScrollBehavior extends ScrollBehavior {
   @override
   Widget buildOverscrollIndicator(BuildContext context, Widget child, ScrollableDetails details) => parent.buildOverscrollIndicator(context, child, details);
   @override
-  Widget buildScrollbar(BuildContext context, Widget child, ScrollableDetails details) => axisDirectionToAxis(details.direction) == Axis.vertical
-      ? frostPageScrollbar(context, parent.buildScrollbar(context, child, details))
-      : parent.buildScrollbar(context, child, details);
+  Widget buildScrollbar(BuildContext context, Widget child, ScrollableDetails details) =>
+      axisDirectionToAxis(details.direction) == Axis.vertical ? frostPageScrollbar(context, parent.buildScrollbar(context, child, details)) : child;
   @override
   bool shouldNotify(FrostPageScrollBehavior oldDelegate) => parent != oldDelegate.parent;
 }
