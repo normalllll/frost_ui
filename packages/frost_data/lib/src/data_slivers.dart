@@ -142,7 +142,7 @@ class FrostSliverDataGrid<T> extends StatelessWidget {
     required double minTileWidth,
     double spacing = FrostGap.grid,
   }) {
-    final padding = frostBrowseGridPadding(crossAxisExtent);
+    final padding = frostBrowseGridPadding(context, crossAxisExtent);
     final width = crossAxisExtent - padding.horizontal;
     final count = frostFittedColumnCount(
       width: FrostContentColumnBudget.columnWidth(context, width),

@@ -6,6 +6,7 @@ import 'package:waterfall_flow/waterfall_flow.dart';
 
 import '../foundation/metrics.dart';
 import '../foundation/spacing.dart';
+import '_column_padding_rule.dart';
 import 'content_viewport.dart';
 
 typedef FrostWaterfallGridItemBuilder<T> = Widget Function(BuildContext context, T item, int index);
@@ -250,7 +251,7 @@ class _FrostSliverWaterfallGridState<T> extends State<FrostSliverWaterfallGrid<T
     // once from the full width, so skeletons and results share column counts.
     return FrostCrossAxisSliverBuilder(
       builder: (context, crossAxisExtent) {
-        final padding = widget.padding ?? frostBrowseGridPadding(crossAxisExtent);
+        final padding = widget.padding ?? frostBrowseGridPadding(context, crossAxisExtent);
         final inset = padding.resolve(Directionality.of(context)).horizontal;
         final width = FrostContentColumnBudget.columnWidth(context, crossAxisExtent - inset);
         final textScale = MediaQuery.textScalerOf(context).scale(14) / 14;
@@ -436,11 +437,12 @@ class _RenderWaterfallReveal extends RenderProxySliver {
   }
 }
 
-/// Grid padding that lines the outer columns up with the page's section
-/// titles on both sides.
-EdgeInsets frostBrowseGridPadding(double width) {
-  final inset = FrostMetrics.browseInset(width);
-  return EdgeInsets.fromLTRB(inset, FrostGap.inline, inset, inset);
+/// Grid padding that puts the outer columns on the edges of a full-width
+/// content column on the same page, so section titles and rows above the grid
+/// line up with it on both sides and the page's scrollbar channel stays clear.
+EdgeInsets frostBrowseGridPadding(BuildContext context, double width) {
+  final sides = frostColumnPaddingRule(context, maxWidth: double.infinity)(width);
+  return EdgeInsets.fromLTRB(sides.left, FrostGap.inline, sides.right, FrostMetrics.browseInset(width));
 }
 
 // Below this text scale a phone still shows two media columns.
