@@ -1034,6 +1034,7 @@ member	FrostTextRole.caption	foundation/typography.dart	-	baseline-20261102
 member	FrostTextRole.footnote	foundation/typography.dart	-	baseline-20261102
 member	FrostTextRole.headline	foundation/typography.dart	-	baseline-20261102
 member	FrostTextRole.hero	foundation/typography.dart	-	baseline-20261102
+member	FrostTextRole.rowTitle	foundation/typography.dart	-	reviewed:20261127:row and card titles need a desktop size between control text and section headings
 member	FrostTextRole.subheadline	foundation/typography.dart	-	baseline-20261102
 member	FrostTextRole.title1	foundation/typography.dart	-	baseline-20261102
 member	FrostTextRole.title2	foundation/typography.dart	-	baseline-20261102

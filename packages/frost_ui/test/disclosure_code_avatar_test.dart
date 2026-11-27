@@ -133,6 +133,11 @@ void main() {
   });
   for (final density in [FrostDensity.compact, FrostDensity.comfortable]) {
     testWidgets('disclosure typography, density, large text and feedback $density', (tester) async {
+      // The title wraps to many lines at double text in a narrow column; the
+      // window is tall enough to hold all of them.
+      tester.view.physicalSize = const Size(800, 1000);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
       await display(
         tester,
         const FrostDisclosure(title: 'A long complete title at large scale', child: Text('Body')),

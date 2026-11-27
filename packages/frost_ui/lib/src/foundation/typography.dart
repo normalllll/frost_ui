@@ -5,7 +5,12 @@ import '_missing_theme.dart';
 
 /// Semantic text hierarchy; desktop and touch platform defaults stay stable
 /// across window widths. Text metrics never follow control density.
-enum FrostTextRole { hero, value, title1, title2, headline, body, callout, subheadline, footnote, caption }
+///
+/// The reading levels of a page are [title1] (page title), [title2] (detail
+/// title), [headline] (section heading), [rowTitle] (row and card title) and
+/// [body]. On desktop each is at least 1.15 times the next, so the levels
+/// differ by size before weight, which CJK text needs at these sizes.
+enum FrostTextRole { hero, value, title1, title2, headline, rowTitle, body, callout, subheadline, footnote, caption }
 
 @immutable
 class FrostTypography extends ThemeExtension<FrostTypography> {
@@ -34,9 +39,10 @@ class FrostTypography extends ThemeExtension<FrostTypography> {
       Map.unmodifiable({
         FrostTextRole.hero: fontBase.copyWith(fontSize: wide ? 48 : 40, fontWeight: FontWeight.w300, height: 1.1, letterSpacing: 0),
         FrostTextRole.value: fontBase.copyWith(fontSize: 28, fontWeight: FontWeight.w400, height: 1.15, letterSpacing: 0),
-        FrostTextRole.title1: fontBase.copyWith(fontSize: wide ? 24 : 28, fontWeight: FontWeight.w600, height: 1.25, letterSpacing: 0),
-        FrostTextRole.title2: fontBase.copyWith(fontSize: 18, fontWeight: FontWeight.w600, height: 1.4, letterSpacing: 0),
-        FrostTextRole.headline: fontBase.copyWith(fontSize: 16, fontWeight: FontWeight.w600, height: 1.4, letterSpacing: 0),
+        FrostTextRole.title1: fontBase.copyWith(fontSize: 28, fontWeight: FontWeight.w600, height: 1.25, letterSpacing: 0),
+        FrostTextRole.title2: fontBase.copyWith(fontSize: wide ? 22 : 18, fontWeight: FontWeight.w600, height: 1.4, letterSpacing: 0),
+        FrostTextRole.headline: fontBase.copyWith(fontSize: wide ? 18 : 16, fontWeight: FontWeight.w600, height: 1.4, letterSpacing: 0),
+        FrostTextRole.rowTitle: fontBase.copyWith(fontSize: 15, fontWeight: FontWeight.w500, height: 1.4, letterSpacing: 0),
         FrostTextRole.body: fontBase.copyWith(fontSize: 13, fontWeight: FontWeight.w400, height: 1.45, letterSpacing: 0),
         FrostTextRole.callout: fontBase.copyWith(fontSize: 14, fontWeight: FontWeight.w500, height: 1.4, letterSpacing: 0),
         FrostTextRole.subheadline: fontBase.copyWith(fontSize: 13.5, fontWeight: FontWeight.w500, height: 1.45, letterSpacing: 0),
