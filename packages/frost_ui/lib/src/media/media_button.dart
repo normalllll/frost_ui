@@ -68,10 +68,7 @@ class FrostMediaButton extends StatelessWidget {
                       ),
                       child: Text(label, style: type),
                     )
-                  : Text(
-                      label,
-                      style: TextStyle(color: mediaInk, shadows: frostMediaInkShadows),
-                    ),
+                  : Text(label, style: type),
             ),
     );
     if (!FrostVideoCommandScope.of(context)) return control;
