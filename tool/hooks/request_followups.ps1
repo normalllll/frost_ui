@@ -48,6 +48,6 @@ $pending = foreach ($file in Get-ChildItem $requests -Filter '*-*.md') {
 }
 if (-not $pending) { exit 0 }
 @(
-    'frost_ui requests leave these follow-ups for this app. Do each one, then tick it in its request file under ../frost_ui/docs/requests/:'
+    'For reference: frost_ui requests list these follow-ups for this app. They are not tasks for this session; do one only when the user asks, then tick it in its request file under ../frost_ui/docs/requests/:'
     $pending
 ) -join "`n"
