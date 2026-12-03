@@ -40,17 +40,14 @@ Color frostButtonStateLayer(FrostThemeTokens tokens, Set<WidgetState> states, Fr
   return switch (role) {
     // Solid actions keep the original accent and white labels. Hover and
     // press overlay black at .04/.08 without a white-label contrast threshold.
-    FrostFeedbackRole.primary => solidWashColor(tokens.actionFill).withValues(
+    FrostFeedbackRole.primary => frostSolidWash.withValues(
       alpha: disabled
           ? 0
-          : solidOverlayAlpha(
-              tokens.actionFill,
-              pressed
-                  ? .08
-                  : hovered
-                  ? .04
-                  : 0,
-            ),
+          : pressed
+          ? .08
+          : hovered
+          ? .04
+          : 0,
     ),
     FrostFeedbackRole.secondary || FrostFeedbackRole.quiet => frostFeedbackSurface(tokens, states),
   };

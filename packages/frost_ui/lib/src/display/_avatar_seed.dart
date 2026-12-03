@@ -32,5 +32,4 @@ Color frostAvatarSeedFill(String seed, List<Color> palette) => palette[frostSeed
 
 /// White or the solid wash (black), whichever reads better on [fill]. The better of the two is
 /// at least 4.58:1 on any colour, so the initials always meet 4.5:1.
-Color frostAvatarSeedInk(Color fill) =>
-    swatchCheckInk(fill, solidWashColor(fill));
+Color frostAvatarSeedInk(Color fill) => swatchCheckInk(fill, frostSolidWash);

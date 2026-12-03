@@ -49,7 +49,7 @@ class FrostMenuItem extends StatelessWidget {
             },
       shape: FrostRadius.shape(context, radius),
       fill: (states) => frostButtonStateLayer(tokens, states, FrostFeedbackRole.quiet),
-      ink: (states) => states.contains(WidgetState.disabled) ? tokens.textQuaternary : tokens.textPrimary,
+      ink: (states) => states.contains(WidgetState.disabled) ? tokens.disabledText : tokens.textPrimary,
       textStyle: FrostTypography.of(context).style(FrostTextRole.callout),
       iconSize: 18,
       focusReadsAsHover: true,

@@ -100,7 +100,7 @@ class FrostClickFeedbackVisual extends StatelessWidget {
       // around a shrinking rectangular image exposes square inner corners.
       content = FrostInteractionScale(
         mediaImages: mediaImages,
-        value: enabled && activeStates.contains(WidgetState.pressed) ? FrostMetrics.pressedScale(context, media: feedback == FrostClickFeedback.media) : 1,
+        value: enabled && activeStates.contains(WidgetState.pressed) ? FrostMetrics.pressedScale(media: feedback == FrostClickFeedback.media) : 1,
         child: content,
       );
     }

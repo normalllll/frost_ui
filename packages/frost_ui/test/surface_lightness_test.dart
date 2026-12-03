@@ -66,7 +66,6 @@ void main() {
         for (final surface in surfaces(t).values) {
           expect(colorContrast(t.textTertiary, surface), greaterThanOrEqualTo(4.5));
         }
-        expect(t.textQuaternary, t.textTertiary);
         expect(t.edgeHairline.a, .06);
         expect(t.fill.a, .05);
         expect(t.fillStrong.a, brightness == Brightness.dark ? .08 : .085);

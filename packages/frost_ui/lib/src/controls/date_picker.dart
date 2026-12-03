@@ -13,7 +13,7 @@ import '_field_clear_button.dart';
 import '_field_trigger.dart';
 import 'form.dart';
 
-/// A localized date field. Incoming legacy values may be outside the bounds;
+/// A localized date field. A value outside [firstDate] to [lastDate] still shows;
 /// the calendar only lets users select dates inside them.
 class FrostDatePicker extends StatefulWidget {
   FrostDatePicker({

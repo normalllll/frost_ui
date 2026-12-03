@@ -43,7 +43,6 @@ class FrostThemeTokens extends ThemeExtension<FrostThemeTokens> {
     required this.threadLine,
     required this.shadow,
     Color? textTertiary,
-    Color? textQuaternary,
     Color? textSecondaryGlass,
     Color? textTertiaryGlass,
     Color? fillSubtle,
@@ -68,7 +67,6 @@ class FrostThemeTokens extends ThemeExtension<FrostThemeTokens> {
     this.categorical = _defaultCategorical,
   }) : _overrides = (
          textTertiary: textTertiary,
-         textQuaternary: textQuaternary,
          textSecondaryGlass: textSecondaryGlass,
          textTertiaryGlass: textTertiaryGlass,
          fillSubtle: fillSubtle,
@@ -100,15 +98,15 @@ class FrostThemeTokens extends ThemeExtension<FrostThemeTokens> {
   Color get actionFill => accent;
 
   /// White labels are a product choice, without a minimum contrast threshold.
-  Color get onAction => solidLabelTone(actionFill);
+  Color get onAction => frostSolidLabel;
 
   /// Destructive fills retain their independent semantic contrast rule.
   Color get negativeFill => readableAccentTone(_negative, Color(0xFFFFFFFF), 4.5);
-  Color get onNegative => solidLabelTone(negativeFill);
+  Color get onNegative => frostSolidLabel;
 
   /// Glyphs drawn directly on the raw accent (checkbox check, switch thumb,
   /// colorScheme.onPrimary).
-  Color get onAccent => readableOnAccent(accent);
+  Color get onAccent => frostSolidLabel;
 
   /// Neutral keyboard ring, distinct from accent selection and the caret.
   Color get focus => textPrimary.withValues(alpha: isDark ? .60 : .55);
@@ -127,7 +125,6 @@ class FrostThemeTokens extends ThemeExtension<FrostThemeTokens> {
   final Color line, hoverSurface, pressedSurface, threadLine, shadow;
   final ({
     Color? textTertiary,
-    Color? textQuaternary,
     Color? textSecondaryGlass,
     Color? textTertiaryGlass,
     Color? fillSubtle,
@@ -178,7 +175,6 @@ class FrostThemeTokens extends ThemeExtension<FrostThemeTokens> {
     (FrostTone.warm, true) => const Color(0xFF74706B),
     (FrostTone.warm, false) => const Color(0xFF7F7B76),
   };
-  Color get textQuaternary => _overrides.textQuaternary ?? textTertiary;
   Color get textSecondaryGlass => _overrides.textSecondaryGlass ?? frostGlassInk(surfaceRaised, textPrimary, isDark, .64, 4.5);
   Color get textTertiaryGlass => _overrides.textTertiaryGlass ?? frostGlassInk(surfaceRaised, textPrimary, isDark, isDark ? .44 : .47, 4.5);
   Color get fillSubtle => _overrides.fillSubtle ?? textPrimary.withValues(alpha: isDark ? .03 : .025);
@@ -259,7 +255,6 @@ class FrostThemeTokens extends ThemeExtension<FrostThemeTokens> {
   // value compares equal, as at the end of a theme animation.
   List<Object> get _resolved => [
     textTertiary,
-    textQuaternary,
     textSecondaryGlass,
     textTertiaryGlass,
     fillSubtle,
@@ -353,7 +348,6 @@ class FrostThemeTokens extends ThemeExtension<FrostThemeTokens> {
     Color? threadLine,
     Color? shadow,
     Color? textTertiary,
-    Color? textQuaternary,
     Color? textSecondaryGlass,
     Color? textTertiaryGlass,
     Color? fillSubtle,
@@ -395,7 +389,6 @@ class FrostThemeTokens extends ThemeExtension<FrostThemeTokens> {
     threadLine: threadLine ?? this.threadLine,
     shadow: shadow ?? this.shadow,
     textTertiary: textTertiary ?? _overrides.textTertiary,
-    textQuaternary: textQuaternary ?? _overrides.textQuaternary,
     textSecondaryGlass: textSecondaryGlass ?? _overrides.textSecondaryGlass,
     textTertiaryGlass: textTertiaryGlass ?? _overrides.textTertiaryGlass,
     fillSubtle: fillSubtle ?? _overrides.fillSubtle,
@@ -443,7 +436,6 @@ class FrostThemeTokens extends ThemeExtension<FrostThemeTokens> {
       threadLine: mix(threadLine, other.threadLine),
       shadow: mix(shadow, other.shadow),
       textTertiary: mix(textTertiary, other.textTertiary),
-      textQuaternary: mix(textQuaternary, other.textQuaternary),
       textSecondaryGlass: mix(textSecondaryGlass, other.textSecondaryGlass),
       textTertiaryGlass: mix(textTertiaryGlass, other.textTertiaryGlass),
       fillSubtle: mix(fillSubtle, other.fillSubtle),

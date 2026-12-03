@@ -10,9 +10,13 @@ double colorContrast(Color first, Color second) {
   return (a > b ? a + .05 : b + .05) / (a > b ? b + .05 : a + .05);
 }
 
-/// White foreground for raw accent graphics. Text actions use actionFill,
-/// whose tone is resolved separately to preserve ordinary-text contrast.
-Color readableOnAccent(Color accent) => solidLabelTone(accent);
+/// Label and glyph colour on every solid fill (accent, destructive, caption
+/// hover): always white, so a custom accent keeps its own colour at rest.
+const frostSolidLabel = Color(0xFFFFFFFF);
+
+/// Hover and press darken a solid fill by laying this over it, so the fill
+/// keeps its hue at rest and only deepens under interaction.
+const frostSolidWash = Color(0xFF000000);
 
 /// Returns [accent] or the nearest tone of the same hue and saturation that
 /// reaches [minimum] contrast on [background]. Lightness moves away from the
@@ -46,12 +50,3 @@ Color _searchReadableTone(Color accent, Color background, double minimum) {
   }
   return Color(hsl.withLightness(darken ? low : high).toColor().toARGB32()).withValues(alpha: accent.a);
 }
-
-/// Product rule: always white, including custom accents and destructive fills.
-Color solidLabelTone(Color fill) => Color(0xFFFFFFFF);
-
-/// Hover and press deepen the original fill without recolouring it at rest.
-Color solidWashColor(Color fill) => Color(0xFF000000);
-
-/// Feedback retains its requested strength on the already-resolved fill.
-double solidOverlayAlpha(Color fill, double requested) => requested;

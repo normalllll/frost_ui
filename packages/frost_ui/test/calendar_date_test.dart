@@ -131,7 +131,7 @@ void main() {
     Text number(DateTime date) => tester.widget<Text>(find.descendant(of: day(date), matching: find.byType(Text)));
     expect(number(DateTime(2026, 10, 16)).style!.color, tokens.accentInk);
     expect(number(DateTime(2026, 10, 14)).style!.color, tokens.onAction);
-    expect(number(DateTime(2026, 10, 9)).style!.color, tokens.textQuaternary);
+    expect(number(DateTime(2026, 10, 9)).style!.color, tokens.disabledText);
     expect(
       tester.getSemantics(find.bySemanticsLabel(const DefaultMaterialLocalizations().formatFullDate(DateTime(2026, 10, 16)))).getSemanticsData().hint,
       'Today',

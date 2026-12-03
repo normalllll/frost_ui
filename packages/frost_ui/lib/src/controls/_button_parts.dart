@@ -689,7 +689,7 @@ class FrostButtonFrame extends StatelessWidget {
     var layer = mediaInk != null && !media.media && variant != FrostButtonVariant.prominent
         ? mediaInk.withValues(alpha: _washAlpha())
         : media.media || (destructive && feedbackRole == FrostFeedbackRole.primary)
-        ? solidWashColor(fill).withValues(alpha: !interaction.interactive ? 0 : solidOverlayAlpha(fill, _washAlpha()))
+        ? frostSolidWash.withValues(alpha: !interaction.interactive ? 0 : _washAlpha())
         : frostButtonStateLayer(tokens, interaction.states, feedbackRole);
     final shape = media.media && !media.bare && media.icon
         ? const CircleBorder()
@@ -758,7 +758,7 @@ class FrostButtonFrame extends StatelessWidget {
     var layer = mediaInk != null && !media.media
         ? mediaInk.withValues(alpha: _washAlpha())
         : media.media
-        ? solidWashColor(fill).withValues(alpha: !interaction.interactive ? 0 : solidOverlayAlpha(fill, _washAlpha()))
+        ? frostSolidWash.withValues(alpha: !interaction.interactive ? 0 : _washAlpha())
         : frostButtonStateLayer(tokens, interaction.states, FrostFeedbackRole.quiet);
     return _FramePaint(fill: fill, layer: layer, ink: ink, shape: FrostRadius.shape(context, metrics.radius), followsWindow: !media.media && mediaInk == null);
   }

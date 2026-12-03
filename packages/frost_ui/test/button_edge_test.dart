@@ -144,7 +144,7 @@ void main() {
           );
           final content = tester.getRect(find.text('Edge action'));
           final surface = tester.getRect(find.descendant(of: find.byType(FrostButton), matching: find.byType(FrostClickSurface)));
-          final columnInset = FrostMetrics.columnPadding(800).left;
+          final columnInset = FrostMetrics.browseInset(800);
           final keyline = columnInset;
           final endKeyline = 800 - columnInset;
           final startEdge = edge == FrostButtonEdgeAlignment.start;

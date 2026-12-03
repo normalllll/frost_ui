@@ -10,7 +10,7 @@ import '_on_media_chrome_scope.dart';
 import '_text_selection_chrome.dart';
 import 'surface.dart';
 
-enum FrostTextTone { primary, secondary, tertiary, quaternary, accent, positive, caution, negative, info }
+enum FrostTextTone { primary, secondary, tertiary, disabled, accent, positive, caution, negative, info }
 
 /// Heavier weights a [FrostText] can take at its role's size.
 enum FrostTextWeight {
@@ -185,7 +185,7 @@ Color _toneColor(BuildContext context, FrostTextTone tone) {
     FrostTextTone.primary => mediaInk ?? tokens.textPrimary,
     FrostTextTone.secondary => mediaInk ?? (glass ? tokens.textSecondaryGlass : tokens.textSecondary),
     FrostTextTone.tertiary => mediaInk ?? (glass ? tokens.textTertiaryGlass : tokens.textTertiary),
-    FrostTextTone.quaternary => mediaInk ?? tokens.textQuaternary,
+    FrostTextTone.disabled => mediaInk ?? tokens.disabledText,
     FrostTextTone.accent => tokens.accentInk,
     FrostTextTone.positive => tokens.positiveInk,
     FrostTextTone.caution => tokens.cautionInk,

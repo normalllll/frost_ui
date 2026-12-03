@@ -118,7 +118,7 @@ void main() {
       tokens.textPrimary,
       tokens.textSecondary,
       tokens.textTertiary,
-      tokens.textQuaternary,
+      tokens.disabledText,
       tokens.accentInk,
       tokens.positiveInk,
       tokens.cautionInk,

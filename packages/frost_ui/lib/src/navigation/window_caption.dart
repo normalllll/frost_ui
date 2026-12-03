@@ -193,7 +193,7 @@ class _LinuxCaptionButton extends StatelessWidget {
             fill: background,
             ink: (states) {
               if (breeze && (states.contains(WidgetState.hovered) || states.contains(WidgetState.pressed))) {
-                return close ? FrostCaptionColors.onClose : solidLabelTone(ink);
+                return close ? FrostCaptionColors.onClose : frostSolidLabel;
               }
               return ink;
             },

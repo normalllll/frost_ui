@@ -40,7 +40,6 @@ void main() {
       for (final tone in FrostTone.values) {
         final t = FrostPalettes.pink.palette(brightness, tone, FrostPalettes.pink.defaultAccent(brightness));
         expect(t.textTertiary.a, 1);
-        expect(t.textQuaternary, t.textTertiary);
         expect(t.disabledText.a, closeTo(.25, 1 / 255));
         for (final surface in [t.canvas, t.surface, t.surfaceRaised, t.surfaceInset, t.surfaceMuted, t.surfaceTint]) {
           final contrast = colorContrast(Color.alphaBlend(t.textTertiary, surface), surface);

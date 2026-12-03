@@ -120,7 +120,7 @@ abstract final class FrostTheme {
         cursorColor: tokens.accent,
         selectionColor: tokens.accent.withValues(alpha: .24),
         selectionHandleColor: tokens.accentInk,
-      ),
+      ),
       tooltipTheme: TooltipThemeData(
         decoration: ShapeDecoration(
           color: tokens.surfaceRaised,
@@ -156,7 +156,7 @@ abstract final class FrostTheme {
               minimumSize: Size.square(density.controlHeight),
               iconSize: FrostControlSize.regular.iconSize,
               foregroundColor: colorScheme.onSurfaceVariant,
-              disabledForegroundColor: tokens.textQuaternary,
+              disabledForegroundColor: tokens.disabledText,
               highlightColor: Colors.transparent,
               hoverColor: Colors.transparent,
               shape: _shape(config, FrostRadius.forHeight(density.controlHeight)),
@@ -174,7 +174,7 @@ abstract final class FrostTheme {
             TextButton.styleFrom(
               overlayColor: Colors.transparent,
               foregroundColor: colorScheme.onSurface,
-              disabledForegroundColor: tokens.textQuaternary,
+              disabledForegroundColor: tokens.disabledText,
               textStyle: base.textTheme.labelLarge,
               shape: _shape(config, controlRadius),
             ).copyWith(
@@ -185,7 +185,7 @@ abstract final class FrostTheme {
               overlayColor: const WidgetStatePropertyAll(Colors.transparent),
               side: frostFeedbackStyle(tokens, restingSide: BorderSide.none).side,
             ),
-      ),
+      ),
       inputDecorationTheme: InputDecorationThemeData(
         filled: true,
         fillColor: tokens.fill,
@@ -196,9 +196,9 @@ abstract final class FrostTheme {
         errorBorder: _inputBorder(tokens.negativeInk, controlRadius, width: FrostMetrics.fieldFocusWidth),
         focusedErrorBorder: _inputBorder(tokens.negativeInk, controlRadius, width: FrostMetrics.fieldFocusWidth),
         hintStyle: WidgetStateTextStyle.resolveWith(
-          (states) => base.textTheme.bodyMedium!.copyWith(color: states.contains(WidgetState.disabled) ? tokens.textQuaternary : tokens.textSecondary),
+          (states) => base.textTheme.bodyMedium!.copyWith(color: states.contains(WidgetState.disabled) ? tokens.disabledText : tokens.textSecondary),
         ),
-      ),
+      ),
     );
   }
 

@@ -49,7 +49,7 @@ class FrostContentColumnBudget extends InheritedWidget {
 }
 
 /// A page's content column: at most [maxWidth] wide, centred in any free space, and inset by
-/// [FrostMetrics.columnPadding] so every page shares the same edges.
+/// [FrostColumnPlacement.columnPadding] so every page shares the same edges.
 class FrostContentColumn extends StatelessWidget {
   const FrostContentColumn({required this.child, this.maxWidth = FrostMetrics.contentMaxWidth, super.key});
 

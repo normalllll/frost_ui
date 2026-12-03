@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:frost_ui/frost_ui.dart';
 import 'package:frost_ui/src/foundation/_media_contrast.dart';
-import 'package:frost_ui/src/foundation/color_math.dart' show colorContrast, readableOnAccent, solidLabelTone, solidOverlayAlpha, solidWashColor;
+import 'package:frost_ui/src/foundation/color_math.dart' show colorContrast;
 import 'package:material_ui/material_ui.dart';
 
 import 'support.dart';
@@ -15,23 +15,16 @@ void main() {
           final action = FrostPalettes.pink.lightNeutral.copyWith(accent: fill);
           expect(action.onAction, Colors.white);
           expect(action.actionFill, fill);
-          expect(readableOnAccent(fill), Colors.white);
-          expect(solidLabelTone(fill), Colors.white);
-          expect(solidWashColor(fill), Colors.black);
-          for (final requested in [0.0, .04, .08, .2]) {
-            final background = Color.alphaBlend(
-              solidWashColor(action.actionFill).withValues(alpha: solidOverlayAlpha(action.actionFill, requested)),
-              action.actionFill,
-            );
-            expect(solidOverlayAlpha(fill, requested), requested);
-            expect(background.computeLuminance(), lessThanOrEqualTo(fill.computeLuminance()));
-          }
-          final ink = solidLabelTone(fill);
-          expect(ink, readableOnAccent(fill));
-          for (final requested in [0.0, .04, .08, .2]) {
-            final wash = solidWashColor(fill).withValues(alpha: solidOverlayAlpha(fill, requested));
-            final background = Color.alphaBlend(wash, fill);
-            expect(background, Color.alphaBlend(Colors.black.withValues(alpha: requested), fill));
+          expect(action.onAccent, Colors.white);
+          expect(action.onNegative, Colors.white);
+          for (final (states, alpha) in [
+            (<WidgetState>{}, 0.0),
+            ({WidgetState.hovered}, .04),
+            ({WidgetState.pressed}, .08),
+          ]) {
+            final layer = frostButtonStateLayer(action, states, FrostFeedbackRole.primary);
+            expect(layer, Colors.black.withValues(alpha: alpha));
+            expect(Color.alphaBlend(layer, fill).computeLuminance(), lessThanOrEqualTo(fill.computeLuminance()));
           }
         }
       }

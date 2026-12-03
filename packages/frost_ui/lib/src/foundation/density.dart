@@ -13,19 +13,13 @@ import 'sizes.dart';
 /// Carried in the theme built by `FrostTheme.build`; read it with [of].
 @immutable
 class FrostDensity extends ThemeExtension<FrostDensity> {
-  const FrostDensity._({
-    required this.name,
-    required this.pageInset,
-    required this.rowPadding,
-    required this.railWidth,
-    this.platform = TargetPlatform.windows,
-  });
+  const FrostDensity._({required this.name, required this.rowPadding, this.platform = TargetPlatform.windows});
 
   /// Comfortable spacing; control visuals still follow the platform column.
-  static const comfortable = FrostDensity._(name: 'comfortable', pageInset: 16, rowPadding: 16, railWidth: 80);
+  static const comfortable = FrostDensity._(name: 'comfortable', rowPadding: 16);
 
   /// Pointer-sized spacing for desktop windows.
-  static const compact = FrostDensity._(name: 'compact', pageInset: 12, rowPadding: 12, railWidth: 56);
+  static const compact = FrostDensity._(name: 'compact', rowPadding: 12);
 
   static const values = [comfortable, compact];
 
@@ -38,8 +32,7 @@ class FrostDensity extends ThemeExtension<FrostDensity> {
   /// `FrostInputCapability`.
   bool get usesPointer => _pointer;
   double heightFor(FrostControlSize size) => size.visualHeight(touch: !_pointer);
-  FrostDensity forPlatform(TargetPlatform value) =>
-      value == platform ? this : FrostDensity._(name: name, pageInset: pageInset, rowPadding: rowPadding, railWidth: railWidth, platform: value);
+  FrostDensity forPlatform(TargetPlatform value) => value == platform ? this : FrostDensity._(name: name, rowPadding: rowPadding, platform: value);
 
   /// Height of compact targets: navigation and menu rows, small buttons.
   double get targetHeight => math.max(heightFor(FrostControlSize.compact), FrostControlSize.minimumHitHeight(touch: !_pointer));
@@ -51,14 +44,8 @@ class FrostDensity extends ThemeExtension<FrostDensity> {
   /// platforms keep [controlHeight] whatever the density.
   double get pointerFieldHeight => heightFor(FrostControlSize.regular);
 
-  /// Distance between a page's content and its edges.
-  final double pageInset;
-
   /// Vertical padding of a list row.
   final double rowPadding;
-
-  /// Width of a collapsed flush sidebar.
-  final double railWidth;
 
   static FrostDensity of(BuildContext context) {
     final density = Theme.of(context).extension<FrostDensity>();

@@ -6,7 +6,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:frost_ui/frost_ui.dart';
-import 'package:frost_ui/src/foundation/color_math.dart' show colorContrast, solidLabelTone;
+import 'package:frost_ui/src/foundation/color_math.dart' show colorContrast;
 import 'package:material_ui/material_ui.dart';
 
 import 'support.dart';
@@ -481,7 +481,7 @@ void main() {
               builder: (_, set) {
                 update = set;
                 return present
-                    ? FrostClickSurface(onTap: enabled ? () => calls++ : null, onPressedChange: changes.add, child: const SizedBox(width: 80, height: 40))
+                    ? FrostClickSurface(onPressed: enabled ? () => calls++ : null, onPressedChange: changes.add, child: const SizedBox(width: 80, height: 40))
                     : const SizedBox();
               },
             ),
@@ -519,7 +519,7 @@ void main() {
     await tester.pumpWidget(
       frostTestApp(
         Center(
-          child: FrostClickSurface(focusNode: focus, onTap: () => calls++, onPressedChange: changes.add, child: const SizedBox(width: 80, height: 40)),
+          child: FrostClickSurface(focusNode: focus, onPressed: () => calls++, onPressedChange: changes.add, child: const SizedBox(width: 80, height: 40)),
         ),
       ),
     );
@@ -561,7 +561,7 @@ void main() {
             update = set;
             return ListView(
               children: [
-                FrostClickSurface(focusNode: focus, onTap: enabled ? () => calls++ : null, onPressedChange: changes.add, child: const SizedBox(height: 80)),
+                FrostClickSurface(focusNode: focus, onPressed: enabled ? () => calls++ : null, onPressedChange: changes.add, child: const SizedBox(height: 80)),
                 const SizedBox(height: 1200),
               ],
             );
@@ -597,7 +597,9 @@ void main() {
     addTearDown(focus.dispose);
     var calls = 0;
     final presses = <bool>[];
-    await tester.pumpWidget(frostTestApp(FrostClickSurface(focusNode: focus, onTap: () => calls++, onPressedChange: presses.add, child: const Text('Action'))));
+    await tester.pumpWidget(
+      frostTestApp(FrostClickSurface(focusNode: focus, onPressed: () => calls++, onPressedChange: presses.add, child: const Text('Action'))),
+    );
     focus.requestFocus();
     await tester.pump();
     final events = <KeyEvent>[
@@ -621,7 +623,7 @@ void main() {
       final palette = FrostPalettes.pink.palette(brightness, FrostTone.neutral, FrostPalettes.pink.defaultAccent(brightness));
       expect(colorContrast(palette.onNegative, palette.negativeFill), greaterThanOrEqualTo(4.5));
       expect(palette.onNegative, Colors.white);
-      expect(palette.onNegative, solidLabelTone(palette.negativeFill));
+      expect(palette.onNegative, Colors.white);
     }
   });
 }

@@ -121,8 +121,6 @@ double frostOnMediaChromeOpacity(FrostThemeTokens tokens) => frostContrastScrimO
   minimum: tokens.onMediaScrim.a.clamp(_onMediaChromeMinimum, 1.0),
 );
 
-Color frostOnMediaChromeColor(FrostThemeTokens tokens) => frostOnMediaChromeBase(tokens).withValues(alpha: frostOnMediaChromeOpacity(tokens));
-
 /// The opacity at which [FrostThemeTokens.onMediaInk] stays readable over a
 /// white frame on the [FrostThemeTokens.onMediaScrim] colour, never below
 /// [minimum].

@@ -32,7 +32,6 @@ class FrostFieldScope extends StatelessWidget {
         textPrimary: ink,
         textSecondary: ink.withValues(alpha: ink.a * .78),
         textTertiary: ink.withValues(alpha: ink.a * .78),
-        textQuaternary: ink.withValues(alpha: ink.a * .25),
         disabledText: ink.withValues(alpha: ink.a * .25),
         negativeInk: const Color(0xFFFFB4B7),
       );

@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:flutter/widgets.dart';
 
 import '../motion/_spring_simulation.dart';
@@ -28,10 +26,8 @@ abstract final class FrostMetrics {
   /// Column for long-form reading.
   static const readingMaxWidth = 760.0;
 
-  /// Horizontal padding around each tab label. Desktop tabs are a little
-  /// wider apart, which also lets the first tab's hover highlight start at
-  /// the floating bar's edge (see [pageTabInset]) while its label stays on
-  /// [browseInset].
+  /// Horizontal padding around each tab label; desktop tabs sit a little
+  /// wider apart.
   static double tabLabelPadding(double width) => width < 600 ? 12.0 : 16.0;
 
   /// Horizontal inset shared by a browse page's tabs, section titles, strips
@@ -48,25 +44,10 @@ abstract final class FrostMetrics {
   /// How far a pressed surface sinks. Touch gets a clearly felt press; with a
   /// pointer the colour layer leads and the press is lighter. Media cards sink
   /// a little less than controls.
-  static double pressedScale(BuildContext context, {bool media = false}) => FrostInputModality.instance.touch ? (media ? .97 : .96) : .98;
+  static double pressedScale({bool media = false}) => FrostInputModality.instance.touch ? (media ? .97 : .96) : .98;
 
   /// Pointer hover zooms a media card's picture inside its frame.
   static const mediaHoverZoom = 1.03;
-
-  /// Horizontal padding that centres a capped content column in a viewport of
-  /// [width]: the column is at most [maxWidth] wide including its inset.
-  /// Browse columns keep their text at least [browseInset] from the edge; a
-  /// reading column uses the same [browseInset] scale.
-  static EdgeInsets columnPadding(double width, {double maxWidth = contentMaxWidth}) {
-    final inset = browseInset(width), free = math.max(0.0, width - maxWidth);
-    return EdgeInsets.only(left: free / 2 + inset, right: free / 2 + inset);
-  }
-
-  /// Tab bar padding that puts the first label on [browseInset]. It is 0 on
-  /// compact edge-to-edge bars and 4 on desktop, exactly the floating glass
-  /// inset, so the first tab's hover highlight meets the bar's edge instead of
-  /// leaving an unlit strip.
-  static double pageTabInset(double width) => browseInset(width) - tabLabelPadding(width);
 }
 
 abstract final class FrostMotion {

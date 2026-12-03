@@ -247,7 +247,7 @@ void main() {
           brightness: brightness,
         ),
       );
-      final surface = Color.alphaBlend(frostOnMediaChromeColor(tokens), Colors.white);
+      final surface = Color.alphaBlend(frostOnMediaChromeBase(tokens).withValues(alpha: frostOnMediaChromeOpacity(tokens)), Colors.white);
       for (final label in ['Retry original', 'Error details']) {
         final ink = tester.renderObject<RenderParagraph>(find.text(label)).text.style!.color!;
         expect(ink, tokens.onMediaInk);

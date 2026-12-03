@@ -42,6 +42,5 @@ void main() {
     expect(start, EdgeInsets.only(left: inset, right: 1000 - 760 + inset));
     final free = (1000 - FrostMetrics.readingMaxWidth) / 2;
     expect(defaultStart, EdgeInsets.only(left: free + inset, right: free + inset));
-    expect(defaultStart, FrostMetrics.columnPadding(1000, maxWidth: FrostMetrics.readingMaxWidth));
   });
 }

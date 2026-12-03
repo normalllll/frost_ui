@@ -220,7 +220,7 @@ class _FrostSwitchState extends State<FrostSwitch> with SingleTickerProviderStat
                           return DecoratedBox(
                             decoration: BoxDecoration(
                               color: Color.alphaBlend(
-                                Color.lerp(tokens.fill.withValues(alpha: 1), solidWashColor(tokens.fill), progress)!.withValues(
+                                Color.lerp(tokens.fill.withValues(alpha: 1), frostSolidWash, progress)!.withValues(
                                   alpha: !_enabled
                                       ? 0
                                       : _pressed

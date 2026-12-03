@@ -243,10 +243,9 @@ class FrostConfig {
     this.continuousCorners = true,
     this.predictiveBack = true,
     this.skeleton,
+    this.systemConfirmsClipboardCopies,
   });
 
-  /// Palettes, default accent and accent presets; start from
-  /// [FrostPalettes.pink] and `copyWith` a different accent.
   final bool continuousCorners;
 
   /// Previews an internal return by shrinking the page at its fixed centre.
@@ -254,6 +253,9 @@ class FrostConfig {
   /// pop transition. This does not control Android's app-to-home animation.
   final bool predictiveBack;
   final FrostSkeletonStyle? skeleton;
+
+  /// Palettes, default accent and accent presets; start from
+  /// [FrostPalettes.pink] and `copyWith` a different accent.
   final FrostPalettes palettes;
   final FrostFonts fonts;
   final FrostIconSet icons;
@@ -261,6 +263,11 @@ class FrostConfig {
   /// Labels in the locale of [context]; called during build.
   final FrostLabels Function(BuildContext context) labels;
   final FrostErrorPresenter errors;
+
+  /// Whether the system itself confirms clipboard writes (Android 13 and
+  /// later), in which case `FrostToast.copied` stays silent so one copy shows
+  /// one notice. Null means the system never does.
+  final Future<bool> Function()? systemConfirmsClipboardCopies;
 
   FrostConfig copyWith({
     FrostPalettes? palettes,
@@ -271,6 +278,7 @@ class FrostConfig {
     bool? continuousCorners,
     bool? predictiveBack,
     FrostSkeletonStyle? skeleton,
+    Future<bool> Function()? systemConfirmsClipboardCopies,
   }) => FrostConfig(
     palettes: palettes ?? this.palettes,
     fonts: fonts ?? this.fonts,
@@ -280,6 +288,7 @@ class FrostConfig {
     continuousCorners: continuousCorners ?? this.continuousCorners,
     predictiveBack: predictiveBack ?? this.predictiveBack,
     skeleton: skeleton ?? this.skeleton,
+    systemConfirmsClipboardCopies: systemConfirmsClipboardCopies ?? this.systemConfirmsClipboardCopies,
   );
 }
 

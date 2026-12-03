@@ -62,7 +62,7 @@ export 'src/feedback/refresh_view.dart' hide FrostNestedRefreshBodyBuilder, Fros
 export 'src/feedback/skeleton.dart' show FrostSkeletonX, frostSkeletonEffect;
 export 'src/foundation/app.dart';
 export 'src/foundation/appearance.dart' hide FrostAccentValidation;
-export 'src/foundation/color_math.dart' hide colorContrast, readableOnAccent, solidLabelTone, solidOverlayAlpha, solidWashColor, swatchCheckInk;
+export 'src/foundation/color_math.dart' hide colorContrast, frostSolidLabel, frostSolidWash, swatchCheckInk;
 export 'src/foundation/control_scope.dart';
 export 'src/foundation/density.dart';
 export 'src/foundation/feedback.dart' hide frostFeedbackStyle;

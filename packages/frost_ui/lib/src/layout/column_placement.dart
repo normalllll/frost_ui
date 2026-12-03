@@ -27,10 +27,9 @@ class FrostColumnPlacement extends InheritedWidget {
   }
 
   /// Horizontal padding that places a column of at most [maxWidth] (its
-  /// inset included) in a viewport of [width], like
-  /// [FrostMetrics.columnPadding] but following the nearest placement. The
-  /// inset is the one [maxWidth] asks for, so a capped reading column keeps
-  /// the reading inset.
+  /// inset included) in a viewport of [width], following the nearest
+  /// placement. The inset is the one [maxWidth] asks for, so a capped reading
+  /// column keeps the reading inset.
   static EdgeInsets columnPadding(BuildContext context, double width, {double maxWidth = FrostMetrics.contentMaxWidth}) =>
       frostColumnPaddingRule(context, maxWidth: maxWidth)(width);
 

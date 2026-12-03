@@ -64,7 +64,7 @@ void main() {
       );
       expect(inner.textPrimary, ink);
       expect(inner.textSecondary, ink.withValues(alpha: ink.a * .78));
-      expect(inner.textQuaternary, ink.withValues(alpha: ink.a * .25));
+      expect(inner.disabledText, ink.withValues(alpha: ink.a * .25));
       expect(tester.widget<EditableText>(find.byType(EditableText)).style.color, ink);
     });
 

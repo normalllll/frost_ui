@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:frost_ui/frost_ui.dart';
-import 'package:frost_ui/src/foundation/color_math.dart' show colorContrast, readableOnAccent;
+import 'package:frost_ui/src/foundation/color_math.dart' show colorContrast;
 import 'package:material_ui/material_ui.dart';
 
 import 'support.dart';
@@ -235,7 +235,6 @@ void main() {
         expect(t.textSecondary.a, t.isDark ? 1 : closeTo(.64, .001));
         if (!t.isDark) expect(t.textSecondary.withValues(alpha: 1), t.textPrimary);
         expect(t.textTertiary.a, 1);
-        expect(t.textQuaternary, t.textTertiary);
         expect(t.disabledText.a, closeTo(.25, 1 / 255));
         expect(t.textSecondaryGlass.a, inInclusiveRange(.64, 1));
         expect(t.textTertiaryGlass.a, inInclusiveRange(t.isDark ? .44 : .47, 1));
@@ -266,7 +265,7 @@ void main() {
       for (final accent in p.accentPresets) {
         final t = p.palette(brightness, FrostTone.neutral, accent);
         expect(t.onAction, Colors.white, reason: '$brightness $accent');
-        expect(t.onAction, readableOnAccent(t.actionFill));
+        expect(t.onAction, Colors.white);
         expect(t.actionFill, accent);
       }
     }

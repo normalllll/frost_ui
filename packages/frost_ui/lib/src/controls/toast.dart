@@ -47,15 +47,15 @@ class FrostToast {
     _show(FrostToastKind.success, message, const Duration(seconds: 3), description: description, actionLabel: actionLabel, onAction: onAction);
   }
 
-  /// Whether the system already confirms clipboard writes (Android 13+), in
-  /// which case [copied] stays silent so one copy shows one notice. The app
-  /// sets this from its platform information; by default nothing is skipped.
-  static Future<bool> Function() systemConfirmsClipboardCopies = () async => false;
-
-  /// The result of a successful copy.
+  /// The result of a successful copy. Silent where the system confirms the
+  /// copy itself (`FrostConfig.systemConfirmsClipboardCopies`).
   static void copied(String message) {
+    final host = _host;
+    if (host == null) return;
+    final systemConfirms = FrostScope.configOf(host.context).systemConfirmsClipboardCopies;
+    if (systemConfirms == null) return success(message);
     unawaited(
-      systemConfirmsClipboardCopies().then((confirmed) {
+      systemConfirms().then((confirmed) {
         if (!confirmed) success(message);
       }),
     );

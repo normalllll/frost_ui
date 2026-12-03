@@ -563,7 +563,7 @@ class _CalendarState extends State<FrostCalendar> {
                                   .style(FrostTextRole.callout, tabular: true)
                                   .copyWith(
                                     color: !enabled
-                                        ? tokens.textQuaternary
+                                        ? tokens.disabledText
                                         : selected
                                         ? tokens.onAction
                                         : day == widget.today
