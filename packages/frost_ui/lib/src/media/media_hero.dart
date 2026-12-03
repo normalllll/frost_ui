@@ -58,14 +58,31 @@ class _FrostMediaHeroSourceState extends State<FrostMediaHeroSource> {
   }
 
   @override
-  Widget build(BuildContext context) => widget.builder(context, _tag);
+  Widget build(BuildContext context) => _SourceTag(tag: _tag, child: widget.builder(context, _tag));
+}
+
+/// Marks a source's own heroes, so only destinations hold the preview.
+class _SourceTag extends InheritedWidget {
+  const _SourceTag({required this.tag, required super.child});
+  final FrostMediaHeroTag tag;
+  @override
+  bool updateShouldNotify(_SourceTag oldWidget) => !identical(tag, oldWidget.tag);
 }
 
 /// Places the same tag around the card and its detail stage.
 /// Resting content can include loading and interaction widgets. Flights create
 /// one plain Image from the tag preview; they never mount the source child.
-/// Network loading and decoded-image ownership remain with the app.
-/// Use [HeroMode] outside this widget when a stage switches to another image.
+/// Network loading and the decoded images of resting content remain with the
+/// app. Use [HeroMode] outside this widget when a stage switches to another
+/// image.
+///
+/// A destination, any hero outside the [FrostMediaHeroSource] that made its
+/// tag, keeps the tag's preview decoded in the image cache while it is
+/// mounted, so a return flight paints the preview on its first frame however
+/// many pictures were decoded meanwhile. The card's own hero holds nothing: a
+/// covered card stops listening to its image, and a page of cards must not
+/// hold a preview each. With reduced motion there is no flight and nothing is
+/// held.
 ///
 /// The corners come from the media area around it: the enclosing media card's
 /// frame, a detail stage, or the media radius. The flight runs from the card's
@@ -82,6 +99,10 @@ class FrostMediaHero extends StatefulWidget {
 class _FrostMediaHeroState extends State<FrostMediaHero> with SingleTickerProviderStateMixin {
   late final _fade = AnimationController(vsync: this, duration: FrostMotion.reducedFade, value: 1, animationBehavior: AnimationBehavior.preserve);
   bool _initialized = false;
+  ImageProvider? _heldImage;
+  ImageStream? _held;
+  static final _hold = ImageStreamListener((info, _) => info.dispose(), onError: (_, _) {});
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
@@ -90,10 +111,29 @@ class _FrostMediaHeroState extends State<FrostMediaHero> with SingleTickerProvid
       final route = ModalRoute.of(context);
       if (MediaQuery.disableAnimationsOf(context) && route != null && !route.isFirst) _fade.forward(from: 0);
     }
+    _holdPreview();
+  }
+
+  @override
+  void didUpdateWidget(FrostMediaHero oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!identical(oldWidget.tag, widget.tag)) _holdPreview();
+  }
+
+  /// A listener keeps the preview among the image cache's live images, which
+  /// eviction under the cache budget never drops.
+  void _holdPreview() {
+    final destination = !identical(context.getInheritedWidgetOfExactType<_SourceTag>()?.tag, widget.tag);
+    final image = destination && !MediaQuery.disableAnimationsOf(context) ? widget.tag.image : null;
+    if (image == _heldImage) return;
+    _held?.removeListener(_hold);
+    _heldImage = image;
+    _held = image?.resolve(createLocalImageConfiguration(context))?..addListener(_hold);
   }
 
   @override
   void dispose() {
+    _held?.removeListener(_hold);
     _fade.dispose();
     super.dispose();
   }
