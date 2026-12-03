@@ -77,7 +77,7 @@ class _FrostFloatingActionLayerState extends State<FrostFloatingActionLayer> {
           bottom: gap + media.padding.bottom,
           child: FrostMotionSize(
             duration: FrostMotion.duration(context, FrostMotion.expand),
-            curve: Curves.easeOutCubic,
+            curve: FrostMotion.enterCurve,
             alignment: AlignmentDirectional.centerEnd,
             child: FrostButtonControl(
               label: widget.label,

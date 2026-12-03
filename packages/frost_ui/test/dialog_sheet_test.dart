@@ -628,7 +628,7 @@ void main() {
       settle: false,
     );
     final initial = tester.getTopLeft(modalSurface);
-    await tester.pump(const Duration(milliseconds: 100));
+    await tester.pump(const Duration(milliseconds: 50));
     expect(tester.getTopLeft(modalSurface), initial);
     final fade = tester.widget<FrostMaterialRevealTransition>(find.ancestor(of: modalSurface, matching: find.byType(FrostMaterialRevealTransition)).first);
     expect(fade.opacity.value, inExclusiveRange(0, 1));

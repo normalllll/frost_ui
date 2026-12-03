@@ -38,8 +38,8 @@ class FrostTooltip extends StatelessWidget {
       animationStyle: AnimationStyle(
         duration: reduced ? FrostMotion.reducedFade : FrostMotion.reveal,
         reverseDuration: reduced ? FrostMotion.reducedFade : FrostMotion.dismiss,
-        curve: Curves.easeOutCubic,
-        reverseCurve: Curves.easeInCubic,
+        curve: FrostMotion.enterCurve,
+        reverseCurve: FrostMotion.exitCurve,
       ),
       positionDelegate: (position) {
         final target = position.target, targetSize = position.targetSize, tooltip = position.tooltipSize, room = position.overlaySize;

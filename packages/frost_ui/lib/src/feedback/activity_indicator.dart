@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 import 'package:flutter/widgets.dart';
 
+import '../foundation/_motion_timing.dart';
 import '../foundation/sizes.dart';
 import '../foundation/tokens.dart';
 
@@ -26,7 +27,7 @@ class FrostActivityIndicator extends StatefulWidget {
 class _FrostActivityIndicatorState extends State<FrostActivityIndicator> with SingleTickerProviderStateMixin {
   // Indicator boxes are independent of control/icon geometry.
   static const _compactBox = 16.0, _regularBox = 20.0, _largeBox = 28.0;
-  static const _cycle = Duration(milliseconds: 900);
+  static const _cycle = frostIndicatorCycle;
   late final _clock = AnimationController(vsync: this, duration: _cycle, animationBehavior: AnimationBehavior.preserve);
   bool? _reduced;
   @override

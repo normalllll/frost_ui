@@ -99,9 +99,9 @@ class FrostPageTransitionsBuilder extends PageTransitionsBuilder {
   const FrostPageTransitionsBuilder({this.reducedMotion = false});
   final bool reducedMotion;
   @override
-  Duration get transitionDuration => reducedMotion ? const Duration(milliseconds: 100) : FrostMotion.page;
+  Duration get transitionDuration => reducedMotion ? FrostMotion.reducedFade : FrostMotion.page;
   @override
-  Duration get reverseTransitionDuration => reducedMotion ? const Duration(milliseconds: 100) : FrostMotion.exit;
+  Duration get reverseTransitionDuration => reducedMotion ? FrostMotion.reducedFade : FrostMotion.exit;
   @override
   Widget buildTransitions<T>(PageRoute<T> route, BuildContext context, Animation<double> animation, Animation<double> secondaryAnimation, Widget child) =>
       (reducedMotion || route.isFirst) && !FrostDensity.of(context).usesPointer
@@ -122,6 +122,10 @@ class _ReducedTouchPageTransitions extends FrostPageTransitionsBuilder {
   Duration get reverseTransitionDuration => Duration.zero;
 }
 
+// DrillIn: the entering page grows into place from slightly smaller, while the
+// page it covers grows slightly as it fades, so depth reads without sliding.
+const _enterFromScale = .96, _coveredScale = 1.02;
+
 /// Ordinary pointer routes share entering and outgoing motion. Media routes
 /// retain their stationary Hero geometry and touch routes use native builders.
 class _PointerPageTransition extends StatelessWidget {
@@ -136,12 +140,12 @@ class _PointerPageTransition extends StatelessWidget {
     child: RepaintBoundary(child: child),
     builder: (context, child) {
       final reduced = MediaQuery.disableAnimationsOf(context);
-      final entering = Curves.easeOutCubic.transform(animation.value.clamp(0.0, 1.0));
+      final entering = FrostMotion.enterCurve.transform(animation.value.clamp(0.0, 1.0));
       final covered = secondary.value.clamp(0.0, 1.0);
       // Clear the outgoing details early, before the entering page is legible.
-      final leaving = reduced ? covered : const Interval(0, .5, curve: Curves.easeOutCubic).transform(covered);
+      final leaving = reduced ? covered : const Interval(0, .5, curve: FrostMotion.enterCurve).transform(covered);
       final opacity = entering * (1 - leaving);
-      final scale = reduced ? 1.0 : (.96 + .04 * entering) * (1 + .02 * Curves.easeOutCubic.transform(covered));
+      final scale = reduced ? 1.0 : (_enterFromScale + (1 - _enterFromScale) * entering) * (1 + (_coveredScale - 1) * FrostMotion.enterCurve.transform(covered));
       final moving = animation.status != AnimationStatus.completed || secondary.status != AnimationStatus.dismissed;
       // The backdrop fades by its own alpha, outside the content's opacity
       // layer, so that layer covers the page's content, not the whole window.

@@ -101,7 +101,7 @@ class _ContentShelfState extends State<FrostShelf> {
     if (duration == Duration.zero) {
       _controller.jumpTo(target);
     } else {
-      _controller.animateTo(target, duration: duration, curve: Curves.easeOutCubic);
+      _controller.animateTo(target, duration: duration, curve: FrostMotion.enterCurve);
     }
   }
 

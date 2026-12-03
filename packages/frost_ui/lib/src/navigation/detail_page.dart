@@ -68,7 +68,7 @@ class _FrostDetailRoute<T> extends PageRoute<T> {
 
   static Duration _durationFor(FrostDetailPage<Object?> page, BuildContext context, {required bool forward}) {
     if (_switchesIn(page, context)) return Duration.zero;
-    if (!page._media && FrostDensity.of(context).usesPointer && MediaQuery.disableAnimationsOf(context)) return const Duration(milliseconds: 100);
+    if (!page._media && FrostDensity.of(context).usesPointer && MediaQuery.disableAnimationsOf(context)) return FrostMotion.reducedFade;
     final native = _nativeBuilder(page, context);
     return FrostMotion.duration(context, forward ? native?.transitionDuration ?? FrostMotion.page : native?.reverseTransitionDuration ?? FrostMotion.exit);
   }

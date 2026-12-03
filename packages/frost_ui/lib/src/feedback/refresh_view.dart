@@ -4,6 +4,7 @@ import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
 
 import '../foundation/_focus_modality.dart';
+import '../foundation/metrics.dart';
 import '_pull_refresh.dart';
 import 'refresh_indicator.dart';
 
@@ -197,7 +198,7 @@ class _DataNestedRefreshViewState extends State<FrostNestedRefreshView> with _Da
     if (!FrostInputModality.instance.touch) return false;
 
     if (pixels >= widget.headerMobileSnapTriggerExtent) {
-      _animateNestedHeaderTo(snapExtent, duration: const Duration(milliseconds: 260));
+      _animateNestedHeaderTo(snapExtent, duration: FrostMotion.standardDuration);
     }
 
     return false;
@@ -227,7 +228,7 @@ class _DataNestedRefreshViewState extends State<FrostNestedRefreshView> with _Da
 
     _nestedHeaderSnapAnimating = true;
     try {
-      await scrollPosition.animateTo(clampedTarget, duration: duration, curve: Curves.easeOutCubic);
+      await scrollPosition.animateTo(clampedTarget, duration: duration, curve: FrostMotion.enterCurve);
     } finally {
       _nestedHeaderSnapAnimating = false;
     }

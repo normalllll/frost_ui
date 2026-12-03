@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/widgets.dart';
 
+import '../foundation/_motion_timing.dart';
 import '../foundation/control_scope.dart';
 import '../foundation/icon_data.dart';
 import '../foundation/scope.dart';
@@ -17,7 +18,7 @@ export 'action_state.dart';
 export 'switch.dart';
 
 // Hold begins after the result stroke is complete, not when its Future ends.
-const _buttonResultHold = Duration(milliseconds: 1200);
+const _buttonResultHold = frostResultHold;
 // Longer than the slowest double click a platform allows.
 const _cancelArmDelay = Duration(milliseconds: 500);
 

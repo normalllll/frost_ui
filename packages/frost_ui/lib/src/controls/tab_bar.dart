@@ -289,7 +289,7 @@ class _AppTabBarState extends State<FrostTabBar> with TickerProviderStateMixin {
     if (duration == Duration.zero) {
       _scroll.jumpTo(target);
     } else {
-      _scroll.animateTo(target, duration: duration, curve: Curves.easeOutCubic);
+      _scroll.animateTo(target, duration: duration, curve: FrostMotion.enterCurve);
     }
   }
 
@@ -521,7 +521,7 @@ class _IndicatorTabController extends TabController {
   @override
   set offset(double value) => source.offset = value;
   @override
-  void animateTo(int value, {Duration? duration, Curve curve = Curves.ease}) {
+  void animateTo(int value, {Duration? duration, Curve curve = FrostMotion.enterCurve}) {
     _dragging = false;
     source.animateTo(value, duration: _reduceMotion ? Duration.zero : duration, curve: curve);
   }

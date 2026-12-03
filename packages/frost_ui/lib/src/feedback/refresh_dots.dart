@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/widgets.dart';
 
+import '../foundation/_motion_timing.dart';
 import '../foundation/scope.dart';
 import '../foundation/sizes.dart';
 import '../foundation/tokens.dart';
@@ -14,7 +15,7 @@ class FrostRefreshDots extends StatefulWidget {
 
 class _RefreshDotsState extends State<FrostRefreshDots> with SingleTickerProviderStateMixin {
   static const _dotsWidth = 24.0; // Fixed layout width of the three refresh dots, independent of density.
-  late final AnimationController _animation = AnimationController(vsync: this, duration: const Duration(milliseconds: 900));
+  late final AnimationController _animation = AnimationController(vsync: this, duration: frostIndicatorCycle);
   bool _reduceMotion = false;
 
   @override

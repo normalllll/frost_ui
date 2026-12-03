@@ -161,7 +161,7 @@ class FrostPullRefreshState extends State<FrostPullRefresh> with SingleTickerPro
 
   void _holdExtent() {
     _epoch++;
-    unawaited(_motion.animateTo(FrostPullRefresh.holdExtent, duration: _duration(FrostMotion.snappyDuration), curve: Curves.easeOutCubic));
+    unawaited(_motion.animateTo(FrostPullRefresh.holdExtent, duration: _duration(FrostMotion.snappyDuration), curve: FrostMotion.enterCurve));
   }
 
   /// Retracts to zero and then rests at idle, unless something takes over.
@@ -172,7 +172,7 @@ class FrostPullRefreshState extends State<FrostPullRefresh> with SingleTickerPro
       return;
     }
     final epoch = ++_epoch;
-    await _motion.animateTo(0, duration: _duration(FrostMotion.exit), curve: Curves.easeOutCubic);
+    await _motion.animateTo(0, duration: _duration(FrostMotion.exit), curve: FrostMotion.enterCurve);
     if (!mounted || epoch != _epoch) return;
     _setPhase(FrostPullRefreshPhase.idle);
   }

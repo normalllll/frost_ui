@@ -470,7 +470,7 @@ class _FloatingTaskLayerState extends State<_FloatingTaskLayer> with TickerProvi
             child: AnimatedOpacity(
               opacity: hidden ? 0 : 1,
               duration: FrostMotion.duration(context, hidden ? FrostMotion.dismiss : FrostMotion.reveal),
-              curve: hidden ? Curves.easeInCubic : Curves.easeOutCubic,
+              curve: hidden ? FrostMotion.exitCurve : FrostMotion.enterCurve,
               // Only its children take hits: the page stays reachable around them.
               child: Stack(
                 fit: StackFit.expand,

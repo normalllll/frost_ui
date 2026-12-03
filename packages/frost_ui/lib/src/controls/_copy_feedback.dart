@@ -3,6 +3,7 @@ import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
+import '../foundation/_motion_timing.dart';
 import '../foundation/metrics.dart';
 import '../foundation/scope.dart';
 import '../foundation/sizes.dart';
@@ -11,7 +12,7 @@ import '_button_control.dart';
 import '_button_types.dart';
 
 // Successful clipboard feedback lasts independently of the icon crossfade.
-const _copiedDuration = Duration(milliseconds: 1500);
+const _copiedDuration = frostResultHold;
 
 /// Library-only clipboard lifecycle shared by CodeBlock and Copyable.
 class FrostCopyFeedback extends StatefulWidget {

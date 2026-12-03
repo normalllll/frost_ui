@@ -55,20 +55,27 @@ abstract final class FrostMotion {
   static const hover = Duration(milliseconds: 140);
   static const hoverCurve = Curves.easeOutQuad;
   static const feedback = Duration(milliseconds: 80);
-  static const expand = Duration(milliseconds: 240);
-  static const navigation = Duration(milliseconds: 200);
+
+  // Tweens that move as far as a spring below take that spring's duration.
+  static const navigation = snappyDuration;
+  static const expand = standardDuration;
+  static const page = gentleDuration;
   static const layoutFade = Duration(milliseconds: 180);
-  static const page = Duration(milliseconds: 280);
   static const exit = Duration(milliseconds: 220);
   // Skeleton to content, empty or error.
   static const reveal = Duration(milliseconds: 220);
 
-  /// Disappearance is shorter than reveal and uses easeInCubic.
+  /// Disappearance is shorter than reveal and uses [exitCurve].
   static const dismiss = Duration(milliseconds: 160);
   static const imageFade = Duration(milliseconds: 160);
 
   /// Cross-fade that replaces movement when reduced motion is on.
-  static const reducedFade = Duration(milliseconds: 120);
+  static const reducedFade = Duration(milliseconds: 100);
+
+  /// Tweens that bring something in decelerate into place; those that take
+  /// it away accelerate out of view.
+  static const enterCurve = Curves.easeOutCubic;
+  static const exitCurve = Curves.easeInCubic;
 
   static const snappyDuration = Duration(milliseconds: 200);
   static const standardDuration = Duration(milliseconds: 240);

@@ -68,7 +68,7 @@ class _FrostLayoutCrossfadeState extends State<FrostTimedLayoutCrossfade> with S
   );
   late final _outgoing = CurvedAnimation(
     parent: _fade,
-    curve: const Interval(0, .5, curve: Curves.easeInCubic),
+    curve: const Interval(0, .5, curve: FrostMotion.exitCurve),
   );
   Timer? _settle;
   Size? _size;

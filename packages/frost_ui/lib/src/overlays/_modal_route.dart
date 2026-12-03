@@ -178,11 +178,11 @@ class _FrostModalRoute<T> extends RawDialogRoute<T> {
   @override
   Widget buildModalBarrier() => _within(super.buildModalBarrier());
   final _glass = FrostRevealHandle();
-  late final _fade = CurvedAnimation(parent: animation!, curve: FrostMotion.hoverCurve, reverseCurve: Curves.easeInCubic);
+  late final _fade = CurvedAnimation(parent: animation!, curve: FrostMotion.hoverCurve, reverseCurve: FrostMotion.exitCurve);
   late final _movement = CurvedAnimation(
     parent: animation!,
     curve: FrostSpringCurve(bottomSheet ? FrostMotion.standard : FrostMotion.snappy, transitionDuration),
-    reverseCurve: Curves.easeInCubic,
+    reverseCurve: FrostMotion.exitCurve,
   );
 
   @override

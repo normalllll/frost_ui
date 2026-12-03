@@ -172,8 +172,8 @@ class _SettingsSectionsState extends State<FrostSettingsSections> with SingleTic
         final progress = _layer.value;
         // The same entering and covered motion as ordinary pointer routes,
         // applied to the pane alone.
-        final entering = Curves.easeOutCubic.transform(progress);
-        final leaving = reduced ? progress : const Interval(0, .5, curve: Curves.easeOutCubic).transform(progress);
+        final entering = FrostMotion.enterCurve.transform(progress);
+        final leaving = reduced ? progress : const Interval(0, .5, curve: FrostMotion.enterCurve).transform(progress);
         final detail = _shownDetail;
         final opened = widget.detail != null;
         return Stack(

@@ -202,7 +202,7 @@ void main() {
       await tester.pump(Duration(milliseconds: success ? 450 : 424));
       expect(glyphs(tester).single.progress, 1);
       await tester.pump(const Duration(milliseconds: 1)); // Complete the ticker at its exact end boundary.
-      await tester.pump(const Duration(milliseconds: 1199));
+      await tester.pump(const Duration(milliseconds: 1499));
       await tester.tap(button);
       expect(calls, 1);
       await tester.pump(const Duration(milliseconds: 1));

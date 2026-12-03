@@ -177,7 +177,7 @@ class _CompactSheetState extends State<_CompactSheet> with TickerProviderStateMi
     _entry ??= CurvedAnimation(
       parent: ModalRoute.of(context)!.animation!,
       curve: FrostSpringCurve(FrostMotion.standard, FrostMotion.standardDuration),
-      reverseCurve: Curves.easeInCubic,
+      reverseCurve: FrostMotion.exitCurve,
     );
   }
 

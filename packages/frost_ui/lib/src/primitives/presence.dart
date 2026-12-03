@@ -70,7 +70,7 @@ class _FrostPresenceState extends State<FrostPresence> with SingleTickerProvider
     _progress.animateTo(
       widget.visible ? 1 : 0,
       duration: _reduced == true ? FrostMotion.reducedFade : _duration ?? (widget.visible ? FrostMotion.reveal : FrostMotion.dismiss),
-      curve: widget.visible ? Curves.easeOutCubic : Curves.easeInCubic,
+      curve: widget.visible ? FrostMotion.enterCurve : FrostMotion.exitCurve,
     );
   }
 

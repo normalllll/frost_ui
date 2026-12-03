@@ -1161,3 +1161,5 @@ member	FrostThemeMode.system	foundation/appearance.dart	-	reviewed:20261112:name
 typedef	FrostDateRange	controls/date_range_picker.dart	-	reviewed:20261112:record replaces DateTimeRange; no new widget, only alias
 typedef	FrostTimeOfDay	controls/time_picker.dart	-	reviewed:20261112:record replaces TimeOfDay; no new widget, only alias
 member	FrostTextTone.disabled	primitives/text.dart	-	reviewed:20261204:quaternary tone renamed to disabled and drawn with the disabledText token
+member	FrostMotion.enterCurve	foundation/metrics.dart	-	reviewed:20261204:easeOutCubic token for enter tweens, replaces 14 library literals
+member	FrostMotion.exitCurve	foundation/metrics.dart	-	reviewed:20261204:easeInCubic token for exit tweens, replaces 7 library literals
