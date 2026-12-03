@@ -29,6 +29,11 @@ const _thumbDiameter = 20.0, _pressedDiameter = 24.0, _trackHeight = 4.0;
 const _arrowFraction = .01, _pageFraction = .1, _disabledOpacity = .38;
 // Punctuation is kept separate from application-localized value labels.
 const _percentSign = '%';
+// The narrowest value slot: a percentage with one decimal, which also holds a
+// two-decimal multiplier, so the usual value labels end on one line.
+const _valueSlotTemplate = '100.0%';
+const _valueSlotSamples = 100;
+final _anyDigit = RegExp(r'\d');
 // Shared minimum for the same track in normal controls and media bars.
 const frostSliderMinimumTrackWidth = frostMinimumTrackWidth + _pressedDiameter;
 
@@ -77,6 +82,31 @@ class _SliderState extends State<FrostSlider> with SingleTickerProviderStateMixi
   }
 
   String _label(double value) => widget.valueLabel?.call(value) ?? '${(_unit(value) * 100).round()}$_percentSign';
+
+  String? _valueSlotKey;
+  double _valueSlot = 0;
+
+  /// The value label's slot: as wide as the widest label the slider can show
+  /// and at least as wide as [_valueSlotTemplate], so the track keeps one
+  /// length while the value changes and sliders whose labels fit the template
+  /// end on one line. Labels are sampled at every division, or at a hundred
+  /// steps, and grouped by shape, since every digit position takes the widest
+  /// digit.
+  double _valueSlotWidth(BuildContext context, double value, TextStyle style) {
+    final label = widget.valueLabel!, steps = math.min(widget.divisions ?? _valueSlotSamples, _valueSlotSamples * 10);
+    String shape(double at) => label(at).replaceAll(_anyDigit, '0');
+    final shapes = <String>{
+      _valueSlotTemplate,
+      shape(value),
+      for (var step = 0; step <= steps; step++) shape(widget.min + (widget.max - widget.min) * step / steps),
+    };
+    final key = '${shapes.join('\u0000')}\u0001$style\u0001${MediaQuery.textScalerOf(context)}';
+    if (key != _valueSlotKey) {
+      _valueSlotKey = key;
+      _valueSlot = shapes.map((shape) => frostRollingTextWidth(context, shape, style)).reduce(math.max);
+    }
+    return _valueSlot;
+  }
   // A page key is never smaller than an arrow key, so coarse divisions still move.
   double _next(int direction, {bool page = false}) {
     final arrow = 1 / (widget.divisions ?? (1 / _arrowFraction).round());
@@ -352,16 +382,25 @@ class _SliderState extends State<FrostSlider> with SingleTickerProviderStateMixi
                   ),
                 ),
                 const SizedBox.shrink(),
-                label == null
-                    ? const SizedBox.shrink()
-                    : FrostLocalScrollView(
-                        scrollDirection: Axis.horizontal,
-                        reverse: direction == TextDirection.rtl,
-                        child: FrostRollingText(
-                          label,
-                          style: FrostTypography.of(context).style(FrostTextRole.callout, tabular: true).copyWith(color: tokens.textPrimary),
+                if (label == null)
+                  const SizedBox.shrink()
+                else
+                  Builder(
+                    builder: (context) {
+                      final style = FrostTypography.of(context).style(FrostTextRole.callout, tabular: true).copyWith(color: tokens.textPrimary);
+                      return SizedBox(
+                        width: _valueSlotWidth(context, value, style),
+                        child: Align(
+                          alignment: AlignmentDirectional.centerStart,
+                          child: FrostLocalScrollView(
+                            scrollDirection: Axis.horizontal,
+                            reverse: direction == TextDirection.rtl,
+                            child: FrostRollingText(label, style: style),
+                          ),
                         ),
-                      ),
+                      );
+                    },
+                  ),
               ],
             ),
           ),
