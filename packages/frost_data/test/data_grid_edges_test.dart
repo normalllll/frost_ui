@@ -1,7 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:frost_data/frost_data.dart';
 import 'package:frost_ui/frost_ui.dart';
-import 'package:frost_ui/src/primitives/_page_outline.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../frost_ui/test/support.dart';
@@ -28,27 +27,23 @@ void main() {
       await tester.pumpWidget(
         frostTestApp(
           Material(
-            child: FrostPageOutline(
-              radius: BorderRadius.zero,
-              scrollbarChannel: 8,
-              child: CustomScrollView(
-                slivers: [
-                  const FrostSliverContentColumn(
-                    maxWidth: double.infinity,
-                    sliver: SliverToBoxAdapter(child: SizedBox(key: _bar, height: 40)),
-                  ),
-                  FrostSliverDataGrid<int>(
-                    source: source,
-                    firstLoadSkeleton: const SizedBox(),
-                    minTileWidth: 240,
-                    tileHeight: (_, tileWidth) => tileWidth * .75,
-                    itemBuilder: (context, _, index) {
-                      reported ??= FrostSliverDataGrid.geometry(context, width, minTileWidth: 240).padding;
-                      return SizedBox(key: ValueKey('tile $index'));
-                    },
-                  ),
-                ],
-              ),
+            child: CustomScrollView(
+              slivers: [
+                const FrostSliverContentColumn(
+                  maxWidth: double.infinity,
+                  sliver: SliverToBoxAdapter(child: SizedBox(key: _bar, height: 40)),
+                ),
+                FrostSliverDataGrid<int>(
+                  source: source,
+                  firstLoadSkeleton: const SizedBox(),
+                  minTileWidth: 240,
+                  tileHeight: (_, tileWidth) => tileWidth * .75,
+                  itemBuilder: (context, _, index) {
+                    reported ??= FrostSliverDataGrid.geometry(context, width, minTileWidth: 240).padding;
+                    return SizedBox(key: ValueKey('tile $index'));
+                  },
+                ),
+              ],
             ),
           ),
         ),
@@ -63,7 +58,7 @@ void main() {
       final right = tiles.map((tile) => tile.right).reduce((a, b) => a > b ? a : b);
       expect(left, moreOrLessEquals(bar.left), reason: 'start edges');
       expect(right, moreOrLessEquals(bar.right), reason: 'end edges');
-      expect(right, lessThanOrEqualTo(width - 8), reason: 'the channel stays clear of the cards');
+      expect(left, moreOrLessEquals(width - right), reason: 'the column sits centred in the whole viewport');
       expect(reported!.left, moreOrLessEquals(left), reason: 'an app skeleton laid out from the geometry matches the grid');
       expect(width - reported!.right, moreOrLessEquals(right));
     });

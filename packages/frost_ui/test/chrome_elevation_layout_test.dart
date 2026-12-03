@@ -59,13 +59,7 @@ void main() {
                     );
                   },
                 );
-                return sidebar
-                    ? FrostPageOutline(
-                        radius: BorderRadius.circular(12),
-                        scrollbarChannel: 8,
-                        child: FrostSurface(role: FrostSurfaceRole.panel, child: content),
-                      )
-                    : FrostSurfaceScope(isGlass: false, background: FrostThemeTokens.of(context).canvas, child: content);
+                return sidebar ? _sheet(content) : FrostSurfaceScope(isGlass: false, background: FrostThemeTokens.of(context).canvas, child: content);
               },
             ),
             brightness: brightness,
@@ -187,4 +181,10 @@ void main() {
     expect((first.left + last.right) / 2, closeTo(strip.center.dx, 8));
     expect(tester.takeException(), isNull);
   });
+}
+
+/// The shell's content sheet: a panel the page outline marks as its sheet.
+Widget _sheet(Widget content) {
+  final sheet = FrostSurface(role: FrostSurfaceRole.panel, child: content);
+  return FrostPageOutline(radius: BorderRadius.circular(12), sheet: sheet, child: sheet);
 }

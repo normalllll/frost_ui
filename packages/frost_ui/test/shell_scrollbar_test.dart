@@ -12,7 +12,7 @@ import 'support.dart';
 void main() {
   for (final dpr in [1.0, 1.5, 2.0]) {
     for (final direction in TextDirection.values) {
-      testWidgets('normal scrollbar uses the page channel at DPR $dpr/$direction', (tester) async {
+      testWidgets('the page scrollbar sits at the window end edge at DPR $dpr/$direction', (tester) async {
         tester.view.physicalSize = Size(1440 * dpr, 900 * dpr);
         tester.view.devicePixelRatio = dpr;
         addTearDown(tester.view.reset);
@@ -51,9 +51,11 @@ void main() {
         await tester.pumpAndSettle();
         final page = find.byType(FrostPinnedChrome);
         final viewport = tester.getRect(find.descendant(of: page, matching: find.byType(Viewport)));
-        // The page runs up to the sidebar's rail on the right in right-to-left text.
-        final edge = direction == TextDirection.rtl ? 1440.0 - 60 : 1440.0;
-        expect(viewport.right, edge);
+        // The page runs to the window edge opposite the sidebar, where its scrollbar sits.
+        final rtl = direction == TextDirection.rtl;
+        final edge = rtl ? 0.0 : 1440.0;
+        double end(Rect rect) => rtl ? rect.left : rect.right;
+        expect(end(viewport), edge);
         expect(controller.positions, hasLength(1));
         expect(
           find.descendant(of: page, matching: find.byType(Scrollbar)),
@@ -62,25 +64,26 @@ void main() {
         );
         final surface = find.byWidgetPredicate((w) => w is FrostSurface && w.role == FrostSurfaceRole.panel);
         final clip = find.descendant(of: surface, matching: find.byWidgetPredicate((w) => w is ClipRSuperellipse || w is ClipRRect)).first;
-        expect(tester.getRect(clip).right, edge, reason: 'the panel clip includes the physical-right scrollbar channel');
+        expect(end(tester.getRect(clip)), edge, reason: 'the panel clip reaches the window edge');
         final background = find.descendant(
           of: surface,
           matching: find.byWidgetPredicate((w) => w is DecoratedBox && w.decoration is BoxDecoration && (w.decoration as BoxDecoration).color != null),
         );
-        expect(tester.getRect(background.first).right, edge, reason: 'the painted panel holds the scrollbar channel');
+        expect(end(tester.getRect(background.first)), edge, reason: 'the painted panel reaches the window edge');
         final gesture = await tester.createGesture(kind: PointerDeviceKind.mouse);
-        await gesture.addPointer(location: Offset(edge - 2, 600));
+        final track = rtl ? edge + 2 : edge - 2;
+        await gesture.addPointer(location: Offset(track, 600));
         await tester.pump();
-        await gesture.down(Offset(edge - 2, 600));
+        await gesture.down(Offset(track, 600));
         await gesture.up();
         await tester.pumpAndSettle();
-        expect(controller.offset, greaterThan(0), reason: 'the channel is a working scrollbar track');
+        expect(controller.offset, greaterThan(0), reason: 'the end edge is a working scrollbar track');
         await gesture.removePointer();
         expect(tester.takeException(), isNull);
       });
     }
   }
-  testWidgets('body suggestions keep their viewport full-width and align rows and footer inside the channel', (tester) async {
+  testWidgets('body suggestions keep their viewport full-width and align rows and footer with the field', (tester) async {
     tester.view.physicalSize = const Size(560, 900);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -115,13 +118,16 @@ void main() {
     expect(tester.getRect(list).right, 560);
     final row = tester.getRect(find.byType(FrostListRow));
     expect(row.right, tester.getRect(find.byType(FrostTextField)).right);
-    expect(row.right, lessThanOrEqualTo(548));
+    expect(560 - row.right, greaterThan(6), reason: 'the end inset is wider than the scrollbar over it');
     expect(tester.getTopLeft(find.text('Status')).dx, row.left);
     expect(tester.takeException(), isNull);
   });
   for (final continuous in [true, false]) {
     test('viewport clip uses the configured panel corners, continuous=$continuous', () {
-      final clip = FrostPageViewportClip(radius: const BorderRadius.only(topLeft: Radius.circular(FrostRadius.lg)), continuous: continuous).getClip(const Size(400, 300));
+      final clip = FrostPageViewportClip(
+        radius: const BorderRadius.only(topLeft: Radius.circular(FrostRadius.lg)),
+        continuous: continuous,
+      ).getClip(const Size(400, 300));
       expect(clip.contains(const Offset(1, 1)), false);
       expect(clip.contains(const Offset(399, 1)), true);
       expect(clip.contains(const Offset(399, 299)), true);
@@ -141,19 +147,15 @@ void main() {
     addTearDown(controller.dispose);
     await tester.pumpWidget(
       frostTestApp(
-        FrostPageOutline(
-          radius: BorderRadius.zero,
-          scrollbarChannel: 8,
-          child: Builder(
-            builder: (context) {
-              const child = SizedBox();
-              expect(behavior.buildScrollbar(context, child, ScrollableDetails(direction: AxisDirection.down, controller: controller)), same(child));
-              expect(behavior.dragDevices, {PointerDeviceKind.mouse});
-              expect(behavior.getScrollPhysics(context), same(physics));
-              expect(behavior.getKeyboardDismissBehavior(context), ScrollViewKeyboardDismissBehavior.onDrag);
-              return child;
-            },
-          ),
+        Builder(
+          builder: (context) {
+            const child = SizedBox();
+            expect(behavior.buildScrollbar(context, child, ScrollableDetails(direction: AxisDirection.down, controller: controller)), same(child));
+            expect(behavior.dragDevices, {PointerDeviceKind.mouse});
+            expect(behavior.getScrollPhysics(context), same(physics));
+            expect(behavior.getKeyboardDismissBehavior(context), ScrollViewKeyboardDismissBehavior.onDrag);
+            return child;
+          },
         ),
       ),
     );

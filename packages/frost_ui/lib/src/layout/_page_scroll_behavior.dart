@@ -1,31 +1,12 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
-import 'package:material_ui/material_ui.dart' show Scrollbar;
-
-/// Page viewports place their automatic vertical scrollbar at physical right,
-/// including standalone pages without an inherited panel/scrollbar channel.
-/// Adapt only the inherited automatic Material scrollbar. Explicit suppression,
-/// custom decorations and explicitly chosen orientations remain caller-owned.
-Widget frostPageScrollbar(BuildContext context, Widget decoration) {
-  if (decoration is! Scrollbar || decoration.scrollbarOrientation != null) return decoration;
-  return Scrollbar(
-    key: decoration.key,
-    controller: decoration.controller,
-    thumbVisibility: decoration.thumbVisibility,
-    trackVisibility: decoration.trackVisibility,
-    thickness: decoration.thickness,
-    radius: decoration.radius,
-    notificationPredicate: decoration.notificationPredicate,
-    interactive: decoration.interactive,
-    scrollbarOrientation: ScrollbarOrientation.right,
-    child: decoration.child,
-  );
-}
 
 /// Vertical scroll views keep their own normal decoration and controller, with
-/// the scrollbar at the physical right. Horizontal ones draw no scrollbar, which
-/// would lie over the content. Input, physics and explicit scrollbars survive.
+/// the scrollbar at the viewport's end edge (the left in right-to-left text),
+/// over the content column's end inset. Horizontal ones draw no scrollbar,
+/// which would lie over the content. Input, physics and explicit scrollbars
+/// survive.
 class FrostPageScrollBehavior extends ScrollBehavior {
   const FrostPageScrollBehavior(this.parent);
   final ScrollBehavior parent;
@@ -47,7 +28,7 @@ class FrostPageScrollBehavior extends ScrollBehavior {
   Widget buildOverscrollIndicator(BuildContext context, Widget child, ScrollableDetails details) => parent.buildOverscrollIndicator(context, child, details);
   @override
   Widget buildScrollbar(BuildContext context, Widget child, ScrollableDetails details) =>
-      axisDirectionToAxis(details.direction) == Axis.vertical ? frostPageScrollbar(context, parent.buildScrollbar(context, child, details)) : child;
+      axisDirectionToAxis(details.direction) == Axis.vertical ? parent.buildScrollbar(context, child, details) : child;
   @override
   bool shouldNotify(FrostPageScrollBehavior oldDelegate) => parent != oldDelegate.parent;
 }

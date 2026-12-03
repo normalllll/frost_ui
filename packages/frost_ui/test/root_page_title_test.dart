@@ -305,7 +305,8 @@ void main() {
 
   for (final actions in [false, true]) {
     testWidgets('a root page section tabs start on the content edge (actions: $actions)', (tester) async {
-      _window(tester, _sidebar);
+      // Narrow enough that the page column is not capped, so it starts on the inset.
+      _window(tester, const Size(1100, 717));
       await tester.pumpWidget(
         _app(
           page: _sectioned,

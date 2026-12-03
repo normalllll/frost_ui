@@ -21,7 +21,6 @@ import '../layout/column_placement.dart';
 import '../layout/content_viewport.dart';
 import '../primitives/_directional_icon.dart';
 import '../primitives/_on_media_chrome_scope.dart';
-import '../primitives/_page_outline.dart';
 import '../primitives/keyline.dart';
 import '../primitives/text.dart';
 import '_destination_root.dart';
@@ -453,7 +452,7 @@ class _PageHeaderState extends State<FrostPageHeader> with SingleTickerProviderS
         insideContainer: false,
         contentStart: inset,
         child: Padding(
-          padding: EdgeInsets.only(left: inset, right: inset + FrostPageOutline.channelOf(context)),
+          padding: EdgeInsets.only(left: inset, right: inset),
           child: row,
         ),
       );

@@ -10,7 +10,6 @@ import '../foundation/scope.dart';
 import '../foundation/spacing.dart';
 import '../foundation/tokens.dart';
 import '../foundation/typography.dart';
-import '../layout/_page_scroll_behavior.dart';
 import '../layout/content_viewport.dart' show FrostSliverFillPage;
 import '../primitives/icon.dart';
 import '../primitives/text.dart';
@@ -33,7 +32,7 @@ class _DataRefreshScrollBehavior extends ScrollBehavior {
 
   @override
   Widget buildScrollbar(BuildContext context, Widget child, ScrollableDetails details) =>
-      scrollbars ? frostPageScrollbar(context, parent.buildScrollbar(context, child, details)) : child;
+      scrollbars ? parent.buildScrollbar(context, child, details) : child;
 
   @override
   TargetPlatform getPlatform(BuildContext context) => parent.getPlatform(context);

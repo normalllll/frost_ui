@@ -15,10 +15,7 @@ class _ContentSheet extends StatelessWidget {
     final radius = Directionality.of(context) == TextDirection.rtl
         ? const BorderRadius.only(topRight: corner)
         : const BorderRadius.only(topLeft: corner);
-    return FrostPageOutline(
-      radius: radius,
-      scrollbarChannel: FrostGap.related,
-      child: FrostSurface(role: FrostSurfaceRole.panel, borderRadius: radius, child: child),
-    );
+    final sheet = FrostSurface(role: FrostSurfaceRole.panel, borderRadius: radius, child: child);
+    return FrostPageOutline(radius: radius, sheet: sheet, child: sheet);
   }
 }

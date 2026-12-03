@@ -5,7 +5,6 @@ import 'package:flutter/widgets.dart';
 
 import '../foundation/metrics.dart';
 import '../primitives/_eager_layout_builder.dart';
-import '../primitives/_page_outline.dart';
 import '../primitives/keyline.dart';
 import '_column_padding_rule.dart';
 import '_content_padding.dart';
@@ -25,7 +24,7 @@ class FrostContentViewport extends StatelessWidget {
       builder: (context, constraints) => FrostContentColumnBudget(
         reservedWidth: reserve,
         child: MediaQuery(
-          data: MediaQuery.of(context).copyWith(size: Size(FrostPageOutline.contentWidth(context, constraints.maxWidth), constraints.maxHeight)),
+          data: MediaQuery.of(context).copyWith(size: Size(constraints.maxWidth, constraints.maxHeight)),
           child: ScrollConfiguration(behavior: FrostPageScrollBehavior(ScrollConfiguration.of(context)), child: child),
         ),
       ),
@@ -169,7 +168,7 @@ class _ContentKeyline extends StatelessWidget {
       edgeDistanceEnd: rtl ? insets.left : insets.right,
       contentStart: rtl ? insets.right : insets.left,
       insideContainer: false,
-      child: FrostPageOutline.content(context, FrostContentPadding(padding: null, child: child)),
+      child: FrostContentPadding(padding: null, child: child),
     );
   }
 }

@@ -3,7 +3,6 @@ import 'dart:ui' as ui;
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:frost_ui/frost_ui.dart';
-import 'package:frost_ui/src/primitives/_page_outline.dart';
 import 'package:frost_ui/src/surface/_window_background.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -72,8 +71,7 @@ void main() {
           ),
         );
         expect(band.borderRadius, const BorderRadius.only(topLeft: Radius.circular(FrostRadius.lg)), reason: 'the band follows the page outline');
-        expect(pane.right, 1000, reason: 'Viewport includes the physical-right scrollbar channel.');
-        expect(FrostPageOutline.channelOf(tester.element(find.byType(FrostContentViewport))), 8);
+        expect(pane.right, 1000, reason: 'the viewport runs to the window edge');
         expect(tester.takeException(), isNull);
       });
     }
@@ -104,7 +102,6 @@ void main() {
         final pane = tester.getRect(find.byType(FrostContentViewport));
         // The page runs to the window edge opposite the sidebar.
         expect(direction == TextDirection.rtl ? pane.left : pane.right, direction == TextDirection.rtl ? 0 : width);
-        expect(FrostPageOutline.channelOf(tester.element(find.byType(FrostContentViewport))), 8);
         expect(pane.bottom, 900, reason: 'the page reaches the window bottom');
         final radius = tester.widget<FrostSurface>(panel).borderRadius as BorderRadius;
         // Only the corner between the title row and the sidebar is rounded.

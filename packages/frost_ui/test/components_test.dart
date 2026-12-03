@@ -138,9 +138,9 @@ void main() {
     await tester.drag(find.text('3'), const Offset(0, -200));
     await tester.pumpAndSettle();
     final band = find.descendant(of: find.byType(FrostPinnedChromeGlass), matching: find.byType(FrostSurface));
-    expect(tester.getSize(band).width, 1400 - 60 - 8);
+    expect(tester.getSize(band).width, 1400 - 60);
     // Centred in the page beside the 60 rail.
-    expect(tester.getCenter(band).dx, 60 + (1400 - 60 - 8) / 2);
+    expect(tester.getCenter(band).dx, 60 + (1400 - 60) / 2);
   });
 
   testWidgets('FrostShell uses the bottom bar on phones', (tester) async {

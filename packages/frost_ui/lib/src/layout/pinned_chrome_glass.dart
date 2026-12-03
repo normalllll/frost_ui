@@ -98,7 +98,6 @@ class FrostPinnedChromeGlass extends StatelessWidget {
             )
           : FrostMaterialReveal(materialOnly: true, opacity: opacity, child: material),
     );
-    final channel = FrostPageOutline.channelOf(context);
     return Stack(
       fit: StackFit.passthrough,
       children: [
@@ -106,12 +105,11 @@ class FrostPinnedChromeGlass extends StatelessWidget {
           for (final (body, coverage) in bodies)
             Positioned.fill(
               key: ObjectKey(body),
-              right: channel,
               bottom: _hiddenExtent,
               child: _BodyGlassClip(body: body, moved: _bodiesMoved!, child: layer(coverage)),
             )
         else
-          Positioned.fill(right: channel, bottom: _hiddenExtent, child: layer(opacity)),
+          Positioned.fill(bottom: _hiddenExtent, child: layer(opacity)),
         ?child,
       ],
     );

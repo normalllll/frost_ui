@@ -13,9 +13,9 @@ void main() {
         tester.view.physicalSize = const Size(1440, 900);
         tester.view.devicePixelRatio = 1;
         addTearDown(tester.view.reset);
-        // Browse owns the shared page-scroll behavior, including without a
-        // Shell panel. Bare Flutter viewports retain their inherited direction.
-        final physicalRight = page == 'browse' || direction == TextDirection.ltr;
+        // Every page scrollbar sits at its viewport's end edge: the left in
+        // right-to-left text.
+        final physicalRight = direction == TextDirection.ltr;
         Widget scroll() => SingleChildScrollView(
           child: FrostContentColumn(child: SizedBox(height: 2000, child: Text('Section body'))),
         );

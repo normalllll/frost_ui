@@ -4,7 +4,6 @@ import '../foundation/icon_data.dart';
 import '../foundation/metrics.dart';
 import '../foundation/spacing.dart';
 import '../navigation/_navigation_tile.dart';
-import '../primitives/_page_outline.dart';
 import '_column_split.dart';
 import '_local_back.dart';
 import 'content_viewport.dart';
@@ -252,7 +251,7 @@ class _SettingsSectionsState extends State<FrostSettingsSections> with SingleTic
                   padding: EdgeInsets.fromLTRB(
                     wide ? FrostGap.related : gap.page,
                     wide ? 0 : gap.section,
-                    (wide ? FrostGap.related : gap.page) + (wide ? 0 : FrostPageOutline.channelOf(context)),
+                    wide ? FrostGap.related : gap.page,
                     // A compact list is the page and ends above a bar over its bottom edge.
                     wide ? 0 : gap.section + MediaQuery.paddingOf(context).bottom,
                   ),

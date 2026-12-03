@@ -180,10 +180,8 @@ class _FrostSurfaceState extends State<FrostSurface> with SingleTickerProviderSt
     final mediaBand = mediaChrome && frostSurfaceRadius(widget).resolve(Directionality.of(context)) == BorderRadius.zero;
     final edge = mediaBand ? FrostSurfaceEdge.none : widget.edge;
     final elevated = !mediaBand && widget.elevated;
-    final outline = FrostPageOutline.maybeOf(context);
-    final channel = role == FrostSurfaceRole.panel && outline != null && !outline.channelClaimed ? outline.scrollbarChannel : 0.0;
-    final retained = KeyedSubtree(key: _content, child: widget.child);
-    final child = channel > 0 ? outline!.consumeSurface(retained) : retained;
+    final contentSheet = role == FrostSurfaceRole.panel && identical(FrostPageOutline.maybeOf(context)?.sheet, widget);
+    final child = KeyedSubtree(key: _content, child: widget.child);
     final tokens = FrostThemeTokens.of(context);
     final reveal = FrostMaterialRevealScope.maybeOf(context);
     final ownsReveal = reveal != null && !reveal.claimed;
@@ -240,13 +238,12 @@ class _FrostSurfaceState extends State<FrostSurface> with SingleTickerProviderSt
         continuous ? RoundedSuperellipseBorder(borderRadius: radius, side: side) : RoundedRectangleBorder(borderRadius: radius, side: side);
     // WinUI LayerFillColorDefault / CardBackgroundFillColorDefault. These
     // layers tint a shared ambient/Mica base without another blur.
-    // In the dark theme the content sheet (the panel that owns the page
-    // outline) is the window's darkest layer, never lighter than the window
+    // In the dark theme the content sheet (the panel the shell marks
+    // as its sheet) is the window's darkest layer, never lighter than the window
     // base beside it: artwork and long reading read best on it, and a lighter
     // grey over that area looks washed out. Its layer over a translucent window
     // darkens instead of lifting, which already gives light ink more contrast
     // than the window it covers.
-    final contentSheet = role == FrostSurfaceRole.panel && outline != null && !outline.channelClaimed;
     final darkContent = contentSheet && tokens.isDark;
     final referenceFill = switch (role) {
       FrostSurfaceRole.panel when translucentWindow && darkContent => frostDarkContentLayer(tokens.canvas, actualWindow),
@@ -262,7 +259,7 @@ class _FrostSurfaceState extends State<FrostSurface> with SingleTickerProviderSt
       FrostSurfaceRole.module => _moduleFill(tokens, behind),
       // Sidebar touch pages share the canvas used by bottom navigation,
       // keeping light groups visibly above their page as well.
-      FrostSurfaceRole.panel when darkContent || channel > 0 && !FrostDensity.of(context).usesPointer => tokens.canvas,
+      FrostSurfaceRole.panel when darkContent || contentSheet && !FrostDensity.of(context).usesPointer => tokens.canvas,
       FrostSurfaceRole.onMediaChrome => frostOnMediaChromeBase(tokens),
       _ => tokens.surface,
     };
