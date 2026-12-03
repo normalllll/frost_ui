@@ -95,9 +95,9 @@ abstract final class FrostTheme {
     return base.copyWith(
       splashFactory: NoSplash.splashFactory,
       splashColor: Colors.transparent,
-      highlightColor: tokens.fillStrong,
-      hoverColor: tokens.fillSubtle,
-      focusColor: tokens.fillSubtle,
+      highlightColor: frostFeedbackSurface(tokens, {WidgetState.pressed}),
+      hoverColor: frostFeedbackSurface(tokens, {WidgetState.hovered}),
+      focusColor: frostFeedbackSurface(tokens, {WidgetState.hovered}),
       dividerColor: tokens.separator,
       scrollbarTheme: ScrollbarThemeData(
         thickness: const WidgetStatePropertyAll(_scrollbarThickness),
