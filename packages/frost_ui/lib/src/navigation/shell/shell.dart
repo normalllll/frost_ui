@@ -816,7 +816,7 @@ class _FrostShellState extends State<FrostShell> with SingleTickerProviderStateM
                                                               icon: FrostIconSet.of(context).multiPage,
                                                               selected: false,
                                                               progress: progress,
-                                                              onTap: open,
+                                                              onPressed: open,
                                                             ),
                                                           ),
                                                         ),

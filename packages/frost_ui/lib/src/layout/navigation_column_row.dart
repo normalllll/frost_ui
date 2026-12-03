@@ -157,7 +157,7 @@ class _NavigationColumnRowState extends State<FrostNavigationColumnRow> {
                   child: FrostClickSurface(
                     focusNode: _focus,
                     shape: FrostClickShape.rounded(radius),
-                    onTap: widget.onPressed,
+                    onPressed: widget.onPressed,
                     child: ConstrainedBox(
                       constraints: BoxConstraints(minHeight: single.height),
                       child: Padding(

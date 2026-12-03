@@ -59,7 +59,7 @@ void main() {
     await tester.pumpWidget(
       frostTestApp(
         Center(
-          child: FrostClickSurface(focusNode: focus, onTap: () => calls++, child: const Text('Act')),
+          child: FrostClickSurface(focusNode: focus, onPressed: () => calls++, child: const Text('Act')),
         ),
       ),
     );

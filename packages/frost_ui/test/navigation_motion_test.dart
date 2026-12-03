@@ -23,7 +23,7 @@ void main() {
                       width: 176,
                       child: Material(
                         type: MaterialType.transparency,
-                        child: FrostNavItem(label: 'Destination', icon: testIcons.image, selected: selected, progress: 1, onTap: () {}),
+                        child: FrostNavItem(label: 'Destination', icon: testIcons.image, selected: selected, progress: 1, onPressed: () {}),
                       ),
                     ),
                   );

@@ -23,7 +23,7 @@ Widget _referenceButton(FrostTextRole role) => Builder(
           widthFactor: 1,
           heightFactor: 1,
           child: FrostClickSurface(
-            onTap: () {},
+            onPressed: () {},
             feedback: FrostClickFeedback.quiet,
             child: ConstrainedBox(
               constraints: BoxConstraints(minHeight: height, minWidth: math.max(hit, FrostControlSize.compact.iconSize + inset * 2)),

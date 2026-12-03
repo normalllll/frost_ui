@@ -15,7 +15,7 @@ void main() {
   Widget surface(int index) => SizedBox(
     height: 120,
     child: FrostClickSurface(
-      onTap: () => taps++,
+      onPressed: () => taps++,
       onPressedChange: index == 1 ? pressed.add : null,
       child: Center(child: Text('card $index')),
     ),

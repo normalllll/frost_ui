@@ -119,7 +119,7 @@ class FrostNavigationTile extends StatelessWidget {
                       child: FrostClickSurface(
                         focusNode: focusNode,
                         shape: FrostClickShape.rounded(radius),
-                        onTap: onTap,
+                        onPressed: onTap,
                         child: FrostNavigationContent(
                           expandedWidth: expandedLayoutWidth,
                           horizontalOffset: expandedLayoutWidth == null ? 0 : -(constraints.maxWidth - _width(constraints, amount)) / 2,

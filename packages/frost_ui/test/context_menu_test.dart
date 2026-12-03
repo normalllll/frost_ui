@@ -25,7 +25,7 @@ void main() {
             entries: entries('Action'),
             child: FrostClickSurface(
               shape: const FrostClickShape.rounded(BorderRadius.all(Radius.circular(20))),
-              onTap: () {},
+              onPressed: () {},
               child: const SizedBox(width: 200, height: 120, child: Text('Card')),
             ),
           ),

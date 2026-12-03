@@ -541,7 +541,7 @@ class _TableState<T> extends State<FrostTable<T>> {
                       : null,
                   excludeSemantics: true,
                   child: FrostClickSurface(
-                    onTap: widget.columns[i].sortKey == null || widget.onSort == null
+                    onPressed: widget.columns[i].sortKey == null || widget.onSort == null
                         ? null
                         : () => widget.onSort!((i, widget.sortColumn == i ? !widget.sortAscending : true)),
                     child: Row(

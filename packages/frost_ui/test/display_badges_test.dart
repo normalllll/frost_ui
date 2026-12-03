@@ -44,7 +44,7 @@ List<RenderDecoratedBox> decorations(WidgetTester tester, Finder parent) =>
 void main() {
   testWidgets('decorative badge lets taps reach the underlying control', (tester) async {
     var calls = 0;
-    await display(tester, FrostClickSurface(onTap: () => calls++, child: const SizedBox(width: 100, height: 40)).frostBadge(5));
+    await display(tester, FrostClickSurface(onPressed: () => calls++, child: const SizedBox(width: 100, height: 40)).frostBadge(5));
     final rect = tester.getRect(find.byType(FrostClickSurface));
     await tester.tapAt(Offset(rect.right - 6, rect.top + 6));
     expect(calls, 1);

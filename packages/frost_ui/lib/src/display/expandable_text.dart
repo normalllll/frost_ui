@@ -206,7 +206,7 @@ class _ExpandableTextState extends State<FrostExpandableText> {
   /// that wraps gets one area per line; only the first takes focus.
   List<Widget> _targetAreas(TextPainter painter, int length) {
     Widget surface(_Target target, VoidCallback onTap) => FrostClickSurface(
-      onTap: onTap,
+      onPressed: onTap,
       onOpenInNewTab: target.onNewTab,
       onOpenInBackground: target.onBackground,
       shape: FrostClickShape.rounded(FrostRadius.borderRadius(FrostRadius.xs)),
@@ -414,7 +414,7 @@ class _ExpandableTextState extends State<FrostExpandableText> {
                   excludeSemantics: true,
                   onTap: enabled ? _toggle : null,
                   child: FrostClickSurface(
-                    onTap: enabled ? _toggle : null,
+                    onPressed: enabled ? _toggle : null,
                     shape: FrostClickShape.rounded(FrostRadius.borderRadius(FrostRadius.xs)),
                     child: FrostSkeletonText(child: Text(label, style: actionStyle)),
                   ),

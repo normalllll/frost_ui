@@ -15,7 +15,7 @@ Widget _card({VoidCallback? onTap, VoidCallback? onInnerTap, bool innerEnabled =
     child: SizedBox(
       width: 400,
       child: FrostClickSurface(
-        onTap: onTap ?? () {},
+        onPressed: onTap ?? () {},
         child: Padding(
           padding: const EdgeInsets.all(30),
           child: Column(
@@ -25,7 +25,7 @@ Widget _card({VoidCallback? onTap, VoidCallback? onInnerTap, bool innerEnabled =
                 key: _inner,
                 width: 100,
                 height: 100,
-                child: FrostClickSurface(onTap: innerEnabled ? (onInnerTap ?? () {}) : null, child: const SizedBox.expand()),
+                child: FrostClickSurface(onPressed: innerEnabled ? (onInnerTap ?? () {}) : null, child: const SizedBox.expand()),
               ),
               const FrostText('selectable text here', selectable: true),
             ],
@@ -119,7 +119,7 @@ void main() {
           child: SizedBox(
             width: 400,
             child: FrostClickSurface(
-              onTap: () {},
+              onPressed: () {},
               child: Padding(
                 padding: const EdgeInsets.all(30),
                 child: FrostTextField(controller: controller, placeholder: 'Name'),

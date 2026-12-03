@@ -23,7 +23,7 @@ Future<void> shelf(WidgetTester tester, {bool rtl = false, bool touch = false, i
       inset: 0,
       height: 100,
       itemBuilder: (_, _) => FrostClickSurface(
-        onTap: onTap,
+        onPressed: onTap,
         child: const ColoredBox(color: Colors.red),
       ),
     ),

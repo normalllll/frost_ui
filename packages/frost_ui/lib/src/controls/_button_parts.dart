@@ -577,7 +577,7 @@ class FrostButtonFrame extends StatelessWidget {
       child: FrostClickSurfaceVisuals(
         child: FrostClickSurface(
           focusNode: focusNode,
-          onTap: interactive ? onPressed : null,
+          onPressed: interactive ? onPressed : null,
           onLongPress: interactive ? onLongPress : null,
           onHover: (value) => interaction.hover(value),
           onPressedChange: (value) => interaction.press(value),

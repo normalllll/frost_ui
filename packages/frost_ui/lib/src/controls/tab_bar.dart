@@ -38,7 +38,7 @@ class FrostTab {
 /// [FrostDefaultTabController], owns selection and dragging; a [FrostTabView]
 /// shows the pages.
 class FrostTabBar extends StatefulWidget {
-  const FrostTabBar({required this.tabs, this.controller, this.scrollable = false, this.onTap, this.size, this.showDivider = false, super.key});
+  const FrostTabBar({required this.tabs, this.controller, this.scrollable = false, this.onSelected, this.size, this.showDivider = false, super.key});
   final List<FrostTab> tabs;
   final FrostTabController? controller;
 
@@ -46,7 +46,7 @@ class FrostTabBar extends StatefulWidget {
   /// not fit its share, the tabs keep their natural widths and scroll sideways.
   /// True always keeps natural widths.
   final bool scrollable;
-  final ValueChanged<int>? onTap;
+  final ValueChanged<int>? onSelected;
 
   /// Null preserves the 44px navigation band; explicit sizes use the control size scale.
   final FrostControlSize? size;
@@ -100,7 +100,7 @@ class _AppTabBarState extends State<FrostTabBar> with TickerProviderStateMixin {
   void _activate(int index) {
     _nodes[index].requestFocus();
     _visual!.animateTo(index);
-    widget.onTap?.call(index);
+    widget.onSelected?.call(index);
   }
 
   /// Left and Right (mirrored in RTL) move to the neighbouring tab, wrapping;
@@ -360,7 +360,7 @@ class _TabLabelState extends State<_TabLabel> {
           child: FrostClickSurfaceVisuals(
             child: FrostClickSurface(
               focusNode: widget.focusNode,
-              onTap: widget.onTap,
+              onPressed: widget.onTap,
               onHover: (v) => setState(() => _hovered = v),
               onPressedChange: (v) => setState(() => _pressed = v),
               onFocusChange: (v) => setState(() => _focused = v),

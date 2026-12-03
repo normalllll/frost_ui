@@ -82,7 +82,7 @@ class FrostSectionHeader extends StatelessWidget {
       onTap: onToggle,
       excludeSemantics: true,
       child: FrostClickSurface(
-        onTap: onToggle,
+        onPressed: onToggle,
         // The header is part of the panel, not a pill-shaped button on it.
         shape: const FrostClickShape.rounded(BorderRadius.zero),
         child: ConstrainedBox(

@@ -440,7 +440,7 @@ class _FrostListRowState extends State<FrostListRow> {
         highlighted: enabled && (item?.highlighted ?? false),
         child: FrostClickSurface(
           focusNode: FrostRowFocus.of(context) ?? _focus,
-          onTap: interactive ? _activate : null,
+          onPressed: interactive ? _activate : null,
           // While selecting, a modified click extends the selection instead.
           onOpenInNewTab: interactive && multiple == null ? widget._onOpenInNewTab : null,
           onOpenInBackground: interactive && multiple == null ? widget._onOpenInBackground : null,

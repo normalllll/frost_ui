@@ -68,7 +68,7 @@ class _SidebarNavigation extends StatelessWidget {
                                 icon: icons.more,
                                 selected: selectedSecondaryIndex != null,
                                 progress: progress,
-                                onTap: open,
+                                onPressed: open,
                               ),
                             ),
                           ),
@@ -111,7 +111,7 @@ class _SidebarNavigation extends StatelessWidget {
                                   selected: selectedSecondaryIndex == index,
                                   progress: progress,
                                   labelOpacity: ((progress - .85) / .15).clamp(0.0, 1.0),
-                                  onTap: () => secondary!.onSelected(index),
+                                  onPressed: () => secondary!.onSelected(index),
                                 ),
                               ),
                               const SizedBox(height: FrostGap.inline),
@@ -156,7 +156,7 @@ class _SidebarNavigation extends StatelessWidget {
                           icon: destinations[index].icon,
                           selected: selectedIndex == index,
                           progress: progress,
-                          onTap: () => onDestinationSelected(index),
+                          onPressed: () => onDestinationSelected(index),
                         ),
                       ),
                     ],
@@ -288,7 +288,7 @@ class FrostNavItem extends StatelessWidget {
     required this.label,
     required this.icon,
     required this.selected,
-    required this.onTap,
+    required this.onPressed,
     this.progress = 0,
     this.labelOpacity = 1,
     super.key,
@@ -299,7 +299,7 @@ class FrostNavItem extends StatelessWidget {
   final bool selected;
   final double progress;
   final double labelOpacity;
-  final VoidCallback? onTap;
+  final VoidCallback? onPressed;
 
   @override
   Widget build(BuildContext context) {
@@ -307,7 +307,7 @@ class FrostNavItem extends StatelessWidget {
       label: label,
       icon: icon,
       selected: selected,
-      onTap: onTap,
+      onTap: onPressed,
       progress: progress,
       labelOpacity: labelOpacity,
       iconAxis: _SidebarIconAxis.maybeOf(context) ?? 24,
@@ -315,7 +315,7 @@ class FrostNavItem extends StatelessWidget {
       expandedLayoutWidth: _SidebarIconAxis.itemWidthOf(context),
       labelOverflow: _SidebarIconAxis.ellipsizesOf(context) ? TextOverflow.ellipsis : TextOverflow.fade,
     );
-    return onTap == null ? ExcludeFocus(child: Opacity(opacity: .38, child: item)) : item;
+    return onPressed == null ? ExcludeFocus(child: Opacity(opacity: .38, child: item)) : item;
   }
 }
 

@@ -52,7 +52,7 @@ Widget _bar(List<FrostTab> tabs, {int index = 0, bool scrollable = false, ValueC
     FrostDefaultTabController(
       length: tabs.length,
       initialIndex: index,
-      child: FrostTabBar(tabs: tabs, scrollable: scrollable, onTap: onTap, size: size, showDivider: showDivider),
+      child: FrostTabBar(tabs: tabs, scrollable: scrollable, onSelected: onTap, size: size, showDivider: showDivider),
     );
 
 void main() {

@@ -197,7 +197,7 @@ void main() {
       frostTestApp(
         Center(
           child: FrostClickSurface(
-            onTap: () => ordinary++,
+            onPressed: () => ordinary++,
             onOpenInBackground: () => background++,
             onOpenInNewTab: () => foreground++,
             child: const SizedBox(width: 200, height: 100, child: Text('Link')),

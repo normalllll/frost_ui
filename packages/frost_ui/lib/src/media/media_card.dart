@@ -198,7 +198,7 @@ class FrostMediaCard extends StatelessWidget {
               selected: selected,
               label: semanticLabel,
               child: FrostClickSurface(
-                onTap: activate,
+                onPressed: activate,
                 onOpenInBackground: selection?.active == true ? null : onOpenInBackground,
                 onOpenInNewTab: selection?.active == true ? null : onOpenInNewTab,
                 onLongPress: selection?.longPress,

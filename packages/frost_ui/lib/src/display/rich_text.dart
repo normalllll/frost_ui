@@ -107,7 +107,7 @@ class _RichActionState extends State<_RichAction> {
 
       onTap: widget.onTap,
       child: FrostClickSurface(
-        onTap: widget.onTap,
+        onPressed: widget.onTap,
         shape: FrostClickShape.rounded(FrostRadius.borderRadius(FrostRadius.xs)),
         child: FrostSkeletonText(
           child: Text(widget.text, style: widget.style.copyWith(decoration: _hover ? TextDecoration.underline : TextDecoration.none)),

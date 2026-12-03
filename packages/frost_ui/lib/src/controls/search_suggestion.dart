@@ -146,7 +146,7 @@ class _FrostSearchOptionState extends State<FrostSearchOption> implements FrostS
         enabled: true,
         child: FrostClickHighlight(
           highlighted: highlighted,
-          child: FrostClickSurface(onTap: _select, shape: FrostClickShape.rounded(FrostRadius.borderRadius(FrostRadius.xs)), child: widget.child),
+          child: FrostClickSurface(onPressed: _select, shape: FrostClickShape.rounded(FrostRadius.borderRadius(FrostRadius.xs)), child: widget.child),
         ),
       ),
       // One node carries the tap and the label: the semantic label, or the
@@ -158,7 +158,7 @@ class _FrostSearchOptionState extends State<FrostSearchOption> implements FrostS
           child: FrostClickHighlight(
             highlighted: highlighted,
             child: FrostClickSurface(
-              onTap: _select,
+              onPressed: _select,
               shape: FrostClickShape.rounded(FrostRadius.borderRadius(FrostRadius.sm)),
               child: widget.semanticLabel == null ? widget.child : ExcludeSemantics(child: widget.child),
             ),

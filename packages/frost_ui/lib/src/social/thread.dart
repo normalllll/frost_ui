@@ -108,7 +108,7 @@ class FrostThreadItem extends StatelessWidget {
     return FrostContextMenuRegion(
       entries: contextMenu,
       child: FrostClickSurface(
-        onTap: onPressed,
+        onPressed: onPressed,
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -188,7 +188,7 @@ class _ActionButton extends StatelessWidget {
       selected: action.selected,
       excludeSemantics: true,
       child: FrostClickSurface(
-        onTap: action.onPressed,
+        onPressed: action.onPressed,
         shape: FrostClickShape.rounded(BorderRadius.circular(FrostRadius.sm)),
         child: Padding(
           padding: EdgeInsets.symmetric(horizontal: 4, vertical: hit),

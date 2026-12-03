@@ -75,7 +75,7 @@ class _DisclosureState extends State<FrostDisclosure> {
               onTap: enabled ? _toggle : null,
               excludeSemantics: true,
               child: FrostClickSurface(
-                onTap: enabled ? _toggle : null,
+                onPressed: enabled ? _toggle : null,
                 feedback: quiet ? FrostClickFeedback.quiet : FrostClickFeedback.surface,
                 shape: FrostClickShape.rounded(FrostRadius.borderRadius(FrostRadius.sm)),
                 child: ConstrainedBox(

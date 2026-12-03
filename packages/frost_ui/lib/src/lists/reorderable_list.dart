@@ -335,7 +335,7 @@ class _ReorderListState<T> extends State<FrostReorderableList<T>> {
           excludeSemantics: true,
           child: FrostClickSurface(
             focusNode: cell.focus,
-            onTap: _enabled ? () => _toggle(item) : null,
+            onPressed: _enabled ? () => _toggle(item) : null,
             child: SizedBox.square(
               dimension: FrostDensity.of(context).targetHeight,
               child: Center(

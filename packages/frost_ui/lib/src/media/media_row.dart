@@ -99,7 +99,7 @@ class _FrostMediaRowState extends State<FrostMediaRow> {
     Widget row = FrostClickHighlight(
       highlighted: enabled && (item?.highlighted ?? false),
       child: FrostClickSurface(
-        onTap: interactive ? _activate : null,
+        onPressed: interactive ? _activate : null,
         onOpenInBackground: interactive ? widget.onOpenInBackground : null,
         onOpenInNewTab: interactive ? widget.onOpenInNewTab : null,
         focusNode: FrostRowFocus.of(context),

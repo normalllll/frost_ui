@@ -34,17 +34,17 @@ void main() {
     for (final feedback in FrostClickFeedback.values) ...[
       BaselineCase(
         'FrostClickSurface/feedback=${feedback.name}',
-        (_) => FrostClickSurface(onTap: _noop, feedback: feedback, child: _child),
+        (_) => FrostClickSurface(onPressed: _noop, feedback: feedback, child: _child),
         envs: BaselineEnv.themes,
       ),
       BaselineCase(
         'FrostClickSurface/feedback=${feedback.name}#hover',
-        (_) => FrostClickSurface(onTap: _noop, feedback: feedback, child: _child),
+        (_) => FrostClickSurface(onPressed: _noop, feedback: feedback, child: _child),
         act: baselineHover,
       ),
       BaselineCase(
         'FrostClickSurface/feedback=${feedback.name}#press',
-        (_) => FrostClickSurface(onTap: _noop, feedback: feedback, child: _child),
+        (_) => FrostClickSurface(onPressed: _noop, feedback: feedback, child: _child),
         act: baselinePress,
       ),
     ],
@@ -72,15 +72,15 @@ void main() {
 final _node = FocusNode(debugLabel: 'baseline');
 
 Widget _required(BuildContext context) => const FrostClickSurface(child: _child);
-Widget _onTap(BuildContext context) => const FrostClickSurface(onTap: _noop, child: _child);
+Widget _onTap(BuildContext context) => const FrostClickSurface(onPressed: _noop, child: _child);
 Widget _onLongPress(BuildContext context) => const FrostClickSurface(onLongPress: _noop, child: _child);
-Widget _onOpenInBackground(BuildContext context) => const FrostClickSurface(onTap: _noop, onOpenInBackground: _noop, child: _child);
-Widget _onOpenInNewTab(BuildContext context) => const FrostClickSurface(onTap: _noop, onOpenInNewTab: _noop, child: _child);
-Widget _onHover(BuildContext context) => const FrostClickSurface(onTap: _noop, onHover: _changed, child: _child);
-Widget _onFocusChange(BuildContext context) => const FrostClickSurface(onTap: _noop, onFocusChange: _changed, child: _child);
-Widget _onPressedChange(BuildContext context) => const FrostClickSurface(onTap: _noop, onPressedChange: _changed, child: _child);
-Widget _borderRadius(BuildContext context) => const FrostClickSurface(onTap: _noop, shape: FrostClickShape.rounded(_radius), child: _child);
-Widget _circle(BuildContext context) => const FrostClickSurface(onTap: _noop, shape: FrostClickShape.circle(), child: _round);
-Widget _autofocus(BuildContext context) => const FrostClickSurface(onTap: _noop, autofocus: true, child: _child);
-Widget _focusNode(BuildContext context) => FrostClickSurface(onTap: _noop, focusNode: _node, child: _child);
-Widget _cursor(BuildContext context) => const FrostClickSurface(onTap: _noop, mouseCursor: SystemMouseCursors.help, child: _child);
+Widget _onOpenInBackground(BuildContext context) => const FrostClickSurface(onPressed: _noop, onOpenInBackground: _noop, child: _child);
+Widget _onOpenInNewTab(BuildContext context) => const FrostClickSurface(onPressed: _noop, onOpenInNewTab: _noop, child: _child);
+Widget _onHover(BuildContext context) => const FrostClickSurface(onPressed: _noop, onHover: _changed, child: _child);
+Widget _onFocusChange(BuildContext context) => const FrostClickSurface(onPressed: _noop, onFocusChange: _changed, child: _child);
+Widget _onPressedChange(BuildContext context) => const FrostClickSurface(onPressed: _noop, onPressedChange: _changed, child: _child);
+Widget _borderRadius(BuildContext context) => const FrostClickSurface(onPressed: _noop, shape: FrostClickShape.rounded(_radius), child: _child);
+Widget _circle(BuildContext context) => const FrostClickSurface(onPressed: _noop, shape: FrostClickShape.circle(), child: _round);
+Widget _autofocus(BuildContext context) => const FrostClickSurface(onPressed: _noop, autofocus: true, child: _child);
+Widget _focusNode(BuildContext context) => FrostClickSurface(onPressed: _noop, focusNode: _node, child: _child);
+Widget _cursor(BuildContext context) => const FrostClickSurface(onPressed: _noop, mouseCursor: SystemMouseCursors.help, child: _child);

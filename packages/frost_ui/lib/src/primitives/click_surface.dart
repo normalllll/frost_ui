@@ -62,7 +62,7 @@ const _defaultShape = FrostClickShape.rounded(BorderRadius.all(Radius.circular(F
 class FrostClickSurface extends StatefulWidget {
   const FrostClickSurface({
     required this.child,
-    this.onTap,
+    this.onPressed,
     this.onOpenInBackground,
     this.onOpenInNewTab,
     this.onLongPress,
@@ -77,7 +77,7 @@ class FrostClickSurface extends StatefulWidget {
     super.key,
   });
   final Widget child;
-  final VoidCallback? onTap;
+  final VoidCallback? onPressed;
 
   /// Optional middle-click action. Apps supply a localized touch menu separately.
   final VoidCallback? onOpenInBackground;
@@ -129,7 +129,7 @@ class _AppClickSurfaceState extends State<FrostClickSurface> {
   final FocusNode _ownedFocus = FocusNode();
 
   bool _scopeEnabled = true;
-  bool get _enabled => _scopeEnabled && (widget.onTap != null || widget.onLongPress != null);
+  bool get _enabled => _scopeEnabled && (widget.onPressed != null || widget.onLongPress != null);
   late final _tickers = FrostTickerModeWatch(_tickersChanged);
 
   // A covered route owns no active pointer/activation gesture. Cancel
@@ -203,7 +203,7 @@ class _AppClickSurfaceState extends State<FrostClickSurface> {
   void _activate() {
     if (!_enabled || _invalidPress) return;
     final modified = HardwareKeyboard.instance.isControlPressed || HardwareKeyboard.instance.isMetaPressed;
-    (modified && widget.onOpenInNewTab != null ? widget.onOpenInNewTab : widget.onTap)?.call();
+    (modified && widget.onOpenInNewTab != null ? widget.onOpenInNewTab : widget.onPressed)?.call();
   }
 
   KeyEventResult _keyEvent(FocusNode node, KeyEvent event) {
@@ -344,7 +344,7 @@ class _AppClickSurfaceState extends State<FrostClickSurface> {
           actions: {
             ActivateIntent: CallbackAction<ActivateIntent>(
               onInvoke: (_) {
-                if (_enabled) widget.onTap?.call();
+                if (_enabled) widget.onPressed?.call();
                 return null;
               },
             ),

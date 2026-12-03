@@ -127,7 +127,7 @@ class FrostMediaMosaic extends StatelessWidget {
         child: FrostClickSurfaceVisuals.scaled(
           mediaImages: images,
           child: FrostClickSurface(
-            onTap: action,
+            onPressed: action,
             shape: FrostClickShape.rounded(_corners(context, index)),
             feedback: FrostClickFeedback.media,
             child: FrostMediaImageRegistryScope(registry: images, child: content),

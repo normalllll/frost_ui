@@ -10,7 +10,7 @@ Widget _item({bool selected = false, VoidCallback? onTap = _noop, double? progre
   padding: const EdgeInsets.all(8),
   child: SizedBox(
     width: width,
-    child: FrostNavItem(label: 'Library', icon: baselineIcon, selected: selected, onTap: onTap, progress: progress ?? 0, labelOpacity: labelOpacity ?? 1),
+    child: FrostNavItem(label: 'Library', icon: baselineIcon, selected: selected, onPressed: onTap, progress: progress ?? 0, labelOpacity: labelOpacity ?? 1),
   ),
 );
 

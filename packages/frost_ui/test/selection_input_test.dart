@@ -222,7 +222,7 @@ void main() {
   testWidgets('a click surface without a long-press action stays pressed beyond the long-press deadline', (tester) async {
     final pressed = <bool>[];
     var calls = 0;
-    await display(tester, FrostClickSurface(onTap: () => calls++, onPressedChange: pressed.add, child: const SizedBox(width: 60, height: 40)));
+    await display(tester, FrostClickSurface(onPressed: () => calls++, onPressedChange: pressed.add, child: const SizedBox(width: 60, height: 40)));
     final gesture = await tester.startGesture(tester.getCenter(find.byType(FrostClickSurface)));
     await tester.pump(const Duration(milliseconds: 900));
     expect(pressed, [true]);

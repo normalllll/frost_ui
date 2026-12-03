@@ -51,7 +51,7 @@ class _InputSurfaceState extends State<FrostInputSurface> {
     return FrostClickSurfaceVisuals(
       child: FrostClickSurface(
         focusNode: widget.focusNode,
-        onTap: widget.onTap,
+        onPressed: widget.onTap,
         onHover: (value) => setState(() => _hovered = value),
         onFocusChange: (value) => setState(() => _focused = value),
         onPressedChange: (value) {

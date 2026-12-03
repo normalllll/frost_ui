@@ -41,7 +41,7 @@ class FrostThumbnail extends StatelessWidget {
       dimension: extent,
       child: FrostClickSurfaceVisuals.unclipped(
         child: FrostClickSurface(
-          onTap: onPressed,
+          onPressed: onPressed,
           feedback: FrostClickFeedback.media,
           shape: FrostClickShape.rounded(FrostRadius.borderRadius(radius)),
           child: Semantics(

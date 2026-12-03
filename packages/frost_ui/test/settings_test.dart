@@ -128,7 +128,7 @@ void main() {
       .38,
     );
     final surface = tester.widget<FrostClickSurface>(find.byType(FrostClickSurface));
-    expect(surface.onTap, isNull);
+    expect(surface.onPressed, isNull);
     expect(surface.focusNode!.canRequestFocus, false);
     await tester.tap(find.text('Mode'));
     await tester.pumpAndSettle();

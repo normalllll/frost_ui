@@ -156,7 +156,7 @@ class _LinkBody extends StatelessWidget {
         child: FrostClickSurfaceVisuals.scaled(
           child: FrostClickSurface(
             shape: const FrostClickShape.rounded(BorderRadius.all(Radius.circular(FrostRadius.lg))),
-            onTap: onPressed,
+            onPressed: onPressed,
             child: onPressed == null ? content : IgnorePointer(child: ExcludeFocus(child: content)),
           ),
         ),

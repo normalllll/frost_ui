@@ -177,7 +177,7 @@ final interactiveCases = <InteractiveCase>[
     'FrostClickSurface.new',
     FrostClickSurface,
     (go) => FrostClickSurface(
-      onTap: go,
+      onPressed: go,
       child: SizedBox(width: 120, height: 48, child: Text('Surface')),
     ),
     skip: {'semantics': 'FrostClickSurface is a primitive; its caller names it'},
@@ -526,7 +526,7 @@ final interactiveCases = <InteractiveCase>[
     (go) => hosted(
       width: 200,
       height: 48,
-      child: FrostNavItem(label: longLabel, icon: _add, selected: false, onTap: go),
+      child: FrostNavItem(label: longLabel, icon: _add, selected: false, onPressed: go),
     ),
     kind: ControlKind.other,
   ),
@@ -566,7 +566,7 @@ final interactiveCases = <InteractiveCase>[
         FrostTab(label: 'Two'),
       ],
       controller: _tabController(),
-      onTap: (_) => go(),
+      onSelected: (_) => go(),
     ),
     kind: ControlKind.other,
     target: _text('Two'),

@@ -109,7 +109,7 @@ class _MobileNavItem extends StatelessWidget {
         excludeSemantics: true,
         child: FrostClickSurface(
           feedback: FrostClickFeedback.quiet,
-          onTap: onTap,
+          onPressed: onTap,
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: _mobileNavigationLabelInset, vertical: FrostGap.related),
             child: Column(

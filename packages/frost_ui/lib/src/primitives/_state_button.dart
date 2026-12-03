@@ -112,7 +112,7 @@ class _FrostStateButtonState extends State<FrostStateButton> {
     );
     final surface = FrostClickSurfaceVisuals(
       child: FrostClickSurface(
-        onTap: widget.onPressed,
+        onPressed: widget.onPressed,
         mouseCursor: widget.mouseCursor,
         focusNode: widget.focusNode,
         autofocus: widget.autofocus,

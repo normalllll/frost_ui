@@ -139,12 +139,12 @@ class FrostShellTaskButton extends StatelessWidget {
         title: panel.title,
         builder: (context, focusNode, toggle) => Focus(
           focusNode: focusNode,
-          child: FrostNavItem(label: label, icon: icon, selected: false, progress: scope?.progress ?? 0, onTap: toggle),
+          child: FrostNavItem(label: label, icon: icon, selected: false, progress: scope?.progress ?? 0, onPressed: toggle),
         ),
         contentBuilder: (context, close) => Builder(builder: panel.builder),
       );
     } else {
-      child = FrostNavItem(label: label, icon: icon, selected: false, progress: scope?.progress ?? 0, onTap: onPressed);
+      child = FrostNavItem(label: label, icon: icon, selected: false, progress: scope?.progress ?? 0, onPressed: onPressed);
     }
     return Semantics(
       container: true,
@@ -214,7 +214,7 @@ class _FloatingTaskButton extends StatelessWidget {
           role: FrostSurfaceRole.overlay,
           borderRadius: BorderRadius.circular(_floatingEntrySize / 2),
           child: FrostClickSurface(
-            onTap: onPressed,
+            onPressed: onPressed,
             focusNode: focusNode,
             shape: const FrostClickShape.circle(),
             child: Stack(

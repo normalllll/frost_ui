@@ -201,7 +201,7 @@ class _KeyValueLink extends StatelessWidget {
         link: true,
         label: entry.semanticLabel,
         child: FrostClickSurface(
-          onTap: entry.onPressed,
+          onPressed: entry.onPressed,
           feedback: FrostClickFeedback.quiet,
           shape: const FrostClickShape.rounded(BorderRadius.all(Radius.circular(FrostRadius.sm))),
           mouseCursor: SystemMouseCursors.click,

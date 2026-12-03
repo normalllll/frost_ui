@@ -345,7 +345,7 @@ class _SwipeActionsState extends State<FrostSwipeActions> with SingleTickerProvi
                           FrostSwipeTone.destructive => tokens.negativeFill,
                         },
                         child: FrostClickSurface(
-                          onTap: () => _invoke(actions[i]),
+                          onPressed: () => _invoke(actions[i]),
                           shape: FrostClickShape.rounded(BorderRadius.zero),
                           child: Padding(
                             padding: const EdgeInsets.symmetric(horizontal: _swipeHorizontalInset),
