@@ -15,14 +15,8 @@ typedef FrostNestedRefreshViewBuilder = Widget Function(BuildContext context, Fr
 
 typedef FrostRefreshAction = FutureOr<bool> Function();
 
-const _dataRefreshPrimaryScrollPlatforms = <TargetPlatform>{
-  TargetPlatform.android,
-  TargetPlatform.fuchsia,
-  TargetPlatform.iOS,
-  TargetPlatform.linux,
-  TargetPlatform.macOS,
-  TargetPlatform.windows,
-};
+// Data refresh views own the primary scroll on every platform.
+final _everyPlatform = TargetPlatform.values.toSet();
 
 class FrostNestedRefreshContext {
   const FrostNestedRefreshContext._({required this.physics, required this.scrollController, required this.locators, required this._bodyBuilder});
@@ -124,7 +118,7 @@ class _DataRefreshViewState extends State<FrostRefreshView> with _DataRefreshCal
       scrollbars: true,
       child: PrimaryScrollController(
         controller: _effectiveScrollController,
-        automaticallyInheritForPlatforms: _dataRefreshPrimaryScrollPlatforms,
+        automaticallyInheritForPlatforms: _everyPlatform,
         child: widget.builder(context, frostRefreshPhysics, FrostRefreshLocators.refresh),
       ),
     );

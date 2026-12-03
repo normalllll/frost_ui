@@ -631,21 +631,17 @@ class _FrostShellState extends State<FrostShell> with SingleTickerProviderStateM
         final captionInset = syntheticCaption ? MediaQuery.paddingOf(context).top : 0.0;
         final bottomAligned = widget.sidebarAlignment == FrostSidebarAlignment.bottom || widget.sidebarAlignment == FrostSidebarAlignment.automatic && touch;
         final floatingTask = !useHorizontalLayout && widget.showsMobileNavigation && widget.taskEntry != null;
-        // The native-controls strip contains no app navigation. Keep its normal
-        // 28px height, but grow for actual AppKit geometry rather than clipping it.
-        final captionHeight = syntheticCaption && widget.tabs == null
-            ? math.max(titleRowHeight, FrostDensity.of(context).targetHeight)
-            : widget.tabs != null
-            ? math.max(titleRowHeight, nativeControls.isEmpty ? 0.0 : nativeControls.bottom + FrostGap.inline)
-            : captionState?.mode == FrostCaptionMode.nativeControls && widget.tabs == null && !useHorizontalLayout && !(titleInCaption && titleContent != null)
-            ? math.max(_nativeCaptionHeight, nativeControls.isEmpty ? 0.0 : nativeControls.bottom + FrostGap.inline)
-            : titleInCaption && titleContent != null
-            ? titleRowHeight
-            : widget.tabs != null
-            ? titleRowHeight
-            : captionState?.mode == FrostCaptionMode.nativeControls
-            ? math.max(_shellCaptionHeight, nativeControls.isEmpty ? 0.0 : nativeControls.bottom + FrostGap.inline)
-            : _shellCaptionHeight;
+        // A row beside native window controls grows to their actual geometry
+        // rather than clipping them. Without a sidebar the native-controls strip
+        // carries no app navigation, so it keeps the system's own strip height.
+        final nativeBottom = nativeControls.isEmpty ? 0.0 : nativeControls.bottom + FrostGap.inline;
+        final captionHeight = switch (captionState?.mode) {
+          _ when widget.tabs != null => math.max(titleRowHeight, nativeBottom),
+          _ when syntheticCaption => math.max(titleRowHeight, FrostDensity.of(context).targetHeight),
+          _ when titleInCaption && titleContent != null => titleRowHeight,
+          FrostCaptionMode.nativeControls => math.max(useHorizontalLayout ? _shellCaptionHeight : _nativeCaptionHeight, nativeBottom),
+          _ => _shellCaptionHeight,
+        };
         return FrostOverlayRegionData(
           bounds: _overlayBounds,
           child: _FrostDestinationNavigation(

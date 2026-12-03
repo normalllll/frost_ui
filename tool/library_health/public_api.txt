@@ -307,14 +307,14 @@ ctor	FrostChromeSpacer.new	layout/pinned_chrome.dart	key	baseline-20261102
 ctor	FrostClickShape.circle	primitives/click_surface.dart	-	baseline-20261102
 ctor	FrostClickShape.new	primitives/click_surface.dart	-	baseline-20261102
 ctor	FrostClickShape.rounded	primitives/click_surface.dart	corners	baseline-20261102
-ctor	FrostClickSurface.new	primitives/click_surface.dart	autofocus,child,feedback,focusNode,key,mouseCursor,onFocusChange,onHover,onLongPress,onOpenInBackground,onOpenInNewTab,onPressedChange,onTap,shape	baseline-20261102
+ctor	FrostClickSurface.new	primitives/click_surface.dart	autofocus,child,feedback,focusNode,key,mouseCursor,onFocusChange,onHover,onLongPress,onOpenInBackground,onOpenInNewTab,onPressed,onPressedChange,shape	reviewed:20261204:click surface press callback renamed to onPressed, same parameter set
 ctor	FrostCodeBlock.new	display/code_block.dart	copyable,key,text,wrap	baseline-20261102
 ctor	FrostColorSwatch.new	controls/color_swatch.dart	color,focusNode,icon,key,label,onPressed,selected	baseline-20261102
 ctor	FrostColumnPlacement.new	layout/column_placement.dart	alignment,child,key,maxWidth	baseline-20261102
 ctor	FrostCompactBackButton.new	navigation/page_header.dart	key,onPressed	baseline-20261102
 ctor	FrostCompactMessage.error	feedback/compact_message.dart	actionLabel,error,key,onAction	baseline-20261102
 ctor	FrostCompactMessage.new	feedback/compact_message.dart	actionLabel,details,icon,key,message,onAction	baseline-20261102
-ctor	FrostConfig.new	foundation/scope.dart	continuousCorners,errors,fonts,icons,labels,palettes,predictiveBack,skeleton	baseline-20261102
+ctor	FrostConfig.new	foundation/scope.dart	continuousCorners,errors,fonts,icons,labels,palettes,predictiveBack,skeleton,systemConfirmsClipboardCopies	reviewed:20261204:clipboard-confirm hook moves from a toast static into FrostConfig
 ctor	FrostContentColumn.new	layout/content_viewport.dart	child,key,maxWidth	baseline-20261102
 ctor	FrostContentViewport.new	layout/content_viewport.dart	child,key,navigationReserve	baseline-20261102
 ctor	FrostContextMenuRegion.new	overlays/context_menu.dart	child,enabled,entries,key	baseline-20261102
@@ -426,7 +426,7 @@ ctor	FrostMenuSubmenu.new	overlays/menu_entry.dart	entries,label,leading	baselin
 ctor	FrostMetaLine.new	display/meta_line.dart	items,key	baseline-20261102
 ctor	FrostMeter.new	display/meter.dart	dataColor,key,marks,max,min,semanticLabel,value	baseline-20261102
 ctor	FrostNavDestination.new	navigation/shell/shell.dart	badge,badgeTone,builder,icon,label,progress	baseline-20261102
-ctor	FrostNavItem.new	navigation/shell/sidebar.dart	icon,key,label,labelOpacity,onTap,progress,selected	baseline-20261102
+ctor	FrostNavItem.new	navigation/shell/sidebar.dart	icon,key,label,labelOpacity,onPressed,progress,selected	reviewed:20261204:nav item press callback renamed to onPressed like other press callbacks
 ctor	FrostNavigationColumnRow.new	layout/navigation_column_row.dart	contentTitle,contextMenu,key,leading,onPressed,selected,subtitle,title,trailing	baseline-20261102
 ctor	FrostNestedRefreshView.new	feedback/refresh_view.dart	builder,headerMobileSnapTriggerExtent,headerSnapExtent,key,onRefresh	baseline-20261102
 ctor	FrostNumberField.new	controls/number_field.dart	decimals,error,help,key,label,max,min,onChanged,size,step,unit,value	baseline-20261102
@@ -525,7 +525,7 @@ ctor	FrostSwipeAction.new	lists/swipe_actions.dart	icon,label,onPressed,tone	bas
 ctor	FrostSwipeActions.new	lists/swipe_actions.dart	child,key,leading,showsPointerActions,trailing	baseline-20261102
 ctor	FrostSwitch.new	controls/switch.dart	key,onChanged,semanticLabel,value	baseline-20261102
 ctor	FrostTab.new	controls/tab_bar.dart	icon,label,secondaryLabel	baseline-20261102
-ctor	FrostTabBar.new	controls/tab_bar.dart	controller,key,onTap,scrollable,showDivider,size,tabs	baseline-20261102
+ctor	FrostTabBar.new	controls/tab_bar.dart	controller,key,onSelected,scrollable,showDivider,size,tabs	reviewed:20261204:tab selection callback renamed to onSelected like other index callbacks
 ctor	FrostTabHost.new	navigation/tabs.dart	builder,controller,key,onNewTab,onReopen	baseline-20261102
 ctor	FrostTabLabel.new	navigation/tabs.dart	leading,title	baseline-20261102
 ctor	FrostTabStrip.new	navigation/tabs.dart	closeTooltip,controller,key,label,maxTabWidth,minTabWidth,newTabIcon,newTabTooltip,onNewTab	baseline-20261102
@@ -545,7 +545,7 @@ ctor	FrostOverlayRegion.new	overlays/overlay_region.dart	child,key	reviewed:2026
 ctor	FrostTextField.new	controls/text_field.dart	appearance,autofocus,clearable,controller,enabled,error,focusNode,help,key,keyboardType,label,leading,maxLines,minLines,monospace,obscureText,onChanged,onEditingComplete,onSubmitted,onTap,onTapOutside,placeholder,readOnly,scrollController,size,textInputAction,trailing	baseline-20261102
 ctor	FrostTextField.secure	controls/text_field.dart	appearance,autofocus,controller,enabled,error,focusNode,help,key,label,leading,onChanged,onEditingComplete,onSubmitted,onTap,onTapOutside,placeholder,readOnly,scrollController,size,textInputAction,trailing	baseline-20261102
 ctor	FrostTextRun.new	display/expandable_text.dart	link,text	reviewed:20261108:minimal text and optional link pair
-ctor	FrostThemeTokens.new	foundation/tokens.dart	accent,brightness,canvas,categorical,cautionInk,cautionTint,disabledText,edgeHairline,edgeHighlight,fill,fillStrong,fillSubtle,hoverSurface,infoInk,infoTint,line,mediaInnerStroke,negativeInk,negativeTint,onMediaInk,onMediaScrim,positiveInk,positiveTint,pressedSurface,separator,shadow,shadowAmbient,shadowContact,surface,surfaceInset,surfaceMuted,surfaceRaised,surfaceTint,textPrimary,textQuaternary,textSecondary,textSecondaryGlass,textTertiary,textTertiaryGlass,threadLine,tone	baseline-20261102
+ctor	FrostThemeTokens.new	foundation/tokens.dart	accent,brightness,canvas,categorical,cautionInk,cautionTint,disabledText,edgeHairline,edgeHighlight,fill,fillStrong,fillSubtle,hoverSurface,infoInk,infoTint,line,mediaInnerStroke,negativeInk,negativeTint,onMediaInk,onMediaScrim,positiveInk,positiveTint,pressedSurface,separator,shadow,shadowAmbient,shadowContact,surface,surfaceInset,surfaceMuted,surfaceRaised,surfaceTint,textPrimary,textSecondary,textSecondaryGlass,textTertiary,textTertiaryGlass,threadLine,tone	baseline-20261102
 ctor	FrostThread.new	social/thread.dart	collapsedRepliesLabel,collapsedReplyCount,item,key,onShowReplies,replies,style	reviewed:20261108:reply row is internal; label replaces counted text, shows at 0
 ctor	FrostThreadAction.new	social/thread.dart	count,icon,label,onPressed,selected	baseline-20261102
 ctor	FrostThreadItem.new	social/thread.dart	actions,author,avatar,badge,badgeTone,body,contextMenu,key,like,meta,onPressed,reply,time	baseline-20261102
@@ -769,10 +769,8 @@ member	FrostDensity.forPlatform	foundation/density.dart	-	baseline-20261102
 member	FrostDensity.heightFor	foundation/density.dart	-	baseline-20261102
 member	FrostDensity.name	foundation/density.dart	-	baseline-20261102
 member	FrostDensity.of	foundation/density.dart	-	baseline-20261102
-member	FrostDensity.pageInset	foundation/density.dart	-	baseline-20261102
 member	FrostDensity.platform	foundation/density.dart	-	baseline-20261102
 member	FrostDensity.pointerFieldHeight	foundation/density.dart	-	baseline-20261102
-member	FrostDensity.railWidth	foundation/density.dart	-	baseline-20261102
 member	FrostDensity.rowPadding	foundation/density.dart	-	baseline-20261102
 member	FrostDensity.targetHeight	foundation/density.dart	-	baseline-20261102
 member	FrostDensity.usesPointer	foundation/density.dart	-	baseline-20261102
@@ -850,14 +848,12 @@ member	FrostMediaStage.radiusOf	media/media_stage.dart	-	baseline-20261102
 member	FrostMediaViewportController.reset	media/media_viewport.dart	-	baseline-20261102
 member	FrostMediaViewportController.zoomTo	media/media_viewport.dart	-	baseline-20261102
 member	FrostMetrics.browseInset	foundation/metrics.dart	-	baseline-20261102
-member	FrostMetrics.columnPadding	foundation/metrics.dart	-	baseline-20261102
 member	FrostMetrics.contentMaxWidth	foundation/metrics.dart	-	baseline-20261102
 member	FrostMetrics.fieldFocusWidth	foundation/metrics.dart	-	baseline-20261102
 member	FrostMetrics.filterMaxWidth	foundation/metrics.dart	-	baseline-20261102
 member	FrostMetrics.focusBorderWidth	foundation/metrics.dart	-	baseline-20261102
 member	FrostMetrics.gridExtent	foundation/metrics.dart	-	baseline-20261102
 member	FrostMetrics.mediaHoverZoom	foundation/metrics.dart	-	baseline-20261102
-member	FrostMetrics.pageTabInset	foundation/metrics.dart	-	baseline-20261102
 member	FrostMetrics.pressedScale	foundation/metrics.dart	-	baseline-20261102
 member	FrostMetrics.readingMaxWidth	foundation/metrics.dart	-	baseline-20261102
 member	FrostMetrics.sectionTitlePadding	foundation/metrics.dart	-	baseline-20261102
@@ -1045,7 +1041,6 @@ member	FrostTextTone.info	primitives/text.dart	-	baseline-20261102
 member	FrostTextTone.negative	primitives/text.dart	-	baseline-20261102
 member	FrostTextTone.positive	primitives/text.dart	-	baseline-20261102
 member	FrostTextTone.primary	primitives/text.dart	-	baseline-20261102
-member	FrostTextTone.quaternary	primitives/text.dart	-	baseline-20261102
 member	FrostTextTone.secondary	primitives/text.dart	-	baseline-20261102
 member	FrostTextTone.tertiary	primitives/text.dart	-	baseline-20261102
 member	FrostTextWeight.fontWeight	primitives/text.dart	-	reviewed:20261106:pass: w500/w600 at body size are only reachable through TextStyle; a closed two-value enum adds no type step
@@ -1089,7 +1084,6 @@ member	FrostThemeTokens.separator	foundation/tokens.dart	-	baseline-20261102
 member	FrostThemeTokens.sequential	foundation/tokens.dart	-	baseline-20261102
 member	FrostThemeTokens.shadowAmbient	foundation/tokens.dart	-	baseline-20261102
 member	FrostThemeTokens.shadowContact	foundation/tokens.dart	-	baseline-20261102
-member	FrostThemeTokens.textQuaternary	foundation/tokens.dart	-	baseline-20261102
 member	FrostThemeTokens.textSecondaryGlass	foundation/tokens.dart	-	baseline-20261102
 member	FrostThemeTokens.textTertiary	foundation/tokens.dart	-	baseline-20261102
 member	FrostThemeTokens.textTertiaryGlass	foundation/tokens.dart	-	baseline-20261102
@@ -1105,7 +1099,6 @@ member	FrostToast.error	controls/toast.dart	-	baseline-20261102
 member	FrostToast.fromError	controls/toast.dart	-	baseline-20261102
 member	FrostToast.info	controls/toast.dart	-	baseline-20261102
 member	FrostToast.success	controls/toast.dart	-	baseline-20261102
-member	FrostToast.systemConfirmsClipboardCopies	controls/toast.dart	-	baseline-20261102
 member	FrostToast.warning	controls/toast.dart	-	baseline-20261102
 member	FrostTokenEditingController.rules	controls/token_field.dart	-	baseline-20261102
 member	FrostTokenTone.accent	controls/token_field.dart	-	baseline-20261102
@@ -1167,3 +1160,4 @@ member	FrostThemeMode.light	foundation/appearance.dart	-	reviewed:20261112:name-
 member	FrostThemeMode.system	foundation/appearance.dart	-	reviewed:20261112:name-compatible Frost enum replaces ThemeMode; records unchanged
 typedef	FrostDateRange	controls/date_range_picker.dart	-	reviewed:20261112:record replaces DateTimeRange; no new widget, only alias
 typedef	FrostTimeOfDay	controls/time_picker.dart	-	reviewed:20261112:record replaces TimeOfDay; no new widget, only alias
+member	FrostTextTone.disabled	primitives/text.dart	-	reviewed:20261204:quaternary tone renamed to disabled and drawn with the disabledText token

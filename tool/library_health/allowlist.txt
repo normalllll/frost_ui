@@ -5,20 +5,16 @@ basis	controls/date_range_picker.dart	_DateRangePickerState.build	FrostSizeClass
 basis	controls/shortcuts.dart	FrostShortcuts.build	.platform	1	baseline-20261102
 basis	controls/shortcuts.dart	_apple	TargetPlatform	2	baseline-20261102
 basis	controls/shortcuts.dart	frostShortcutLabel	.platform	1	baseline-20261102
-basis	feedback/refresh_view.dart	-	TargetPlatform	6	baseline-20261102
+basis	feedback/refresh_view.dart	-	TargetPlatform	1	baseline-20261102
 basis	layout/auto_scaffold.dart	FrostAutoScaffold.build	MediaQuery.size	1	baseline-20261102
 basis	layout/auto_scaffold.dart	FrostLayoutScope.build	MediaQuery.size	2	baseline-20261102
 basis	motion/layout_crossfade.dart	_FrostLayoutCrossfadeState._capture	physicalSize	1	baseline-20261102
 basis	motion/page_transition.dart	_BackGestureBridgeState.handleStartBackGesture	.platform	1	baseline-20261102
 basis	motion/page_transition.dart	_BackGestureBridgeState.handleStartBackGesture	TargetPlatform	1	baseline-20261102
 basis	motion/page_transition.dart	frostOwnedPageTransition	.platform	1	baseline-20261102
-basis	motion/page_transition.dart	frostOwnedPageTransition	TargetPlatform	4	baseline-20261102
-basis	navigation/detail_page.dart	_FrostDetailRoute._nativeBuilder	.platform	1	baseline-20261102
-basis	navigation/detail_page.dart	_FrostDetailRoute._nativeBuilder	TargetPlatform	2	baseline-20261102
+basis	motion/page_transition.dart	frostOwnedPageTransition	TargetPlatform	1	baseline-20261102
 basis	navigation/detail_page.dart	_FrostDetailRoute.buildTransitions	.platform	1	baseline-20261102
 basis	navigation/detail_page.dart	_FrostDetailRoute.buildTransitions	TargetPlatform	1	baseline-20261102
-basis	navigation/page_header.dart	_PageHeaderState.build	FrostSizeClass	1	baseline-20261102
-basis	navigation/shell/task_entry.dart	_FloatingTaskLayerState.build	FrostSizeClass	1	baseline-20261102
 basis	overlays/_modal_frame.dart	FrostModalSurface.build	FrostSizeClass	1	baseline-20261102
 basis	overlays/_modal_frame.dart	_FrostModalFrameState.build	TargetPlatform	1	baseline-20261102
 basis	overlays/_modal_route.dart	pushFrostModal	FrostSizeClass	1	baseline-20261102
@@ -196,3 +192,5 @@ tokens	primitives/_text_selection_chrome.dart	-	radius	1	baseline-20261102
 tokens	primitives/_text_selection_chrome.dart	-	spacing	4	baseline-20261102
 tokens	social/thread.dart	-	spacing	2	baseline-20261102
 tokens	social/thread.dart	-	text	1	baseline-20261102
+basis	motion/page_transition.dart	frostPlatformPageTransitions	.platform	1	reviewed:20261204:shared native page-transition picker replaces copies in route and detail page
+basis	motion/page_transition.dart	frostPlatformPageTransitions	TargetPlatform	2	reviewed:20261204:iOS and Android arms of the one shared page-transition picker

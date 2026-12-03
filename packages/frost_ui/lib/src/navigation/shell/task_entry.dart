@@ -435,7 +435,7 @@ class _FloatingTaskLayerState extends State<_FloatingTaskLayer> with TickerProvi
   @override
   Widget build(BuildContext context) {
     _padding = MediaQuery.paddingOf(context);
-    _header = FrostSizeClass.of(context) != FrostSizeClass.compact ? FrostPageHeader.horizontalHeight : FrostPageHeader.verticalHeight;
+    _header = frostPageHeaderHeight(context);
     _ltr = Directionality.of(context) == TextDirection.ltr;
     // Sheets and dialogs cover the shell route (root Navigator) or sit on the
     // content Navigator; the entry steps aside for either and returns after.

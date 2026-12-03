@@ -78,6 +78,11 @@ class FrostPageHeaderSearchController extends ChangeNotifier {
 /// nothing to show at all, such as one whose title waits for the page to scroll
 /// past its head, is only that top margin. The row returns with its content,
 /// over the scrolled body, which does not move.
+/// The page header height for the layout around [context]: the horizontal
+/// height beside a sidebar, the vertical height above bottom navigation.
+double frostPageHeaderHeight(BuildContext context) =>
+    FrostAutoScaffold.usesHorizontalLayoutOf(context) ? FrostPageHeader.horizontalHeight : FrostPageHeader.verticalHeight;
+
 class FrostPageHeader extends StatefulWidget {
   const FrostPageHeader({
     this.leading = const [],
@@ -277,7 +282,7 @@ class _PageHeaderState extends State<FrostPageHeader> with SingleTickerProviderS
   @override
   Widget build(BuildContext context) {
     _rowSpan = FrostHeaderRowSpanScope.read(context);
-    final height = FrostSizeClass.of(context) != FrostSizeClass.compact ? FrostPageHeader.horizontalHeight : FrostPageHeader.verticalHeight;
+    final height = frostPageHeaderHeight(context);
     final scaler = MediaQuery.textScalerOf(context);
     final leaving = _leaving(context);
     var back = FrostPageHeader.leadingFor(context, onBack: widget.onBack);

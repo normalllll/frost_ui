@@ -1,11 +1,10 @@
 import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoPageTransitionsBuilder;
 import 'package:flutter/widgets.dart';
-import 'package:material_ui/material_ui.dart' show FadeForwardsPageTransitionsBuilder, PredictiveBackPageTransitionsBuilder, Theme;
+import 'package:material_ui/material_ui.dart' show Theme;
 
 import '../foundation/_layout_scope.dart';
 import '../foundation/density.dart';
 import '../foundation/metrics.dart';
-import '../foundation/scope.dart';
 import '../motion/_material_reveal.dart';
 import '../motion/page_transition.dart';
 import '_destination_root.dart';
@@ -75,13 +74,9 @@ class _FrostDetailRoute<T> extends PageRoute<T> {
   }
 
   static PageTransitionsBuilder? _nativeBuilder(FrostDetailPage<Object?> page, BuildContext context) {
-    final platform = Theme.of(context).platform;
+    final builder = frostPlatformPageTransitions(context);
     // Cupertino owns its edge recognizer, including media Hero progress.
-    if (platform == TargetPlatform.iOS) return const CupertinoPageTransitionsBuilder();
-    if (!page._media && platform == TargetPlatform.android) {
-      return FrostScope.configOf(context).predictiveBack ? const PredictiveBackPageTransitionsBuilder() : const FadeForwardsPageTransitionsBuilder();
-    }
-    return null;
+    return !page._media || builder is CupertinoPageTransitionsBuilder ? builder : null;
   }
 
   final bool _switches;

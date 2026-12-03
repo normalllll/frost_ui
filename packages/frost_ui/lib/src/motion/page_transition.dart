@@ -12,6 +12,16 @@ import '../surface/_backdrop_veil.dart';
 import '../surface/ambient_backdrop.dart';
 import '_material_reveal.dart';
 
+/// The system's own page transition on platforms whose users expect it, or
+/// null where Frost draws its own: Cupertino on iOS; on Android predictive
+/// back, or fade-forwards when `FrostConfig.predictiveBack` is off.
+PageTransitionsBuilder? frostPlatformPageTransitions(BuildContext context) => switch (Theme.of(context).platform) {
+  TargetPlatform.iOS => const CupertinoPageTransitionsBuilder(),
+  TargetPlatform.android =>
+    FrostScope.configOf(context).predictiveBack ? const PredictiveBackPageTransitionsBuilder() : const FadeForwardsPageTransitionsBuilder(),
+  _ => null,
+};
+
 /// Shared route transition. Media/Hero geometry stays stationary; ordinary
 /// pointer pages use DrillIn. Glass keeps its existing close sequence.
 Widget frostPageTransition(BuildContext context, Animation<double> animation, Animation<double> secondaryAnimation, Widget child) =>
@@ -37,13 +47,8 @@ Widget frostOwnedPageTransition(
   }
   if (MediaQuery.disableAnimationsOf(context)) return child;
   final platform = Theme.of(context).platform;
-  if (!media && route != null && (platform == TargetPlatform.android || platform == TargetPlatform.iOS)) {
-    final predictive = FrostScope.configOf(context).predictiveBack;
-    final builder = platform == TargetPlatform.iOS
-        ? const CupertinoPageTransitionsBuilder()
-        : predictive
-        ? const PredictiveBackPageTransitionsBuilder()
-        : const FadeForwardsPageTransitionsBuilder();
+  final builder = media ? null : frostPlatformPageTransitions(context);
+  if (route != null && builder != null) {
     final outline = FrostPageOutline.maybeOf(context);
     final panel = outline != null && outline.radius != BorderRadius.zero;
     // Keep the wrapper mounted across a compact/wide resize so page state,
