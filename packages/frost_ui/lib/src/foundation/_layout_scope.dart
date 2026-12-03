@@ -15,6 +15,10 @@ const frostMobileBreakpoint = 600.0;
 const frostTabletBreakpoint = 900.0;
 const frostDesktopBreakpoint = 1200.0;
 
+/// The narrowest a side pane (a list or navigation column beside content)
+/// becomes, its own inset included.
+const frostPaneMinWidth = 240.0;
+
 FrostSizeClass frostDefaultSizeClass(Size size) => FrostSizeLayout.fromSize(
   size,
   mobileBreakpoint: frostMobileBreakpoint,

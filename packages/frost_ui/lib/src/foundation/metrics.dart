@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 
 import '../motion/_spring_simulation.dart';
 import '_focus_modality.dart';
+import '_layout_scope.dart';
 import 'spacing.dart';
 
 /// Shared geometry for controls and content; not platform or layout detection.
@@ -28,11 +29,11 @@ abstract final class FrostMetrics {
 
   /// Horizontal padding around each tab label; desktop tabs sit a little
   /// wider apart.
-  static double tabLabelPadding(double width) => width < 600 ? 12.0 : 16.0;
+  static double tabLabelPadding(double width) => width < frostMobileBreakpoint ? 12.0 : 16.0;
 
   /// Horizontal inset shared by a browse page's tabs, section titles, strips
   /// and grids, so every block starts on the same left edge.
-  static double browseInset(double width) => width < 600 ? 16.0 : 24.0;
+  static double browseInset(double width) => width < frostMobileBreakpoint ? 16.0 : 24.0;
 
   static EdgeInsets sectionTitlePadding(double width) => EdgeInsets.fromLTRB(browseInset(width), FrostGap.related, browseInset(width), FrostGap.related);
   static const focusBorderWidth = 1.5;

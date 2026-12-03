@@ -280,7 +280,7 @@ ctor	FrostAmbientBackdropHost.new	surface/ambient_backdrop.dart	child,fallback,i
 ctor	FrostApp.router	foundation/app.dart	appearance,builder,config,debugShowCheckedModeBanner,density,key,locale,localizationsDelegates,routerConfig,supportedLocales,title	baseline-20261102
 ctor	FrostAppearance.initial	foundation/appearance.dart	palettes	baseline-20261102
 ctor	FrostAppearance.new	foundation/appearance.dart	darkAccent,darkCustomAccent,darkTone,lightAccent,lightCustomAccent,lightTone,mode	baseline-20261102
-ctor	FrostAutoScaffold.new	layout/auto_scaffold.dart	builder,desktopBreakpoint,key,mobileBreakpoint,navigationPlacement,tabletBreakpoint	baseline-20261102
+ctor	FrostAutoScaffold.new	layout/auto_scaffold.dart	builder,key,navigationPlacement	baseline-20261102
 ctor	FrostAvatar.new	display/avatar.dart	child,image,initials,key,semanticLabel,size	baseline-20261102
 ctor	FrostAvatar.person	display/avatar.dart	colorKey,image,key,name,semanticLabel,size	baseline-20261102
 ctor	FrostAvatar.skeleton	display/avatar.dart	size	baseline-20261102

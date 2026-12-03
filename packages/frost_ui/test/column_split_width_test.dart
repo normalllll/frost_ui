@@ -12,9 +12,9 @@ void main() {
     addTearDown(tester.view.reset);
   }
 
-  test('the navigation column is 22% of the width, held between 236 and 320', () {
-    expect(frostColumnNavigationWidthFor(700), 236);
-    expect(frostColumnNavigationWidthFor(1000), 236);
+  test('the navigation column is 22% of the width, held between 240 and 320', () {
+    expect(frostColumnNavigationWidthFor(700), 240);
+    expect(frostColumnNavigationWidthFor(1000), 240);
     expect(frostColumnNavigationWidthFor(1200), 264);
     expect(frostColumnNavigationWidthFor(1400), 308);
     expect(frostColumnNavigationWidthFor(1455), 320);
@@ -57,7 +57,7 @@ void main() {
     }
   }
 
-  testWidgets('the wide threshold stays on the 236-point column', (tester) async {
+  testWidgets('the wide threshold stays on the 240-point column', (tester) async {
     for (final (width, wide) in [(600.0, false), (640.0, true)]) {
       viewport(tester, Size(width, 800));
       late bool isWide;

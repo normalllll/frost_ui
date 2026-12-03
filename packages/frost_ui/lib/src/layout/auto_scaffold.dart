@@ -10,17 +10,11 @@ class FrostAutoScaffold extends StatelessWidget {
   const FrostAutoScaffold({
     required this.builder,
     this.navigationPlacement,
-    this.mobileBreakpoint = frostMobileBreakpoint,
-    this.tabletBreakpoint = frostTabletBreakpoint,
-    this.desktopBreakpoint = frostDesktopBreakpoint,
     super.key,
   });
 
   final FrostAutoScaffoldBuilder builder;
   final FrostNavigationPlacement? navigationPlacement;
-  final double mobileBreakpoint;
-  final double tabletBreakpoint;
-  final double desktopBreakpoint;
 
   static bool usesHorizontalLayoutOf(BuildContext context) => FrostAdaptiveLayoutData.horizontalOf(context);
 
@@ -29,7 +23,7 @@ class FrostAutoScaffold extends StatelessWidget {
     final size = MediaQuery.sizeOf(context);
     final orientation = size.width >= size.height ? Orientation.landscape : Orientation.portrait;
 
-    final layout = FrostSizeLayout.fromSize(size, mobileBreakpoint: mobileBreakpoint, tabletBreakpoint: tabletBreakpoint, desktopBreakpoint: desktopBreakpoint);
+    final layout = FrostSizeLayout.fromSize(size, mobileBreakpoint: frostMobileBreakpoint, tabletBreakpoint: frostTabletBreakpoint, desktopBreakpoint: frostDesktopBreakpoint);
 
     final inherited = context.dependOnInheritedWidgetOfExactType<FrostAdaptiveLayoutData>();
     final placement = navigationPlacement ?? inherited?.placement ?? FrostNavigationPlacement.automatic;

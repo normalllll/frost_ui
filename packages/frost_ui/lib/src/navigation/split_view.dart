@@ -17,7 +17,7 @@ import 'detail_page.dart';
 import 'shell_navigation_scope.dart';
 
 // Requested widths persist independently of temporary local constraints.
-const _minimumPrimaryWidth = 240.0;
+const _minimumPrimaryWidth = frostPaneMinWidth;
 const _maximumPrimaryWidth = 480.0;
 // Reserve the same minimum for the detail pane when local space permits.
 const _minimumSecondaryWidth = _minimumPrimaryWidth;

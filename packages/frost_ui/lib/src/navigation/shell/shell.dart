@@ -20,6 +20,7 @@ import '../../feedback/_skeleton_geometry.dart';
 import '../../foundation/_back_look.dart';
 import '../../foundation/_colors.dart';
 import '../../foundation/_control_geometry.dart';
+import '../../foundation/_layout_scope.dart';
 import '../../foundation/_page_title_scope.dart';
 import '../../foundation/_touch_targets.dart';
 import '../../foundation/control_scope.dart';
@@ -130,11 +131,7 @@ class _DestinationItem extends StatelessWidget {
 const _railWidth = 60.0;
 const _expandedMinWidth = 176.0;
 const _expandedMaxWidth = 240.0;
-const _expandableMinWidth = 1200.0;
-
-/// Compact content size-class boundary. Navigation placement is decided
-/// independently by navigationPlacement and its automatic input/aspect policy.
-const _mobileMaxWidth = 600.0;
+const _expandableMinWidth = frostDesktopBreakpoint;
 
 /// Destinations kept off the phone's bottom bar: the More menu while the
 /// sidebar is collapsed, a separate group below the destinations while it is
@@ -576,7 +573,6 @@ class _FrostShellState extends State<FrostShell> with SingleTickerProviderStateM
   Widget _buildShell(BuildContext context) {
     return FrostAutoScaffold(
       navigationPlacement: widget.navigationPlacement,
-      mobileBreakpoint: _mobileMaxWidth,
       builder: (context, layout, orientation, useHorizontalLayout) {
         // Capture the previous painted coordinates before updating the one live
         // subtree. Only a layout change fades; a selected destination appears on

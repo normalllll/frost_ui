@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 
+import '../foundation/_layout_scope.dart';
 import '../foundation/metrics.dart';
 import '../foundation/spacing.dart';
 import '../foundation/tokens.dart';
@@ -13,9 +14,9 @@ import 'pinned_chrome.dart';
 // The navigation column and content limit include their own page insets. The
 // smallest column and content limit apply to narrow windows and set where the
 // split turns wide; wider windows grow both, up to their larger limits.
-const frostColumnNavigationWidth = 236.0, frostColumnContentMaxWidth = 640.0;
+const frostColumnNavigationWidth = frostPaneMinWidth, frostColumnContentMaxWidth = 640.0;
 const _navigationMaxWidth = 320.0, _navigationFraction = .22;
-const _contentGrowsFrom = 1200.0, _contentGrowsTo = 1600.0, _contentLargestMaxWidth = 800.0;
+const _contentGrowsFrom = frostDesktopBreakpoint, _contentGrowsTo = 1600.0, _contentLargestMaxWidth = 800.0;
 // The content keyline is 32 points beyond the one-physical-pixel divider.
 const frostColumnContentInset = 32.0;
 // Navigation plus a readable form column and their real keyline gap.

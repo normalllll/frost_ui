@@ -140,7 +140,7 @@ void main() {
       final navigation = tester.getRect(find.byType(ListView));
       final divider = tester.getRect(find.byType(FrostDivider));
       final content = tester.getRect(find.byKey(const ValueKey('content')));
-      expect(navigation.width, 236);
+      expect(navigation.width, 240);
       expect(divider.width, .5);
       expect(content.width, lessThanOrEqualTo(640));
       expect(tester.widgetList<FrostNavigationTile>(find.byType(FrostNavigationTile)).map((tile) => tile.icon), [testIcons.eye, testIcons.info]);
