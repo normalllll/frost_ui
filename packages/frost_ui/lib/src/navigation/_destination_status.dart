@@ -100,20 +100,11 @@ class FrostDestinationTrailing extends StatefulWidget {
   final Color ink;
 
   /// The room a two-digit count takes after a label at the current text
-  /// scale: the gap and two tabular digit slots, as the count rolls one slot
-  /// per character. It depends on no destination's count, so a sidebar sized
+  /// scale: the gap and two digit slots, as the count rolls one slot per
+  /// character. It depends on no destination's count, so a sidebar sized
   /// with it keeps its width while counts come, go and change.
-  static double countReserveOf(BuildContext context) {
-    final painter = TextPainter(
-      text: TextSpan(text: '0', style: FrostTypography.of(context).style(FrostTextRole.footnote, tabular: true)),
-      textScaler: MediaQuery.textScalerOf(context),
-      textDirection: Directionality.of(context),
-      maxLines: 1,
-    )..layout();
-    final digit = painter.width;
-    painter.dispose();
-    return _statusGap + 2 * digit;
-  }
+  static double countReserveOf(BuildContext context) =>
+      _statusGap + frostRollingTextWidth(context, '00', FrostTypography.of(context).style(FrostTextRole.footnote, tabular: true));
 
   @override
   State<FrostDestinationTrailing> createState() => _DestinationTrailingState();
