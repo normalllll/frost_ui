@@ -61,8 +61,8 @@ ImageFilter frostGlassFilter({required double sigma, required double opacity}) {
   );
 }
 
-// WinUI Common_themeresources_any.xaml LayerFillColorDefault and
-// CardBackgroundFillColorDefault, used only over an actual translucent base.
+// Panel and card layers over an actual translucent base: a faint wash that
+// separates the layer from the window material while letting it show through.
 Color frostWindowLayerFill(bool dark) => dark ? const Color(0x4C3A3A3A) : const Color(0x80FFFFFF);
 Color frostWindowCardFill(bool dark) => dark ? const Color(0x0DFFFFFF) : const Color(0xB3FFFFFF);
 

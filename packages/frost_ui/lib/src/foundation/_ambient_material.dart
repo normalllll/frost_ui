@@ -442,7 +442,7 @@ Color _enforce(FrostThemeTokens tokens, _OkLab target) {
   return color;
 }
 
-// Preserve the WinUI wash as a floor, adding a local surface backing only
+// Keep the window layer wash as a floor, adding a local surface backing only
 // where the actual window background would otherwise make its ink unreadable.
 Color frostReadableWindowFill(FrostThemeTokens tokens, Color floor, Color behind, Color ink) {
   final painted = Color.alphaBlend(floor, behind);

@@ -618,8 +618,9 @@ class _FrostShellState extends State<FrostShell> with SingleTickerProviderStateM
         // layout gets a top bar of the same shape, without window buttons. A
         // full-screen window stays immersive.
         final syntheticCaption = !hasCaption && useHorizontalLayout && !wholeWindow && (widget.tabs != null || hasNavigation && !fullscreen);
-        // macOS windows carry no app icon or name, as Finder and System Settings,
-        // and a tablet's top bar none either; the tab strip keeps its brand.
+        // Beside native window controls the title row carries no app icon or name,
+        // which those controls already belong to, and a tablet's top bar none
+        // either; the tab strip keeps its brand.
         final captionBrand = captionState?.mode == FrostCaptionMode.nativeControls || syntheticCaption && widget.tabs == null ? null : widget.brand?.expanded;
         // The title row names the visible page; tabs name their own pages.
         final showsPageTitle = (usesCaptionNavigation || syntheticCaption) && useHorizontalLayout && !wholeWindow && widget.tabs == null;

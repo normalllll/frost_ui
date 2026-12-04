@@ -236,8 +236,8 @@ class _FrostSurfaceState extends State<FrostSurface> with SingleTickerProviderSt
     }
     OutlinedBorder shapeFor([BorderSide side = BorderSide.none]) =>
         continuous ? RoundedSuperellipseBorder(borderRadius: radius, side: side) : RoundedRectangleBorder(borderRadius: radius, side: side);
-    // WinUI LayerFillColorDefault / CardBackgroundFillColorDefault. These
-    // layers tint a shared ambient/Mica base without another blur.
+    // Panel and card layers tint a shared ambient or system backdrop without
+    // another blur.
     // In the dark theme the content sheet (the panel the shell marks
     // as its sheet) is the window's darkest layer, never lighter than the window
     // base beside it: artwork and long reading read best on it, and a lighter
