@@ -81,4 +81,31 @@ void main() {
     expect(pressed.skip(1), [nameAt(upper), nameAt(lower)]);
     expect(tester.takeException(), isNull);
   }, variant: densities);
+
+  testWidgets('a tag outside a wrap also lays out at its painted height and keeps the full finger target', (tester) async {
+    var pressed = 0;
+    await tester.pumpWidget(
+      frostTestApp(
+        FrostInputFeedback(
+          child: Align(
+            alignment: Alignment.topLeft,
+            child: Padding(
+              padding: const EdgeInsets.all(40),
+              child: Row(mainAxisSize: MainAxisSize.min, children: [FrostTag(label: '#少女', onPressed: () => pressed++)]),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final pill = tester.getRect(find.byType(FrostButtonFrame));
+    expect(tester.getSize(find.byType(FrostTag)).height, moreOrLessEquals(pill.height, epsilon: .5));
+    await tester.tapAt(pill.center);
+    await tester.pumpAndSettle();
+    final reach = (FrostControlSize.minimumHitHeight(touch: true) - pill.height) / 2;
+    await tester.tapAt(Offset(pill.center.dx, pill.top - reach + 1));
+    await tester.pumpAndSettle();
+    expect(pressed, 2);
+    expect(tester.takeException(), isNull);
+  }, variant: TargetPlatformVariant({TargetPlatform.android}));
 }

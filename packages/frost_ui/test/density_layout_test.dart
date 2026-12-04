@@ -165,7 +165,9 @@ void main() {
             await tester.pumpAndSettle();
             expect(tester.takeException(), isNull);
             final target = platform == TargetPlatform.windows ? 36.0 : 44.0;
-            for (final key in [buttonKey, fieldKey, tagKey, pickerKey]) {
+            // A tag lays out at its painted height; its finger target reaches
+            // past it (tag_target_test).
+            for (final key in [buttonKey, fieldKey, pickerKey]) {
               expect(tester.getSize(find.byKey(key)).height, greaterThanOrEqualTo(target));
             }
             for (final label in [actionLabel, tagLabel, '热门推荐', '最新投稿']) {
