@@ -202,9 +202,8 @@ class _FrostSurfaceState extends State<FrostSurface> with SingleTickerProviderSt
     final windowWeight = frostWindowBaseWeight(context);
     // A system material (Mica, acrylic) is the platform's: the window base and
     // the content sheet lay nothing over it and show it as it is; only cards
-    // and selected items rise above it. A translucent window whose colour Frost
-    // does not paint itself shows one.
-    final systemMaterial = translucentWindow && actualWindow == null;
+    // and selected items rise above it.
+    final systemMaterial = frostShowsSystemMaterial(context);
     if (role == FrostSurfaceRole.base) {
       // The window base, behind the sidebar and the title row, sits one
       // fillSubtle step from the window material towards the ink in both

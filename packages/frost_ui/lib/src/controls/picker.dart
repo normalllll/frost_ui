@@ -31,6 +31,7 @@ import '../primitives/_spaced_wrap.dart';
 import '../primitives/click_surface.dart';
 import '../primitives/glyph.dart';
 import '../primitives/icon.dart' show FrostIcon;
+import '../surface/_window_background.dart';
 import '_button_control.dart';
 import '_button_types.dart';
 import '_choice_mark.dart';

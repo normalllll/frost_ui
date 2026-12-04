@@ -4,6 +4,7 @@ import '../foundation/control_scope.dart';
 import '../foundation/metrics.dart';
 import '../foundation/radius.dart';
 import '../foundation/tokens.dart';
+import '../surface/_window_background.dart';
 
 /// Shared inset track material for segmented controls and steppers.
 class FrostControlTrack extends StatelessWidget {
@@ -52,7 +53,8 @@ class FrostControlThumb extends StatelessWidget {
         color: tokens.controlThumbFill,
         borderRadius: BorderRadius.circular(height / 2),
         border: showsEdge ? Border.all(color: tokens.line, width: _thumbEdgePhysicalPixels / MediaQuery.devicePixelRatioOf(context)) : null,
-        boxShadow: tokens.shadowContact,
+        // No soft shadow over a system material; see frostShowsSystemMaterial.
+        boxShadow: frostShowsSystemMaterial(context) ? null : tokens.shadowContact,
       ),
     );
   }

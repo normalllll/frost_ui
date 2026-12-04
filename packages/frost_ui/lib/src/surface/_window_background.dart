@@ -73,6 +73,15 @@ bool frostHasTranslucentWindowBase(BuildContext context) =>
     ((context.dependOnInheritedWidgetOfExactType<FrostWindowBackgroundScope>()?.hasAmbient ?? false) ||
         FrostWindowCaptionScope.systemBackdropActiveOf(context));
 
+/// Whether the window here shows a system material (Mica, acrylic): a
+/// translucent base whose colour Frost does not paint itself. The platform
+/// may blend translucent pixels over it differently on screen than Flutter
+/// does, so layers over it use translucent ink only: an opaque fill beside a
+/// translucent one can swap their order of lightness, and a soft shadow
+/// between them turns into a band.
+bool frostShowsSystemMaterial(BuildContext context) =>
+    frostHasTranslucentWindowBase(context) && context.dependOnInheritedWidgetOfExactType<FrostWindowBackgroundScope>()?.background == null;
+
 /// Target theme, independent of AnimatedTheme's intermediate paint frames.
 class FrostAmbientThemeScope extends InheritedWidget {
   const FrostAmbientThemeScope({required this.tokens, required super.child, super.key});

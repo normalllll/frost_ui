@@ -45,6 +45,7 @@ class _PickerSegments<T> extends StatelessWidget {
     final hitInset = math.max(0.0, (FrostDensity.of(context).targetHeight - height) / 2);
     final count = segments.length;
     final innerRadius = BorderRadius.circular(FrostRadius.inner(FrostRadius.forHeight(height), _trackPadding));
+    final systemMaterial = frostShowsSystemMaterial(context);
     return TweenAnimationBuilder<double>(
       tween: Tween(end: onChanged == null ? .38 : 1),
       duration: FrostMotion.duration(context, FrostMotion.hover),
@@ -91,13 +92,18 @@ class _PickerSegments<T> extends StatelessWidget {
                               heightFactor: 1,
                               child: DecoratedBox(
                                 decoration: ShapeDecoration(
-                                  color: tokens.isDark
+                                  // Over a system material the thumb is ink on
+                                  // the track, like the track itself, so the
+                                  // platform's blending keeps it the lighter.
+                                  color: systemMaterial
+                                      ? (tokens.isDark ? tokens.fillStrong : tokens.surfaceRaised.withValues(alpha: .7))
+                                      : tokens.isDark
                                       ? Color.alphaBlend(tokens.fillStrong.withValues(alpha: .16), tokens.surfaceRaised)
                                       : tokens.surfaceRaised,
                                   shape: FrostScope.configOf(context).continuousCorners
                                       ? RoundedSuperellipseBorder(borderRadius: innerRadius)
                                       : RoundedRectangleBorder(borderRadius: innerRadius),
-                                  shadows: tokens.shadowContact,
+                                  shadows: systemMaterial ? null : tokens.shadowContact,
                                 ),
                               ),
                             ),
