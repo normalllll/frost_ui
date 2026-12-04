@@ -200,19 +200,24 @@ class _FrostSurfaceState extends State<FrostSurface> with SingleTickerProviderSt
     // While ambient art fades in or out, window-level fills move between the
     // opaque base and the translucent one with the glow.
     final windowWeight = frostWindowBaseWeight(context);
+    // A system material (Mica, acrylic) is the platform's: the window base and
+    // the content sheet lay nothing over it and show it as it is; only cards
+    // and selected items rise above it. A translucent window whose colour Frost
+    // does not paint itself shows one.
+    final systemMaterial = translucentWindow && actualWindow == null;
     if (role == FrostSurfaceRole.base) {
       // The window base, behind the sidebar and the title row, sits one
       // fillSubtle step from the window material towards the ink in both
       // themes: darker than the white content sheet in light, lighter than the
-      // dark content sheet in dark. The step lies over whatever material shows
-      // (the opaque base, a system backdrop or ambient art), so the two layers
-      // stay apart with or without a glow.
-      final step = ColoredBox(color: tokens.fillSubtle.withValues(alpha: tokens.fillSubtle.a * materialProgress));
+      // dark content sheet in dark. The step lies over the opaque base or
+      // ambient art, so the two layers stay apart with or without a glow.
+      final lift = systemMaterial ? tokens.fillSubtle.withValues(alpha: 0) : tokens.fillSubtle;
+      final step = ColoredBox(color: lift.withValues(alpha: lift.a * materialProgress));
       final translucent = translucentWindow && windowWeight >= 1;
       final material = translucent ? behind : Color.lerp(tokens.canvas, behind, windowWeight)!;
       return FrostSurfaceScope(
         isGlass: false,
-        background: Color.alphaBlend(tokens.fillSubtle, material),
+        background: Color.alphaBlend(lift, material),
         child: FrostSurfaceGeometry(
           radius: radius,
           continuous: continuous,
@@ -239,11 +244,13 @@ class _FrostSurfaceState extends State<FrostSurface> with SingleTickerProviderSt
     // In the dark theme the content sheet (the panel the shell marks
     // as its sheet) is the window's darkest layer, never lighter than the window
     // base beside it: artwork and long reading read best on it, and a lighter
-    // grey over that area looks washed out. Its layer over a translucent window
+    // grey over that area looks washed out. Over ambient art its layer
     // darkens instead of lifting, which already gives light ink more contrast
-    // than the window it covers.
+    // than the window it covers. Over a system material the sheet, in either
+    // theme, lays nothing.
     final darkContent = contentSheet && tokens.isDark;
     final referenceFill = switch (role) {
+      FrostSurfaceRole.panel when contentSheet && systemMaterial => tokens.canvas.withValues(alpha: 0),
       FrostSurfaceRole.panel when translucentWindow && darkContent => frostDarkContentLayer(tokens.canvas, actualWindow, lift: tokens.fillSubtle),
       FrostSurfaceRole.panel when translucentWindow => frostWindowLayerFill(tokens.isDark),
       FrostSurfaceRole.module when translucentWindow => frostWindowCardFill(tokens.isDark),
@@ -514,9 +521,10 @@ class _FrostSurfaceState extends State<FrostSurface> with SingleTickerProviderSt
         veil: targetSigma > 0
             ? null
             : windowFill != null
-            // The content sheet rests on the window base's step as well.
+            // The content sheet rests on the window base's step as well; over a
+            // system material the base has none.
             ? FrostBackdropVeil.windowLayer(
-                contentSheet ? Color.alphaBlend(fill, tokens.fillSubtle.withValues(alpha: tokens.fillSubtle.a * materialProgress)) : fill,
+                contentSheet && !systemMaterial ? Color.alphaBlend(fill, tokens.fillSubtle.withValues(alpha: tokens.fillSubtle.a * materialProgress)) : fill,
                 context.dependOnInheritedWidgetOfExactType<FrostBackdropVeilScope>()?.veil,
               )
             : fill.a >= 1

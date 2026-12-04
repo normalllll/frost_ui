@@ -81,7 +81,7 @@ void main() {
       });
     }
 
-    test('over a dark system backdrop the content layer keeps it no lighter than the canvas, $tone', () {
+    test('with the window colour unknown the content layer keeps the brightest dark backdrop no lighter than the canvas, $tone', () {
       final canvas = FrostPalettes.pink.palette(Brightness.dark, tone, const Color(0xFFE5484D)).canvas;
       final layer = frostDarkContentLayer(canvas, null);
       expect(layer.a, greaterThan(0));
@@ -90,7 +90,7 @@ void main() {
     });
   }
 
-  testWidgets('under Mica the dark content panel paints the darkening layer and a hairline edge', (tester) async {
+  testWidgets('under Mica the dark content panel shows the material as it is, with a hairline edge', (tester) async {
     final tokens = await _shell(tester, brightness: Brightness.dark, tone: FrostTone.neutral, material: _Material.mica);
     final panel = find.byWidgetPredicate((widget) => widget is FrostSurface && widget.role == FrostSurfaceRole.panel);
     final fill = tester
@@ -99,11 +99,20 @@ void main() {
         .whereType<BoxDecoration>()
         .map((box) => box.color)
         .whereType<Color>()
-        .first;
-    expect(fill, frostDarkContentLayer(tokens.canvas, null, lift: tokens.fillSubtle));
+        .firstOrNull ?? const Color(0x00000000);
+    expect(fill.a, 0, reason: 'no layer over a system material');
     final edge = find.descendant(of: panel, matching: find.byWidgetPredicate((widget) => widget is CustomPaint && widget.foregroundPainter != null)).first;
     expect(edge, paints..path(color: tokens.edgeHairline));
   });
+
+  for (final brightness in Brightness.values) {
+    testWidgets('under Mica the window base and the content sheet show the material as it is, ${brightness.name}', (tester) async {
+      await _shell(tester, brightness: brightness, tone: FrostTone.neutral, material: _Material.mica);
+      // The test window paints no system material, so both read what lies
+      // behind the window, unchanged.
+      expect(await _pixel(tester, _sidebar), await _pixel(tester, _content));
+    });
+  }
 
   testWidgets('light content keeps its surface', (tester) async {
     final tokens = await _shell(tester, brightness: Brightness.light, tone: FrostTone.neutral, material: _Material.off);
