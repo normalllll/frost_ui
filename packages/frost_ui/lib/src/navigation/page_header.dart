@@ -300,14 +300,12 @@ class _PageHeaderState extends State<FrostPageHeader> with SingleTickerProviderS
     final fontSize = headline.fontSize!;
     final extraLine = (scaler.scale(fontSize) - fontSize * 1.3) * headline.height!;
     final scales = extraLine > 0;
-    // The sidebar already names a destination's root page, and the bottom bar
-    // a primary one; its header keeps the title for screen readers only. A
-    // secondary destination pushed over the opener under the bottom bar is
-    // named by its own header. With nothing else it is only the
-    // page's top margin, as tall as the side inset.
-    // Where the shell's title row or top bar shows page titles, the visible
-    // page gives it its title, and every header keeps the title for screen
-    // readers only: a covered or leaving page is named by the page above it.
+    // One rule: where visible navigation already names the page, the header
+    // keeps the title for screen readers only; every other page, any page
+    // with Back among them, draws it. The shell's title row names the visible
+    // page, which gives it its title (a covered or leaving page is named by
+    // the page above it); the sidebar names every destination's root page,
+    // the bottom bar a primary one's.
     final titleRow = widget.title == null ? null : FrostShellPageTitleScope.maybeOf(context);
     if (!identical(titleRow, _titleRow)) _titleRow?.release(this);
     _titleRow = titleRow;
@@ -317,10 +315,8 @@ class _PageHeaderState extends State<FrostPageHeader> with SingleTickerProviderS
       titleRow?.release(this);
     }
     final titleUnpainted =
-        titleRow != null ||
         widget.title != null &&
-            shell != null &&
-            (FrostAutoScaffold.usesHorizontalLayoutOf(context) ? FrostDestinationRoot.contains(context) : FrostDestinationRoot.containsPrimary(context));
+        (titleRow != null || shell != null && FrostDestinationRoot.namedByNavigation(context, sidebar: FrostAutoScaffold.usesHorizontalLayoutOf(context)));
     final title = titleUnpainted ? null : widget.title;
     // Laid out at its own size but unpainted and inert, so it is read out
     // without taking room or input.
@@ -363,6 +359,8 @@ class _PageHeaderState extends State<FrostPageHeader> with SingleTickerProviderS
     if (leavesRowOut) {
       return FrostNativeCaptionPadding(child: SizedBox(width: double.infinity, height: margin));
     }
+    // A header with nothing but an unpainted title is only the page's top
+    // margin, as tall as the side inset.
     if (titleNode != null && onlyTitle) {
       return FrostNativeCaptionPadding(
         child: SizedBox(
