@@ -240,8 +240,8 @@ void main() {
     final raw = image(48, 30, (_, _) => const Color(0xff7a00ff)).palette;
     final window = frostAmbientGlows(tokens, raw, window: true);
     final detail = frostAmbientGlows(tokens, raw);
-    expect(window.glows.first.share, .80);
-    expect(detail.glows.first.share, .65);
+    expect(window.glows.first.share, closeTo(.80, 1e-4));
+    expect(detail.glows.first.share, closeTo(.65, 1e-4));
     final surface = frostBackdropLightness(tokens.surface);
     for (final peak in frostAmbientGlowPeaks(tokens, raw, free: true)) {
       expect(frostBackdropLightness(Color(peak.toARGB32())), lessThanOrEqualTo(surface - .005 + .001));

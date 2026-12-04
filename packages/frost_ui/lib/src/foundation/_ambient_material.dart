@@ -22,16 +22,16 @@ class FrostAmbientSample {
   int resolutions = 0;
 
   /// The dominant colours, computed once per sample: up to three scored,
-  /// hue-separated chromatic colours (analogous stops for monochrome art).
+  /// hue-separated chromatic colours.
   late final List<FrostAmbientPaletteEntry> palette = frostAmbientScoredPalette(frostAmbientCandidates(width, height, pixels));
 
   /// [palette] mapped into the theme's backdrop range, with the reduced
   /// transparency fill (their weighted mean). Cached per theme.
   ({List<FrostAmbientPaletteEntry> palette, Color solid}) toned(FrostThemeTokens tokens) {
-    final key = (tokens.brightness, tokens.tone, tokens.canvas, tokens.surface, tokens.textPrimary, tokens.textSecondary, tokens.accent);
+    final key = (tokens.brightness, tokens.tone, tokens.canvas, tokens.surface, tokens.textPrimary, tokens.textSecondary);
     if (_toned[key] case final cached?) return cached;
     if (_toned.length >= _ambientMaterialCacheCapacity) _toned.clear();
-    final entries = [for (final entry in palette) FrostAmbientPaletteEntry(frostAmbientTone(tokens, entry.color), entry.weight, entry.centroid)];
+    final entries = [for (final entry in palette) FrostAmbientPaletteEntry(frostAmbientTone(tokens, entry.color), entry.weight, entry.centroid, coverage: entry.coverage, tint: entry.tint)];
     var r = 0.0, g = 0.0, b = 0.0, total = 0.0;
     for (final entry in entries) {
       r += entry.color.r * entry.weight;
@@ -56,7 +56,7 @@ class FrostAmbientSample {
   /// Positions do not matter.
   FrostAmbientMaterials resolvePalette(FrostThemeTokens tokens, double intensity) {
     final bucket = (intensity / frostAmbientIntensityStep).ceil().clamp(0, 20);
-    final key = (tokens.brightness, tokens.tone, tokens.canvas, tokens.surface, tokens.textPrimary, tokens.textSecondary, tokens.accent, bucket);
+    final key = (tokens.brightness, tokens.tone, tokens.canvas, tokens.surface, tokens.textPrimary, tokens.textSecondary, bucket);
     if (_materials[key] case final cached?) return cached;
     if (_materials.length >= _ambientMaterialCacheCapacity) _materials.clear();
     resolutions++;
@@ -104,13 +104,20 @@ class FrostAmbientMaterials {
   final Size sourceSize;
 }
 
-/// One dominant colour with its share of all pixels and its pixel centroid
-/// (normalised image x and y).
+/// One dominant colour with its weight in the palette, its pixel centroid
+/// (normalised image x and y), [coverage], the share of all pixels its hue
+/// family covers in the art, and [tint], that family's mean OKLab chroma.
+/// The family is the colour with every paler or deeper shade of its hue in
+/// the art, so a pale wash of a hue still counts towards it.
 class FrostAmbientPaletteEntry {
-  const FrostAmbientPaletteEntry(this.color, this.weight, this.centroid);
+  const FrostAmbientPaletteEntry(this.color, this.weight, this.centroid, {double? coverage, this.tint}) : coverage = coverage ?? weight;
   final Color color;
   final double weight;
   final Offset centroid;
+  final double coverage;
+
+  /// Null: the chroma of [color] itself.
+  final double? tint;
 }
 
 /// Up to eight clusters, so small vivid regions can still be scored.
@@ -126,14 +133,15 @@ const _clusterMergeDistance = .06;
 /// Below this OKLab chroma a colour is neutral and keeps the canvas tint.
 const _neutralChroma = .02;
 
+/// From this OKLab chroma a pale shade still carries its hue and counts
+/// towards the hue family of a pick; below it a colour is white, grey or black.
+const _tintChroma = .006;
+
 /// Up to three colours; more turns the backdrop into a patchwork.
 const _pickCount = 3;
 
 /// Chromatic picks share 60% of the frame; the rest stays neutral canvas.
 const _chromaticShare = .6;
-
-/// Picks below this chroma read as grey and are scored down.
-const _nearNeutralChroma = .04;
 
 /// Compressive chroma ceilings, C' = Cmax · tanh(C / Cmax): enough colour
 /// to read as the art's, low enough to stay a backdrop.
@@ -305,25 +313,19 @@ List<FrostAmbientPaletteEntry> frostAmbientCandidates(int width, int height, Lis
   return [for (final c in kept) FrostAmbientPaletteEntry(c.colour.color, c.weight / total, c.centroid)];
 }
 
-/// Selection in the style of Material Color Utilities `Score`. Each
-/// chromatic candidate scores 0.7 × share plus a chroma term that rewards
-/// chroma above the candidates' median and penalises near-neutral colours.
-/// Picks are greedy with a minimum hue separation of 60°, stepping down to
-/// 30° until three are chosen. A single chromatic pick gains two analogous
-/// stops at ±30° and 0.6 × chroma. Chromatic weights share 60% of the frame;
-/// the remaining 40% stays the neutral canvas. Art without any chromatic
-/// candidate keeps up to three neutral ones.
+/// The art's leading colours. Each chromatic candidate scores its colour mass,
+/// the share of the art it covers times its chroma, so the colour the art
+/// shows most leads and a thin vivid line or a pale wash stays small. Picks
+/// are greedy with a minimum hue separation of 60°, stepping down to 30°
+/// until three are chosen, and only colours the art shows are picked.
+/// Chromatic weights share 60% of the frame; the remaining 40% stays the
+/// neutral canvas. Each pick keeps its own coverage of the art. Art without
+/// any chromatic candidate keeps up to three neutral ones.
 List<FrostAmbientPaletteEntry> frostAmbientScoredPalette(List<FrostAmbientPaletteEntry> candidates) {
   final labs = {for (final c in candidates) c: _OkLab.of(c.color)};
   final chromatic = candidates.where((c) => labs[c]!.chroma >= _neutralChroma).toList();
   if (chromatic.isEmpty) return candidates.take(_pickCount).toList();
-  final chromas = chromatic.map((c) => labs[c]!.chroma).toList()..sort();
-  final median = chromas[chromas.length ~/ 2];
-  double score(FrostAmbientPaletteEntry c) {
-    final chroma = labs[c]!.chroma;
-    final term = chroma >= median ? 3 * (chroma - median) : chroma - median;
-    return .7 * c.weight + term - (chroma < _nearNeutralChroma ? .1 : 0);
-  }
+  double score(FrostAmbientPaletteEntry c) => c.coverage * labs[c]!.chroma;
 
   final ranked = [...chromatic]..sort((a, b) => score(b).compareTo(score(a)));
   double separation(FrostAmbientPaletteEntry a, FrostAmbientPaletteEntry b) {
@@ -340,29 +342,32 @@ List<FrostAmbientPaletteEntry> frostAmbientScoredPalette(List<FrostAmbientPalett
     }
     if (picked.length == _pickCount) break;
   }
-  if (picked.length == 1) {
-    final main = picked.single, lab = labs[main]!;
-    for (final (turn, shift) in const [(1, .2), (-1, -.2)]) {
-      final hue = lab.hue + turn * math.pi / 6;
-      final chroma = _gamutChroma(lab.l, hue, lab.chroma * .6);
-      picked.add(
-        FrostAmbientPaletteEntry(
-          _OkLab.polar(lab.l, chroma, hue).color,
-          main.weight * .5,
-          Offset((main.centroid.dx + shift).clamp(0.0, 1.0), main.centroid.dy),
-        ),
-      );
-    }
-  }
   final total = picked.fold(0.0, (sum, p) => sum + p.weight);
-  return [for (final p in picked) FrostAmbientPaletteEntry(p.color, p.weight / total * _chromaticShare, p.centroid)];
+  // Every tinted candidate joins the pick nearest in hue within 30°.
+  final coverage = [for (final _ in picked) 0.0], mass = [for (final _ in picked) 0.0];
+  for (final c in candidates) {
+    final lab = labs[c]!;
+    if (lab.chroma < _tintChroma) continue;
+    var nearest = -1, closest = 30.0;
+    for (var i = 0; i < picked.length; i++) {
+      final d = separation(picked[i], c);
+      if (d <= closest) (nearest, closest) = (i, d);
+    }
+    if (nearest < 0) continue;
+    coverage[nearest] += c.coverage;
+    mass[nearest] += c.coverage * lab.chroma;
+  }
+  return [
+    for (final (i, p) in picked.indexed)
+      FrostAmbientPaletteEntry(p.color, p.weight / total * _chromaticShare, p.centroid, coverage: coverage[i], tint: mass[i] / coverage[i]),
+  ];
 }
 
 /// Maps one image colour into the theme's backdrop range in OKLCH. Dark: L
 /// between canvas + .015 and the backdrop lightness limit. Light: L between canvas
 /// − .07 and canvas, below surface − .02. Chroma is compressed, Cmax ·
-/// tanh(C / Cmax); the hue goes through the hue zones and is harmonised with
-/// the accent. Near-neutral colours take the canvas chroma and hue, so cool
+/// tanh(C / Cmax); the hue goes through the hue zones and otherwise stays the
+/// art's own. Near-neutral colours take the canvas chroma and hue, so cool
 /// and warm themes keep their tint. Both inks then reach 4.5:1, including
 /// after 8-bit quantisation.
 Color frostAmbientTone(FrostThemeTokens tokens, Color color) {
@@ -379,7 +384,7 @@ Color frostAmbientTone(FrostThemeTokens tokens, Color color) {
   }
   if (source.chroma < _neutralChroma) return _enforce(tokens, _OkLab.polar(lightness, canvas.chroma, canvas.hue));
   final ceiling = tokens.isDark ? _darkChromaCeiling : _lightChromaCeiling;
-  final hue = frostAmbientHarmonize(frostAmbientHueZone((source.hue * 180 / math.pi + 360) % 360), _degrees(_OkLab.of(tokens.accent).hue));
+  final hue = frostAmbientHueZone((source.hue * 180 / math.pi + 360) % 360);
   return _enforce(tokens, _OkLab.polar(lightness, ceiling * _tanh(source.chroma / ceiling), hue * math.pi / 180));
 }
 
@@ -397,6 +402,19 @@ double _gamutChroma(double lightness, double hue, double chroma) {
     }
   }
   return low;
+}
+
+// A glow's chroma room: its hue's gamut, capped at 1.5× the narrowest hue's at
+// the same lightness. Dark blue, purple and red have several times the room of
+// yellow or cyan; uncapped, the same share glowed several times as strongly.
+const _glowHueFairness = 1.5;
+final _narrowestGamuts = <int, double>{};
+
+double _glowGamut(double lightness, double hue) {
+  final key = (lightness * 10000).round();
+  if (_narrowestGamuts.length >= 512) _narrowestGamuts.clear();
+  final narrowest = _narrowestGamuts[key] ??= [for (var h = 0; h < 360; h++) _gamutChroma(key / 10000, h * math.pi / 180, .4)].reduce(math.min);
+  return math.min(_gamutChroma(lightness, hue, .4), _glowHueFairness * narrowest);
 }
 
 // Moves L away from the inks (down in dark, up in light) until both inks pass
@@ -657,10 +675,10 @@ double _smoothstep(double edge0, double edge1, double x) {
 }
 
 // (start, end, hue shift in degrees). Each zone acts fully in its middle
-// third and tapers smoothly to nothing at its edges. Orange turns towards
-// red, yellow to gold and yellow-green to green (no olive), pure blue and
-// violet away from their harshest hues, magenta towards rose.
-const _hueZones = <(double, double, double)>[(45, 75, -10), (95, 110, -20), (110, 125, 20), (190, 200, 0), (255, 270, -10), (280, 305, 10), (330, 350, 12)];
+// third and tapers smoothly to nothing at its edges. Yellow turns to gold and
+// yellow-green to green (no olive), pure blue and violet away from their
+// harshest hues, magenta towards rose. Skin, orange and brown keep their hue.
+const _hueZones = <(double, double, double)>[(95, 110, -20), (110, 125, 20), (190, 200, 0), (255, 270, -10), (280, 305, 10), (330, 350, 12)];
 
 /// The middle third of a zone, where its shift acts in full.
 List<(double, double)> get frostAmbientHueZoneCores => [for (final (start, end, _) in _hueZones) (start + (end - start) / 3, end - (end - start) / 3)];
@@ -675,23 +693,28 @@ double frostAmbientHueZone(double hue) {
   return (shifted + 360) % 360;
 }
 
-/// Material Color Utilities `Blend.harmonize`: turn towards the accent by
-/// half the difference, at most 15°.
-double frostAmbientHarmonize(double hue, double accent) {
-  final difference = (accent - hue + 540) % 360 - 180;
-  final turn = math.min(difference.abs() / 2, 15.0) * difference.sign;
-  return (hue + turn + 360) % 360;
-}
+/// A glow reaches its full strength once its hue family covers this share of
+/// the art. A white or pale background is not part of any family and takes
+/// nothing from it; a small coloured mark covers little and stays faint.
+const _glowFullCoverage = .3;
 
-/// One dark glow: its mapped hue (radians), chroma share of the gamut,
+/// A glow's strength grows with its family's mean chroma as tanh(C / this):
+/// art that is pale all over (C ≈ .015) still glows visibly on the dark
+/// canvas, where the same chroma reads far weaker than on a light colour, and
+/// every vivid colour takes the full strength.
+const _glowTint = .025;
+
+/// One dark glow: its mapped hue (radians), chroma share of the glow gamut,
 /// whether it is a warm hue that turns brown when dim (source 30–125°), and
 /// its source pick.
 typedef FrostAmbientGlow = ({double hue, double share, bool warm, Offset centroid, double weight});
 
 /// The dark glows for [raw], and the shared lift ΔLmax. The peak is
 /// L(surface) − .02, lowered until both inks keep 4.5:1 over every glow's
-/// peak colour and its dither step. [window] takes
-/// [frostAmbientWindowGlowRatio], otherwise [frostAmbientGlowRatio].
+/// peak colour and its dither step. A glow's share of the glow gamut is the
+/// ratio ([frostAmbientWindowGlowRatio] for [window], otherwise
+/// [frostAmbientGlowRatio]) times how much of the art its hue family covers and
+/// how tinted that family is, so the colour the art shows most leads.
 ({List<FrostAmbientGlow> glows, double lift}) frostAmbientGlows(FrostThemeTokens tokens, List<FrostAmbientPaletteEntry> raw, {bool window = false}) {
   final ratio = window ? frostAmbientWindowGlowRatio : frostAmbientGlowRatio;
   final key = (
@@ -702,22 +725,20 @@ typedef FrostAmbientGlow = ({double hue, double share, bool warm, Offset centroi
     tokens.surface,
     tokens.textPrimary,
     tokens.textSecondary,
-    tokens.accent,
     Object.hashAll(raw),
     raw.length,
   );
   if (_glows[key] case final cached?) return cached;
   if (_glows.length >= _ambientMaterialCacheCapacity) _glows.clear();
-  final accent = _degrees(_OkLab.of(tokens.accent).hue);
   final glows = <FrostAmbientGlow>[];
   for (final entry in raw) {
     final lab = _OkLab.of(entry.color);
     if (lab.chroma < _neutralChroma) continue;
     final source = _degrees(lab.hue);
-    final hue = frostAmbientHarmonize(frostAmbientHueZone(source), accent);
-    // No brown, gated by the source hue: zones and harmonisation move orange
-    // and brown (about 50°) just under 30°.
-    glows.add((hue: hue * math.pi / 180, share: ratio, warm: source >= 30 && source <= 125, centroid: entry.centroid, weight: entry.weight));
+    final hue = frostAmbientHueZone(source);
+    final tint = entry.tint ?? lab.chroma;
+    // No brown, gated by the source hue: orange and brown dim towards brown.
+    glows.add((hue: hue * math.pi / 180, share: ratio * _smoothstep(0, _glowFullCoverage, entry.coverage) * _tanh(tint / _glowTint), warm: source >= 30 && source <= 125, centroid: entry.centroid, weight: entry.weight));
   }
   return _glows[key] = (glows: glows, lift: _glowLift(tokens, glows, frostBackdropLightness(tokens.surface) - .02));
 }
@@ -750,7 +771,7 @@ double _glowLift(FrostThemeTokens tokens, List<FrostAmbientGlow> glows, double c
 }
 
 Color _glowColour(_OkLab canvas, double l, FrostAmbientGlow g) {
-  final chroma = g.share * _gamutChroma(l, g.hue, .4);
+  final chroma = g.share * _glowGamut(l, g.hue);
   return _OkLab(l, canvas.a + chroma * math.cos(g.hue), canvas.b + chroma * math.sin(g.hue)).color;
 }
 
@@ -766,7 +787,6 @@ double frostAmbientFreeLift(FrostThemeTokens tokens, List<FrostAmbientPaletteEnt
     tokens.surface,
     tokens.textPrimary,
     tokens.textSecondary,
-    tokens.accent,
     Object.hashAll(raw),
     raw.length,
   );
@@ -816,10 +836,10 @@ typedef FrostAmbientGlowBake = ({
 ///   diagonal) and divided, a normalised convolution. Weighting by the
 ///   lifts instead switched dominance across a narrow band, where differing
 ///   hues cancelled: two flat regions and a seam;
-/// - each glow's chroma is share · Cgamut(L, h) · profile, warm hues
+/// - each glow's chroma is share · Cglow(L, h) · profile, warm hues
 ///   × smoothstep(.45, .7, profile), all × smoothstep(.006, .018, C), faded
 ///   with the lift so the field still ends neutral at the reach;
-/// - the result, canvas tint included, never exceeds [cap] · Cgamut(L, h).
+/// - the result, canvas tint included, never exceeds [cap] · Cglow(L, h).
 ///
 /// [lab], when given (width × height × 3), receives the unquantised OKLab
 /// field, for analysis and tests.
@@ -832,7 +852,7 @@ Uint8List frostAmbientBakeGlowField(FrostAmbientGlowBake bake, [Float32List? lab
   for (var i = 0; i <= lSteps; i++) {
     final l = lc + span * i / lSteps;
     for (var h = 0; h < hSteps; h++) {
-      table[i * hSteps + h] = _gamutChroma(l, h * math.pi / 180, .4);
+      table[i * hSteps + h] = _glowGamut(l, h * math.pi / 180);
     }
   }
   double gamut(double l, double hue) {
@@ -1326,6 +1346,6 @@ List<Offset> frostAmbientDetailGlowCentres(List<FrostAmbientGlow> glows, Rect st
   ];
 }
 
-/// Gamut-boundary chroma at [lightness] and [hue] (radians), for tests.
+/// A glow's chroma room at [lightness] and [hue] (radians), for tests.
 @visibleForTesting
-double frostAmbientTestGamut(double lightness, double hue) => _gamutChroma(lightness, hue, .4);
+double frostAmbientTestGamut(double lightness, double hue) => _glowGamut(lightness, hue);

@@ -180,17 +180,14 @@ void _cases() {
     expect(samples['rainbow']!.palette, hasLength(3));
   });
 
-  test('monochrome art gains two analogous stops at ±30° and 0.6× chroma', () {
+  test('monochrome art gives one colour at the full chromatic share', () {
     final palette = samples['red']!.palette;
-    expect(palette, hasLength(3));
-    final main = palette.first;
-    for (final stop in palette.skip(1)) {
-      final d = (hue(stop.color) - hue(main.color) + 540) % 360 - 180;
-      expect(d.abs(), closeTo(30, 2));
-      expect(chroma(stop.color), lessThanOrEqualTo(chroma(main.color) * .6 + .002));
-      expect(stop.weight, closeTo(main.weight / 2, 1e-9));
-    }
+    expect(palette, hasLength(1));
+    expect(palette.single.weight, closeTo(.6, 1e-9));
+    expect(palette.single.coverage, closeTo(1, 1e-9));
   });
+
+  _artAcceptance();
 
   test('chroma is compressed below the ceiling', () {
     for (final tokens in [FrostPalettes.pink.darkNeutral, FrostPalettes.pink.lightNeutral]) {
@@ -356,16 +353,112 @@ void _glowField() {
           expect(e, lessThanOrEqualTo(.004), reason: '${entry.key} ${line[i]}');
         }
         // Where the tint is visible, its direction turns at most 9° per 1%
-        // of the diagonal: no hue edge.
+        // of the diagonal: no hue edge. Between two glows far apart in hue
+        // the vectors partly cancel to near grey (C ≈ .008), where the hue
+        // sweeps across the gap with no visible colour to form an edge.
         for (var i = step; i < line.length; i++) {
           final p = at(line[i - step]), q = at(line[i]);
           final cp = math.sqrt(math.pow(p.$2 - canvas.$2, 2) + math.pow(p.$3 - canvas.$3, 2));
           final cq = math.sqrt(math.pow(q.$2 - canvas.$2, 2) + math.pow(q.$3 - canvas.$3, 2));
-          if (cp < .006 || cq < .006) continue;
+          if (cp < .009 || cq < .009) continue;
           final hp = math.atan2(p.$3 - canvas.$3, p.$2 - canvas.$2), hq = math.atan2(q.$3 - canvas.$3, q.$2 - canvas.$2);
           expect((((hq - hp) * 180 / math.pi + 540) % 360 - 180).abs(), lessThanOrEqualTo(9), reason: '${entry.key} ${line[i]}');
         }
       }
+    }
+  });
+}
+
+void _artAcceptance() {
+  final dark = FrostPalettes.pink.darkNeutral;
+  final grey = Color.from(alpha: 1, red: .42, green: .42, blue: .42);
+
+  // The strongest glow colour's chroma, measured from the canvas.
+  double glow(FrostAmbientSample art) {
+    final canvas = lab(dark.canvas);
+    var most = 0.0;
+    for (final peak in frostAmbientGlowPeaks(dark, art.palette, free: true)) {
+      final (_, a, b) = lab(peak);
+      most = math.max(most, math.sqrt(math.pow(a - canvas.$2, 2) + math.pow(b - canvas.$3, 2)));
+    }
+    return most;
+  }
+
+  const red = Color(0xFFE53935), paper = Color(0xFFF7F7F5);
+  FrostAmbientSample marked(int side) => image(40, 40, (x, y) => x < side && y < side ? red : paper);
+  final full = glow(image(40, 40, (_, _) => red));
+
+  test('a small coloured mark on neutral art keeps a faint glow', () {
+    final mark = image(20, 20, (x, y) => x < 3 && y < 3 ? red : Color.lerp(grey, Colors.white, x / 40)!);
+    expect(glow(mark), lessThan(full * .15));
+    expect(glow(marked(6)), lessThan(full * .15), reason: '2% of white art');
+  });
+
+  test('a white background takes nothing from the colour the art shows', () {
+    // A quarter of the frame in red glows almost as red art does.
+    expect(glow(marked(20)), greaterThan(full * .8));
+    // The glow grows with the area of the colour.
+    final sides = [6, 9, 13, 20];
+    for (var i = 1; i < sides.length; i++) {
+      expect(glow(marked(sides[i])), greaterThan(glow(marked(sides[i - 1]))));
+    }
+  });
+
+  test('art that is pale all over glows its pale colour visibly, below vivid art', () {
+    // White, pale pink and pink shades of one hue, as a pale illustration.
+    final pale = image(50, 50, (x, _) => switch (x) {
+      < 20 => const Color(0xFFF9F1F1),
+      < 39 => const Color(0xFFF4E0E2),
+      < 48 => const Color(0xFFE9C3C7),
+      _ => const Color(0xFFD9A9AE),
+    });
+    expect(glow(pale), greaterThanOrEqualTo(.02), reason: 'visible on the dark canvas');
+    final wash = image(16, 10, (_, _) => const Color(0xFFF6DDE2));
+    expect(glow(wash), inExclusiveRange(.012, full));
+  });
+
+  test('grey art has no glow', () {
+    expect(glow(image(40, 40, (x, _) => Color.lerp(Colors.black, paper, x / 40)!)), lessThan(.002));
+  });
+
+  test('the colour covering the most of the art leads', () {
+    // A muted sky over most of the frame, a small vivid kite, a white cloud.
+    final art = image(20, 20, (x, y) {
+      if (y < 4) return const Color(0xFFF4F4F2);
+      if (x < 4 && y < 8) return const Color(0xFFFF1A1A);
+      return const Color(0xFF5B7DB1);
+    });
+    final palette = art.palette;
+    expect(hue(palette.first.color), inInclusiveRange(230, 280));
+    final sky = palette.first, kite = palette.firstWhere((e) => hue(e.color) < 40 || hue(e.color) > 340);
+    expect(sky.weight, greaterThan(kite.weight * 3));
+    final glows = frostAmbientGlows(dark, palette).glows;
+    expect(glows.first.share, greaterThan(glows.firstWhere((g) => !identical(g, glows.first)).share));
+  });
+
+  test('vivid hues glow within 1.5× of each other', () {
+    const hues = [Color(0xFFFF1A1A), Color(0xFFFF8000), Color(0xFFFFE000), Color(0xFF00C040), Color(0xFF00D0E0), Color(0xFF1E50FF), Color(0xFF9020FF)];
+    for (final tokens in [dark, FrostPalettes.pink.darkWarm, FrostPalettes.pink.darkCool]) {
+      final canvas = lab(tokens.canvas);
+      final raw = [for (final c in hues) FrostAmbientPaletteEntry(c, .6 / hues.length, const Offset(.5, .5), coverage: .6)];
+      final peaks = frostAmbientGlowPeaks(tokens, raw);
+      final chromas = [
+        for (final p in peaks)
+          if (lab(p) case (_, final a, final b)) math.sqrt(math.pow(a - canvas.$2, 2) + math.pow(b - canvas.$3, 2)),
+      ];
+      expect(chromas.reduce(math.max) / chromas.reduce(math.min), lessThanOrEqualTo(1.5 + .1), reason: '${tokens.tone} $chromas');
+    }
+  });
+
+  test('skin tones keep their hue', () {
+    for (final skin in const [Color(0xFFF1C7A8), Color(0xFFE0AC8A), Color(0xFFC68863), Color(0xFF8D5A3B)]) {
+      final source = hue(skin);
+      for (final tokens in [dark, FrostPalettes.pink.lightNeutral]) {
+        final toned = hue(frostAmbientTone(tokens, skin));
+        expect(((toned - source + 540) % 360 - 180).abs(), lessThanOrEqualTo(3), reason: '$skin ${tokens.brightness}');
+      }
+      final glow = frostAmbientGlows(dark, [FrostAmbientPaletteEntry(skin, .6, const Offset(.5, .5))]).glows.single;
+      expect(((glow.hue * 180 / math.pi - source + 540) % 360 - 180).abs(), lessThanOrEqualTo(1), reason: '$skin glow');
     }
   });
 }

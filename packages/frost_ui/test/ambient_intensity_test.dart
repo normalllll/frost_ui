@@ -72,8 +72,15 @@ void main() {
         // 60% slider response within three RGB rounding steps, rather than
         // requiring an absolute delta that would exceed that lightness cap.
         final fullRange = distance(samples[1]!, canvas);
-        final minimumChange = brightness == Brightness.dark ? (fullRange * .6).floor() - 3 : (artwork ? 15 : 3);
-        expect(distance(samples[1]!, samples[.4]!), greaterThanOrEqualTo(minimumChange));
+        // Light artwork: the full tint is clearly visible, and the 40% step
+        // removes a proportionate part of it.
+        if (brightness == Brightness.light && artwork) {
+          expect(fullRange, greaterThanOrEqualTo(20));
+          expect(distance(samples[1]!, samples[.4]!), greaterThanOrEqualTo(fullRange * .4));
+        } else {
+          final minimumChange = brightness == Brightness.dark ? (fullRange * .6).floor() - 3 : 3;
+          expect(distance(samples[1]!, samples[.4]!), greaterThanOrEqualTo(minimumChange));
+        }
         final tokens = FrostThemeTokens.of(tester.element(find.byType(FrostAmbientBackdropHost)));
         for (final color in samples.values) {
           for (final ink in [tokens.textPrimary, tokens.textSecondary]) {
