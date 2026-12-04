@@ -72,11 +72,11 @@ const _darkSystemBackdropCeiling = Color(0xFF2C2C2C);
 
 /// The dark content area's layer over a translucent window: black at the
 /// least alpha that keeps [behind] (the window's colour, or a dark system
-/// backdrop's ceiling when unknown) no lighter than [canvas]. The content
-/// area is then the window's darkest layer while the art or Mica still shows
-/// through it.
-Color frostDarkContentLayer(Color canvas, Color? behind) {
-  final base = behind ?? _darkSystemBackdropCeiling;
+/// backdrop's ceiling when unknown), with [lift] laid over it, no lighter
+/// than [canvas]. The content area is then the window's darkest layer while
+/// the art or the system backdrop still shows through it.
+Color frostDarkContentLayer(Color canvas, Color? behind, {Color lift = const Color(0x00000000)}) {
+  final base = Color.alphaBlend(lift, behind ?? _darkSystemBackdropCeiling);
   final target = canvas.computeLuminance();
   if (base.computeLuminance() <= target) return const Color(0x00000000);
   var low = 0.0, high = 1.0;

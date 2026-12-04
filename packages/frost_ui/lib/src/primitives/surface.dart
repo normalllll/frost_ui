@@ -200,34 +200,32 @@ class _FrostSurfaceState extends State<FrostSurface> with SingleTickerProviderSt
     // While ambient art fades in or out, window-level fills move between the
     // opaque base and the translucent one with the glow.
     final windowWeight = frostWindowBaseWeight(context);
-    if (role == FrostSurfaceRole.base && translucentWindow && windowWeight >= 1) {
-      return FrostSurfaceScope(
-        isGlass: false,
-        background: behind,
-        child: FrostSurfaceGeometry(radius: radius, continuous: continuous, child: revealContent(child)),
-      );
-    }
     if (role == FrostSurfaceRole.base) {
-      final opaque = tokens.isDark ? tokens.canvas : Color.alphaBlend(tokens.fillSubtle, tokens.canvas);
-      final tint = tokens.fillSubtle.a * materialProgress * (1 - windowWeight);
+      // The window base, behind the sidebar and the title row, sits one
+      // fillSubtle step from the window material towards the ink in both
+      // themes: darker than the white content sheet in light, lighter than the
+      // dark content sheet in dark. The step lies over whatever material shows
+      // (the opaque base, a system backdrop or ambient art), so the two layers
+      // stay apart with or without a glow.
+      final step = ColoredBox(color: tokens.fillSubtle.withValues(alpha: tokens.fillSubtle.a * materialProgress));
+      final translucent = translucentWindow && windowWeight >= 1;
+      final material = translucent ? behind : Color.lerp(tokens.canvas, behind, windowWeight)!;
       return FrostSurfaceScope(
         isGlass: false,
-        background: Color.lerp(opaque, behind, windowWeight)!,
+        background: Color.alphaBlend(tokens.fillSubtle, material),
         child: FrostSurfaceGeometry(
           radius: radius,
           continuous: continuous,
           child: Stack(
             fit: StackFit.passthrough,
             children: [
-              Positioned.fill(
-                child: context.findAncestorWidgetOfExactType<FrostAmbientBackdropHost>() == null
-                    ? FrostWindowBaseMesh(opacity: materialProgress)
-                    : FrostContentFade(opacity: materialProgress, child: const FrostAmbientBackdrop()),
-              ),
-              if (!tokens.isDark)
+              if (!translucent)
                 Positioned.fill(
-                  child: ColoredBox(color: tokens.fillSubtle.withValues(alpha: tint)),
+                  child: context.findAncestorWidgetOfExactType<FrostAmbientBackdropHost>() == null
+                      ? FrostWindowBaseMesh(opacity: materialProgress)
+                      : FrostContentFade(opacity: materialProgress, child: const FrostAmbientBackdrop()),
                 ),
+              Positioned.fill(child: step),
               revealContent(child),
             ],
           ),
@@ -246,7 +244,7 @@ class _FrostSurfaceState extends State<FrostSurface> with SingleTickerProviderSt
     // than the window it covers.
     final darkContent = contentSheet && tokens.isDark;
     final referenceFill = switch (role) {
-      FrostSurfaceRole.panel when translucentWindow && darkContent => frostDarkContentLayer(tokens.canvas, actualWindow),
+      FrostSurfaceRole.panel when translucentWindow && darkContent => frostDarkContentLayer(tokens.canvas, actualWindow, lift: tokens.fillSubtle),
       FrostSurfaceRole.panel when translucentWindow => frostWindowLayerFill(tokens.isDark),
       FrostSurfaceRole.module when translucentWindow => frostWindowCardFill(tokens.isDark),
       _ => null,
@@ -340,8 +338,8 @@ class _FrostSurfaceState extends State<FrostSurface> with SingleTickerProviderSt
             FrostSurfaceRole.chrome || FrostSurfaceRole.glassPanel => solid ? tokens.panelEdge : null,
             FrostSurfaceRole.overlay => solid ? tokens.line : tokens.edgeHairline,
             FrostSurfaceRole.sheet => tokens.edgeHairline,
-            // The dark content panel can match the base beside it; a hairline
-            // keeps their boundary.
+            // A hairline crisps the edge where the dark content sheet meets the
+            // lighter base.
             FrostSurfaceRole.panel => darkContent ? tokens.edgeHairline : null,
             FrostSurfaceRole.reading || FrostSurfaceRole.base || FrostSurfaceRole.module => null,
           };
@@ -516,7 +514,11 @@ class _FrostSurfaceState extends State<FrostSurface> with SingleTickerProviderSt
         veil: targetSigma > 0
             ? null
             : windowFill != null
-            ? FrostBackdropVeil.windowLayer(fill, context.dependOnInheritedWidgetOfExactType<FrostBackdropVeilScope>()?.veil)
+            // The content sheet rests on the window base's step as well.
+            ? FrostBackdropVeil.windowLayer(
+                contentSheet ? Color.alphaBlend(fill, tokens.fillSubtle.withValues(alpha: tokens.fillSubtle.a * materialProgress)) : fill,
+                context.dependOnInheritedWidgetOfExactType<FrostBackdropVeilScope>()?.veil,
+              )
             : fill.a >= 1
             ? FrostBackdropVeil.solid(fill)
             : null,
@@ -537,9 +539,10 @@ class _FrostSurfaceState extends State<FrostSurface> with SingleTickerProviderSt
 
 Color _moduleFill(FrostThemeTokens tokens, Color behind) {
   if (!tokens.isDark) {
-    // White content pages need a quiet grey card; grey canvas pages need white.
-    // Derive the grey from the palette endpoints so custom/cool/warm palettes
-    // keep their tone without changing raised overlays, menus or Toasts.
+    // A card stands apart from the page it sits on: a quiet grey card on a
+    // white content page, a white card on a grey canvas page. The grey lies
+    // between the palette's surface and canvas, nearer the canvas, so it reads
+    // as a card rather than a hole and cool and warm palettes keep their tone.
     final grey = Color.lerp(tokens.surface, tokens.canvas, .6)!;
     return behind.computeLuminance() > grey.computeLuminance() ? grey : tokens.surfaceRaised;
   }

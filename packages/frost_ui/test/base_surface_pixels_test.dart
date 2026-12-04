@@ -81,9 +81,10 @@ void main() {
         final [oldBase, base, sheet] = await pixels(ambient: false, solid: true);
         expect(oldBase, tokens.canvas);
         expect(sheet, tokens.surface);
-        expect(scope.background, tokens.isDark ? tokens.canvas : Color.alphaBlend(tokens.fillSubtle, tokens.canvas));
+        expect(scope.background, Color.alphaBlend(tokens.fillSubtle, tokens.canvas));
         if (tokens.isDark) {
-          expect(base, oldBase);
+          // One step lighter than the canvas the dark content sheet takes.
+          expect(base.computeLuminance(), greaterThan(oldBase.computeLuminance()));
         } else {
           expect((base.computeLuminance() - sheet.computeLuminance()).abs(), greaterThan((oldBase.computeLuminance() - sheet.computeLuminance()).abs()));
         }
@@ -92,7 +93,7 @@ void main() {
           final backdrop = (await pixels(ambient: true, solid: solid, paintBase: false))[1];
           final tinted = (await pixels(ambient: true, solid: solid))[1];
           // Compare the same window position, including the ambient gradients.
-          final expected = tokens.isDark ? backdrop : Color.alphaBlend(tokens.fillSubtle, backdrop);
+          final expected = Color.alphaBlend(tokens.fillSubtle, backdrop);
           for (final (actual, target) in [(tinted.r, expected.r), (tinted.g, expected.g), (tinted.b, expected.b)]) {
             expect(actual, closeTo(target, 1 / 255));
           }

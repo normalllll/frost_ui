@@ -114,7 +114,7 @@ void main() {
             expect(scope.isGlass, true);
           }
           if (role == FrostSurfaceRole.base) {
-            expect(scope.background, tokens.isDark ? tokens.canvas : Color.alphaBlend(tokens.fillSubtle, tokens.canvas));
+            expect(scope.background, Color.alphaBlend(tokens.fillSubtle, tokens.canvas));
           }
           if (role == FrostSurfaceRole.glassPanel) {
             final fill = decorations(tester, find.byType(FrostSurface)).singleWhere((d) => d.color != null).color!;

@@ -100,7 +100,7 @@ void main() {
         .map((box) => box.color)
         .whereType<Color>()
         .first;
-    expect(fill, frostDarkContentLayer(tokens.canvas, null));
+    expect(fill, frostDarkContentLayer(tokens.canvas, null, lift: tokens.fillSubtle));
     final edge = find.descendant(of: panel, matching: find.byWidgetPredicate((widget) => widget is CustomPaint && widget.foregroundPainter != null)).first;
     expect(edge, paints..path(color: tokens.edgeHairline));
   });
