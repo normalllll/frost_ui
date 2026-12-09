@@ -27,10 +27,14 @@ sealed class FrostMenuEntry {
 }
 
 class FrostMenuAction extends FrostMenuEntry {
-  const FrostMenuAction(this.label, {this.leading, this.onSelected, this.checked, this.enabled = true, this.destructive = false, this.shortcut, this.tooltip});
+  const FrostMenuAction(this.label, {this.leading, this.onSelected, this.checked, this.enabled = true, this.destructive = false, this.shortcut, this.tooltip, this.detail});
   final String label;
   final FrostGlyph? leading;
   final VoidCallback? onSelected;
+
+  /// A short secondary text after [label], such as a state. The details of
+  /// one menu panel start at the same x position and are read after [label].
+  final String? detail;
   final bool? checked;
   final bool destructive;
   final bool enabled;
@@ -68,7 +72,12 @@ List<Widget> frostMenuChildren(BuildContext context, List<FrostMenuEntry> entrie
     FrostMenuSection(:final entries) => entries.any(hasLeading),
     _ => false,
   };
-  final columns = _MenuColumns(entries.any(hasLeading));
+  Iterable<String> details(FrostMenuEntry entry) => switch (entry) {
+    FrostMenuAction(:final detail?) => [detail],
+    FrostMenuSection(:final entries) => entries.expand(details),
+    _ => const [],
+  };
+  final columns = _MenuColumns(entries.any(hasLeading), entries.expand(details).toSet().toList());
   final result = <Widget>[];
   final group = <FrostMenuEntry>[];
   void flush() {
@@ -99,8 +108,11 @@ List<Widget> frostMenuChildren(BuildContext context, List<FrostMenuEntry> entrie
 }
 
 class _MenuColumns {
-  const _MenuColumns(this.reserved);
+  const _MenuColumns(this.reserved, [this.details = const []]);
   final bool reserved;
+
+  /// Every detail of the panel; each detail slot is as wide as the widest.
+  final List<String> details;
   // A single panel-wide slot displays either a check or an icon. A submenu
   // computes its own slot from its own entries, without inheriting parent gaps.
   double get leading => reserved ? FrostControlSize.compact.iconSize + FrostMenuMetrics.iconGap : 0;
@@ -125,7 +137,7 @@ List<Widget> _renderGroup(BuildContext context, List<FrostMenuEntry> entries, {S
       ),
     for (final entry in entries)
       ...switch (entry) {
-        FrostMenuAction(:final label, :final leading, :final onSelected, :final enabled, :final checked, :final destructive, :final shortcut, :final tooltip) =>
+        FrostMenuAction(:final label, :final leading, :final onSelected, :final enabled, :final checked, :final destructive, :final shortcut, :final tooltip, :final detail) =>
           [
             _ActionTooltip(
               message: tooltip,
@@ -142,6 +154,7 @@ List<Widget> _renderGroup(BuildContext context, List<FrostMenuEntry> entries, {S
                       checked: checked,
                       destructive: destructive,
                       shortcut: shortcut == null ? null : frostShortcutLabel(context, shortcut),
+                      detail: detail,
                       columns: columns,
                     ),
                   ),
@@ -173,8 +186,9 @@ class _ActionTooltip extends StatelessWidget {
 }
 
 class _MenuEntryRow extends StatelessWidget {
-  const _MenuEntryRow({required this.label, required this.columns, this.glyph, this.checked, this.destructive = false, this.shortcut, this.arrow});
+  const _MenuEntryRow({required this.label, required this.columns, this.glyph, this.checked, this.destructive = false, this.shortcut, this.arrow, this.detail});
   final String label;
+  final String? detail;
   final _MenuColumns columns;
   final FrostGlyph? glyph;
   final FrostIconData? arrow;
@@ -215,6 +229,24 @@ class _MenuEntryRow extends StatelessWidget {
               child: FrostText(label, role: FrostTextRole.callout),
             ),
           ),
+          if (detail case final detail?) ...[
+            const SizedBox(width: FrostGap.group),
+            // Each slot lays out every detail of the panel, so the slots share
+            // one width and the details one leading edge; only this row's
+            // detail is painted.
+            Semantics(
+              label: detail,
+              excludeSemantics: true,
+              child: DefaultTextStyle(
+                style: TextStyle(color: tokens.textSecondary),
+                child: IndexedStack(
+                  alignment: AlignmentDirectional.centerStart,
+                  index: columns.details.indexOf(detail),
+                  children: [for (final text in columns.details) FrostText(text, role: FrostTextRole.callout)],
+                ),
+              ),
+            ),
+          ],
           if (shortcut != null || arrow != null) const SizedBox(width: FrostMenuMetrics.iconGap),
           if (shortcut case final shortcut?)
             DefaultTextStyle(

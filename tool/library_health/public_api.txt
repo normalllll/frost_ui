@@ -419,7 +419,7 @@ ctor	FrostMediaStage.new	media/media_stage.dart	aspectRatio,child,key	baseline-2
 ctor	FrostMediaSystemChrome.new	media/system_chrome.dart	active,child,key	reviewed:20261105:pass: the brightness of the status bar icons is derived internally; an app can only mount or unmount it
 ctor	FrostMediaSystemChromeHost.new	media/system_chrome.dart	child,key	baseline-20261102
 ctor	FrostMediaViewport.new	media/media_viewport.dart	background,child,controller,doubleTapScale,key,maxScale,onDismiss,onScaleChanged,onZoomChanged,overlay	baseline-20261102
-ctor	FrostMenuAction.new	overlays/menu_entry.dart	checked,destructive,enabled,label,leading,onSelected,shortcut,tooltip	baseline-20261102
+ctor	FrostMenuAction.new	overlays/menu_entry.dart	checked,destructive,detail,enabled,label,leading,onSelected,shortcut,tooltip	reviewed:20261209:pass: a short secondary text slot on a menu action, drawn in the secondary tone after the label, with the details of one menu panel sharing a leading edge and announced after the label
 ctor	FrostMenuAnchor.new	overlays/menu_anchor.dart	builder,entries,key	baseline-20261102
 ctor	FrostMenuDivider.new	overlays/menu_entry.dart	-	baseline-20261102
 ctor	FrostMenuEntry.new	overlays/menu_entry.dart	-	baseline-20261102
