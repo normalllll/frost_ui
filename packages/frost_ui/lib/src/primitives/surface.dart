@@ -350,8 +350,10 @@ class _FrostSurfaceState extends State<FrostSurface> with SingleTickerProviderSt
             FrostSurfaceRole.reading || FrostSurfaceRole.base || FrostSurfaceRole.module => null,
           };
     final borderColor = targetBorderColor?.withValues(alpha: targetBorderColor.a * materialProgress);
-    // The upper piece of a joined panel would shade the lower one.
-    final targetShadow = !elevated || join == FrostSurfaceJoin.below
+    // The upper piece of a joined panel would shade the lower one. Over a
+    // system material a soft shadow turns into a light band, so raised layers
+    // stand apart by their fill and edge alone.
+    final targetShadow = !elevated || join == FrostSurfaceJoin.below || systemMaterial
         ? const <BoxShadow>[]
         : switch (role) {
             FrostSurfaceRole.chrome ||

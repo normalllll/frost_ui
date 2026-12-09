@@ -8,6 +8,7 @@ import '../foundation/tokens.dart';
 import '../foundation/typography.dart';
 import '../primitives/surface.dart';
 import '../primitives/text.dart';
+import '../surface/_window_background.dart';
 
 /// A Frost material tooltip with explicit timing, placement and semantics.
 class FrostTooltip extends StatelessWidget {
@@ -64,7 +65,8 @@ class FrostTooltip extends StatelessWidget {
             child: DecoratedBox(
               decoration: ShapeDecoration(
                 shape: shape.copyWith(side: BorderSide.none),
-                shadows: [...tokens.shadowAmbient, ...tokens.shadowContact],
+                // No soft shadow over a system material; see frostShowsSystemMaterial.
+                shadows: frostShowsSystemMaterial(context) ? null : [...tokens.shadowAmbient, ...tokens.shadowContact],
               ),
               child: DecoratedBox(
                 position: DecorationPosition.foreground,
