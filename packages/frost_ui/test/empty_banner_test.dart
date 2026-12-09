@@ -185,9 +185,42 @@ void main() {
       final close = find.byWidgetPredicate((w) => w is FrostButton && w.icon != null);
       expect(tester.getRect(action).top - tester.getRect(find.text('Complete message wraps without truncation')).bottom, 8);
       expect(tester.getRect(close).top, tester.getRect(find.byType(FrostInlineBanner)).top + 12);
-      expect(tester.getRect(action).left, tester.getRect(find.text('Readable title')).left);
+      final label = tester.getRect(find.text('Retry action')), title = tester.getRect(find.text('Readable title'));
+      expect(direction == TextDirection.ltr ? label.left : label.right, direction == TextDirection.ltr ? title.left : title.right);
       expect(tester.takeException(), isNull);
     });
+  }
+  for (final direction in TextDirection.values) {
+    for (final (width, scale) in [(320.0, 1.0), (600.0, 2.0)]) {
+      testWidgets('an action below the message starts its label on the message text edge, $direction, width $width, scale $scale', (tester) async {
+        var calls = 0;
+        await display(
+          tester,
+          FrostInlineBanner(
+            tone: FrostBannerTone.caution,
+            message: 'The engine must be running before its parameters can be edited.',
+            actionLabel: 'Start engine',
+            onAction: () => calls++,
+          ),
+          width: width,
+          scale: scale,
+          direction: direction,
+        );
+        final message = tester.getRect(find.text('The engine must be running before its parameters can be edited.'));
+        final label = tester.getRect(find.text('Start engine'));
+        expect(label.top, greaterThan(message.bottom), reason: 'the action must lie below the message');
+        if (direction == TextDirection.ltr) {
+          expect(label.left, closeTo(message.left, 1));
+        } else {
+          expect(label.right, closeTo(message.right, 1));
+        }
+        // The press target still reaches past the label into the banner's inset.
+        final outside = direction == TextDirection.ltr ? label.centerLeft - const Offset(4, 0) : label.centerRight + const Offset(4, 0);
+        await tester.tapAt(outside);
+        expect(calls, 1);
+        expect(tester.takeException(), isNull);
+      });
+    }
   }
   for (final reduced in [false, true]) {
     testWidgets('banner tone color interpolates with reduced preference $reduced', (tester) async {

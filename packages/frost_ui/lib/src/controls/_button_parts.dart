@@ -296,12 +296,8 @@ class _FrostButtonHitAreaState extends State<FrostButtonHitArea> {
         child: FrostButtonEdgeBleed(
           amount: metrics.edgeInset,
           start: alignment == FrostButtonEdgeAlignment.start,
-          child: Align(
-            alignment: alignment == FrostButtonEdgeAlignment.start ? AlignmentDirectional.centerStart : AlignmentDirectional.centerEnd,
-            widthFactor: 1,
-            heightFactor: 1,
-            child: control,
-          ),
+          alignsChild: true,
+          child: control,
         ),
       );
     }

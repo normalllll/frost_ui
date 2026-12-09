@@ -172,22 +172,33 @@ class _RenderBleed extends RenderShiftedBox {
 
 /// Library-only directional bleed. Explicit text alignment spends only the
 /// requested padding, without snapping farther toward the viewport edge.
+///
+/// With [alignsChild], the child keeps its own width and sits against the
+/// bleeding edge, as a button plate does. A layout that places the bleed's
+/// group at the opposite edge can mirror it there with
+/// [frostMirrorButtonEdges].
 class FrostButtonEdgeBleed extends StatelessWidget {
-  const FrostButtonEdgeBleed({required this.amount, required this.start, required this.child, super.key});
+  const FrostButtonEdgeBleed({required this.amount, required this.start, required this.child, this.alignsChild = false, super.key});
   final double amount;
   final bool start;
+  final bool alignsChild;
   final Widget child;
   @override
   Widget build(BuildContext context) {
     final keyline = FrostKeyline.maybeOf(context);
-    if (keyline == null) return child;
+    if (keyline == null) {
+      return alignsChild
+          ? Align(alignment: start ? AlignmentDirectional.centerStart : AlignmentDirectional.centerEnd, widthFactor: 1, heightFactor: 1, child: child)
+          : child;
+    }
     final previous = context.dependOnInheritedWidgetOfExactType<_BleedScope>();
     final same = identical(previous?.provider, keyline);
     final usedStart = same ? previous!.startUsed : 0.0;
     final usedEnd = same ? previous!.endUsed : 0.0;
-    final leading = start ? math.min(amount, math.max(0.0, keyline.leadingRoom - usedStart)) : 0.0;
-    final trailing = start ? 0.0 : math.min(amount, math.max(0.0, keyline.trailingRoom - usedEnd));
-    final rtl = Directionality.of(context) == TextDirection.rtl;
+    final startRoom = math.min(amount, math.max(0.0, keyline.leadingRoom - usedStart));
+    final endRoom = math.min(amount, math.max(0.0, keyline.trailingRoom - usedEnd));
+    final leading = start ? startRoom : 0.0;
+    final trailing = start ? 0.0 : endRoom;
     return _BleedScope(
       snap: FrostBleedSnap.none,
       provider: keyline,
@@ -195,8 +206,97 @@ class FrostButtonEdgeBleed extends StatelessWidget {
       endUsed: usedEnd + trailing,
       start: leading,
       end: trailing,
-      child: _BleedLayout(left: rtl ? trailing : leading, right: rtl ? leading : trailing, child: child),
+      child: _EdgeBleedLayout(
+        startRoom: startRoom,
+        endRoom: endRoom,
+        start: start,
+        alignsChild: alignsChild,
+        rtl: Directionality.of(context) == TextDirection.rtl,
+        child: child,
+      ),
     );
+  }
+}
+
+/// Library-only: moves the [FrostButtonEdgeBleed]s inside [root] to the edge
+/// opposite the one they were built for, or back. For a layout that places a
+/// group built for one edge at the other, such as an end action wrapped below
+/// at the start; call it from that layout through `invokeLayoutCallback` and
+/// lay [root] out again.
+void frostMirrorButtonEdges(RenderObject root, {required bool mirrored}) {
+  void visit(RenderObject child) {
+    if (child is _RenderEdgeBleed) child.mirrored = mirrored;
+    child.visitChildren(visit);
+  }
+
+  visit(root);
+}
+
+class _EdgeBleedLayout extends SingleChildRenderObjectWidget {
+  const _EdgeBleedLayout({
+    required this.startRoom,
+    required this.endRoom,
+    required this.start,
+    required this.alignsChild,
+    required this.rtl,
+    required super.child,
+  });
+  final double startRoom, endRoom;
+  final bool start, alignsChild, rtl;
+  @override
+  RenderObject createRenderObject(BuildContext context) => _RenderEdgeBleed()..configure(this);
+  @override
+  void updateRenderObject(BuildContext context, _RenderEdgeBleed renderObject) => renderObject.configure(this);
+}
+
+class _RenderEdgeBleed extends _RenderBleed {
+  _RenderEdgeBleed() : super(0, 0);
+  double _startRoom = 0, _endRoom = 0;
+  bool _start = false, _alignsChild = false, _rtl = false, _mirrored = false;
+
+  // Whether the bleed, and an aligned child, sit at the physical left edge.
+  bool get _atLeft => (_start != _mirrored) != _rtl;
+
+  void configure(_EdgeBleedLayout config) {
+    _startRoom = config.startRoom;
+    _endRoom = config.endRoom;
+    _start = config.start;
+    _rtl = config.rtl;
+    if (_alignsChild != config.alignsChild) {
+      _alignsChild = config.alignsChild;
+      markNeedsLayout();
+    }
+    _resolve();
+  }
+
+  set mirrored(bool value) {
+    if (_mirrored == value) return;
+    _mirrored = value;
+    _resolve();
+  }
+
+  void _resolve() {
+    final amount = _start != _mirrored ? _startRoom : _endRoom;
+    update(_atLeft ? amount : 0, _atLeft ? 0 : amount);
+  }
+
+  @override
+  Size computeDryLayout(BoxConstraints constraints) {
+    if (!_alignsChild) return super.computeDryLayout(constraints);
+    final outer = childConstraints(constraints);
+    final box = outer.constrain(child!.getDryLayout(outer.loosen()));
+    return constraints.constrain(Size(math.max(0, box.width - left - right), box.height));
+  }
+
+  @override
+  void performLayout() {
+    if (!_alignsChild) return super.performLayout();
+    final outer = childConstraints(constraints);
+    child!.layout(outer.loosen(), parentUsesSize: true);
+    final box = outer.constrain(child!.size);
+    size = constraints.constrain(Size(math.max(0, box.width - left - right), box.height));
+    final x = _atLeft ? -left : box.width - left - child!.size.width;
+    (child!.parentData! as BoxParentData).offset = Offset(x, (box.height - child!.size.height) / 2);
   }
 }
 

@@ -3,6 +3,8 @@ import 'dart:math' as math;
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 
+import 'keyline.dart';
+
 /// Library-only: two groups side by side while they fit, with [end] moving below
 /// [start] when they do not. Both stay mounted through the switch, the decision
 /// comes from the real render children (text scale included), and intrinsic and
@@ -42,6 +44,7 @@ class FrostInlineOrBelow extends MultiChildRenderObjectWidget {
   final bool shrinkWraps;
 
   /// Whether [end] lies at the start edge when below, instead of the end edge.
+  /// Edge-aligned buttons in [end] then align to the start edge.
   final bool belowAtStart;
 
   /// Reports the decision and the constraints it was made under, during layout.
@@ -84,13 +87,20 @@ class RenderFrostInlineOrBelow extends RenderBox with ContainerRenderObjectMixin
     }
 
     final width = limits.hasBoundedWidth ? limits.maxWidth : _minimumStart(double.infinity) + _config.gap + end.getMaxIntrinsicWidth(double.infinity);
-    final endSize = measure(end, BoxConstraints(maxWidth: width, maxHeight: limits.maxHeight));
+    final endBounds = BoxConstraints(maxWidth: width, maxHeight: limits.maxHeight);
+    var endSize = measure(end, endBounds);
     final gap = endSize.width > 0 ? _config.gap : 0.0;
     final isBelow =
         endSize.width > 0 && (_config.measuresEndAtWidth ? endSize.width : end.getMaxIntrinsicWidth(double.infinity)) + gap + _minimumStart(width) > width;
     if (!dry) {
       below = isBelow;
       _config.onLayout?.call(isBelow, limits);
+      if (_config.belowAtStart) {
+        // Buttons laid out against the row's end edge move to the start edge
+        // with the group, so their ink lines up with [start] there.
+        invokeLayoutCallback<BoxConstraints>((_) => frostMirrorButtonEdges(end, mirrored: isBelow));
+        endSize = measure(end, endBounds);
+      }
     }
     final startWidth = isBelow ? width : math.max(0.0, width - endSize.width - gap);
     final startHeight = isBelow ? double.infinity : limits.maxHeight;
