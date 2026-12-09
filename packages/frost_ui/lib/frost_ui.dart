@@ -13,6 +13,7 @@ export 'src/controls/color_swatch.dart' show FrostColorSwatch;
 export 'src/controls/date_picker.dart' show FrostDatePicker;
 export 'src/controls/date_range_picker.dart' show FrostDateRange, FrostDateRangePicker;
 export 'src/controls/field_appearance.dart';
+export 'src/controls/field_label.dart' show FrostHiddenFieldLabels;
 export 'src/controls/floating_action.dart' show FrostFloatingActionLayer;
 export 'src/controls/form.dart' show FrostForm, FrostFormController, FrostFormSection;
 export 'src/controls/form_row.dart';

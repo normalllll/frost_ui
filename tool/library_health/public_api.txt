@@ -75,6 +75,7 @@ class	FrostGlyph	primitives/glyph.dart	-	baseline-20261102
 class	FrostGrid	layout/grid.dart	-	baseline-20261102
 class	FrostGroupedSection	lists/grouped_section.dart	-	baseline-20261102
 class	FrostHeaderSections	layout/header_sections.dart	-	baseline-20261102
+class	FrostHiddenFieldLabels	controls/field_label.dart	-	reviewed:20261209:pass: an inherited scope under which fields built on the shared field layout paint no label and take the unlabelled height, while each still exposes its label as its accessible name
 class	FrostHitRegion	layout/window_caption_scope.dart	-	baseline-20261102
 class	FrostIcon	primitives/icon.dart	-	baseline-20261102
 class	FrostIconData	foundation/icon_data.dart	-	baseline-20261102
@@ -364,6 +365,7 @@ ctor	FrostGlyph.new	primitives/glyph.dart	-	baseline-20261102
 ctor	FrostGrid.new	layout/grid.dart	aspectRatio,children,key,minItemWidth	baseline-20261102
 ctor	FrostGroupedSection.new	lists/grouped_section.dart	children,footer,header,key	baseline-20261102
 ctor	FrostHeaderSections.new	layout/header_sections.dart	header,key,tabs,trailing	reviewed:20261105:pass: whether to merge depends on the free width inside the header row, which an app cannot compose, and it does not decide the page shape
+ctor	FrostHiddenFieldLabels.new	controls/field_label.dart	child,key	reviewed:20261209:pass: an inherited scope under which fields built on the shared field layout paint no label and take the unlabelled height, while each still exposes its label as its accessible name
 ctor	FrostHitRegion.new	layout/window_caption_scope.dart	kind,rect	baseline-20261102
 ctor	FrostIcon.new	primitives/icon.dart	color,icon,key,semanticLabel,size	baseline-20261102
 ctor	FrostIconData.glyph	foundation/icon_data.dart	data	baseline-20261102

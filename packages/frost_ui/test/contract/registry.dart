@@ -170,6 +170,7 @@ const _scope = [
   'FrostControlScope',
   'FrostDefaultTabController',
   'FrostFieldScope',
+  'FrostHiddenFieldLabels',
   'FrostFontWarmUp',
   'FrostInputFeedback',
   'FrostLayoutScope',

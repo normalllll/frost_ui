@@ -13,6 +13,7 @@ import '../primitives/presence.dart';
 import '../primitives/text.dart';
 import '_button_parts.dart';
 import 'field_appearance.dart';
+import 'field_label.dart';
 
 export '../foundation/_control_geometry.dart' show frostControlGeometry;
 
@@ -75,11 +76,15 @@ class FrostFieldLayout extends StatelessWidget {
           : text;
     }
 
+    final hidden = frostHidesFieldLabels(context);
+    var field = child;
+    // An input that does not carry the label itself still needs its name.
+    if (label case final label? when hidden && labelSemantics) field = Semantics(label: label, child: field);
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: stretch ? CrossAxisAlignment.stretch : CrossAxisAlignment.start,
       children: [
-        if (label case final label?) ...[
+        if (label case final label? when !hidden) ...[
           ExcludeSemantics(
             excluding: !labelSemantics,
             child: dim(
@@ -93,7 +98,7 @@ class FrostFieldLayout extends StatelessWidget {
         ],
         // Propagate finite toolbar/title height to the live field. A loose
         // flex also permits the usual shrink-wrapped, unbounded form column.
-        Flexible(fit: FlexFit.loose, child: child),
+        Flexible(fit: FlexFit.loose, child: field),
         _SupportingPresence(
           visible: message != null || supportingTrailing != null,
           enabled: supportingPresence,
