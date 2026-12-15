@@ -7,13 +7,20 @@ part of 'shell.dart';
 /// same title; in the sidebar, in a popover anchored to the entry.
 @immutable
 class FrostShellTaskPanel {
-  const FrostShellTaskPanel({required this.title, required this.builder});
+  const FrostShellTaskPanel({required this.title, required this.builder, this.width})
+    : assert(width == null || (width >= _floatingPanelMinWidth && width < double.infinity));
 
   final String title;
 
   /// Builds the panel's content from Frost components. The panel scrolls it
   /// when it is taller than the room above the bottom bar.
   final WidgetBuilder builder;
+
+  /// The panel's width, at least 300, for content that reads better wider,
+  /// such as task rows whose detail would otherwise wrap. It always yields to
+  /// the window. Null keeps the floating panel at most 320 wide and sizes the
+  /// sidebar's popover to its content, up to 400.
+  final double? width;
 }
 
 // Narrower than a popover, so a phone keeps room beside the panel to move it
@@ -340,7 +347,10 @@ class _FloatingPanelLayout extends SingleChildLayoutDelegate {
   @override
   BoxConstraints getConstraintsForChild(BoxConstraints constraints) {
     final area = host._panelArea;
-    return BoxConstraints(maxWidth: math.max(0, math.min(_floatingPanelMaxWidth, area.width)), maxHeight: math.max(0, area.height));
+    return BoxConstraints(
+      maxWidth: math.max(0, math.min(host.widget.entry.panel?.width ?? _floatingPanelMaxWidth, area.width)),
+      maxHeight: math.max(0, area.height),
+    );
   }
 
   @override

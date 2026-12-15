@@ -137,11 +137,16 @@ class FrostShellTaskButton extends StatelessWidget {
       // The popover's trigger focus wraps the row, so focus returns to it.
       child = FrostPopover(
         title: panel.title,
+        maxWidth: panel.width,
         builder: (context, focusNode, toggle) => Focus(
           focusNode: focusNode,
           child: FrostNavItem(label: label, icon: icon, selected: false, progress: scope?.progress ?? 0, onPressed: toggle),
         ),
-        contentBuilder: (context, close) => Builder(builder: panel.builder),
+        // A set width holds whatever the content's own width is.
+        contentBuilder: (context, close) => SizedBox(
+          width: panel.width,
+          child: Builder(builder: panel.builder),
+        ),
       );
     } else {
       child = FrostNavItem(label: label, icon: icon, selected: false, progress: scope?.progress ?? 0, onPressed: onPressed);
