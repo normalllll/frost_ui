@@ -540,7 +540,7 @@ ctor	FrostTabsController.withBaseTab	navigation/tabs.dart	baseTab,onRemoved	base
 ctor	FrostTag.new	display/tag.dart	contextMenu,dataColor,detail,icon,key,label,onPressed,selected,size,style	baseline-20261102
 ctor	FrostTag.skeleton	display/tag.dart	label	baseline-20261102
 ctor	FrostTaskAction.new	lists/task_row.dart	icon,label,onPressed	baseline-20261102
-ctor	FrostTaskRow.new	lists/task_row.dart	actions,contentTitle,contextMenu,detail,key,onPressed,progress,progressPlacement,selected,showsStatusDot,status,thumbnail,title,trailing	baseline-20261102
+ctor	FrostTaskRow.new	lists/task_row.dart	actions,contentTitle,contextMenu,detail,detailMaxLines,key,onPressed,progress,progressPlacement,selected,showsStatusDot,status,thumbnail,title,trailing	reviewed:20261216:pass: the row draws its detail in two places and keeps it whole in semantics, which an app cannot cap from outside
 ctor	FrostText.new	primitives/text.dart	content,data,key,maxLines,numeric,overflow,role,selectable,semanticsLabel,tabular,textAlign,tone,weight	reviewed:20261106:pass: w500/w600 at body size are only reachable through TextStyle; a closed two-value enum adds no type step
 ctor	FrostText.rich	primitives/text.dart	content,key,maxLines,numeric,overflow,role,selectable,semanticsLabel,span,tabular,textAlign,tone,weight	reviewed:20261106:pass: w500/w600 at body size are only reachable through TextStyle; a closed two-value enum adds no type step
 ctor	FrostToneSpan.new	primitives/text.dart	text,tone	reviewed:20261119:a toned run inside one text keeps its ellipsis and semantics; apps may not build a TextStyle for it

@@ -42,6 +42,7 @@ class FrostTaskRow extends StatelessWidget {
     required this.status,
     this.contentTitle = false,
     this.detail,
+    this.detailMaxLines,
     this.selected = false,
     this.progress,
     this.thumbnail,
@@ -64,6 +65,11 @@ class FrostTaskRow extends StatelessWidget {
   final bool contentTitle;
   final FrostTaskStatus status;
   final String? detail;
+
+  /// Caps the detail at this many lines and ends it with an ellipsis, such as
+  /// one line for a running task and two for a failure. The row's accessibility
+  /// value keeps the whole detail. Null wraps without a limit.
+  final int? detailMaxLines;
 
   /// Shown while running or paused. A queued task with progress keeps the bar's
   /// room, unpainted, so starting it does not move the rows below.
@@ -167,7 +173,9 @@ class FrostTaskRow extends StatelessWidget {
                     style: FrostTypography.of(context)
                         .style(FrostTextRole.footnote, tabular: true)
                         .copyWith(color: selected ? tokens.selectionInk : (status == FrostTaskStatus.failed ? tokens.negativeInk : tokens.textSecondary)),
-                    child: FrostSkeletonText(child: Text(detail ?? label)),
+                    child: FrostSkeletonText(
+                      child: Text(detail ?? label, maxLines: detailMaxLines, overflow: detailMaxLines == null ? null : TextOverflow.ellipsis),
+                    ),
                   ),
                 ),
               ],
@@ -179,7 +187,7 @@ class FrostTaskRow extends StatelessWidget {
       child: FrostListRow(
         title: title,
         contentTitle: contentTitle,
-        subtitle: FrostRowSubtitle(detail ?? label),
+        subtitle: FrostRowSubtitle(detail ?? label, maxLines: detailMaxLines),
         onPressed: onPressed,
         contextMenu: entries,
         trailing: controls,
