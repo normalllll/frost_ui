@@ -214,8 +214,9 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  for (final pushed in [false, true]) {
-    testWidgets('the title row keeps the page title after a dialog over the shell closes (pushed: $pushed)', (tester) async {
+  for (final (pushed, inner) in [(false, false), (true, false), (false, true), (true, true)]) {
+    final where = inner ? 'on the navigator inside the shell' : 'over the shell';
+    testWidgets('the title row keeps the page title through a dialog $where (pushed: $pushed)', (tester) async {
       _window(tester, _sidebar);
       final rebuild = ValueNotifier(0);
       addTearDown(rebuild.dispose);
@@ -230,7 +231,17 @@ void main() {
                   icon: testIcons.add,
                   label: 'Ask $title',
                   showsLabel: true,
-                  onPressed: () => showFrostConfirm(context: context, title: 'Block?', confirmLabel: 'Block', cancelLabel: 'Keep'),
+                  onPressed: () => inner
+                      ? showFrostDialog<void>(
+                          context: context,
+                          useRootNavigator: false,
+                          builder: (_) => FrostDialog(
+                            title: 'Block?',
+                            content: const FrostTextField(label: 'Reason', autofocus: true),
+                            actions: const [FrostDialogAction<void>(label: 'Keep', role: FrostButtonRole.cancel)],
+                          ),
+                        )
+                      : showFrostConfirm(context: context, title: 'Block?', confirmLabel: 'Block', cancelLabel: 'Keep'),
                 ),
               ],
             ),
@@ -245,7 +256,8 @@ void main() {
       await tester.tap(find.text('Ask $name').last);
       await tester.pumpAndSettle();
       expect(find.text('Block?'), findsOneWidget);
-      // The page rebuilds while the dialog covers the shell.
+      expect(_visible(name), isTrue);
+      // The page rebuilds while the dialog is open.
       rebuild.value++;
       await tester.pumpAndSettle();
       expect(_visible(name), isTrue);

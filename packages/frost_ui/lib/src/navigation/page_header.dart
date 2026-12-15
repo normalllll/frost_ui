@@ -193,11 +193,17 @@ class _PageHeaderState extends State<FrostPageHeader> with SingleTickerProviderS
     while (route != null) {
       final owner = route.navigator;
       if (owner == null || !identical(owner.context.getInheritedWidgetOfExactType<FrostShellPageTitleScope>()?.title, titleRow)) break;
-      if (!route.isCurrent) return false;
+      if (!route.isCurrent && _coveredByPage(route)) return false;
       route = ModalRoute.of(owner.context);
     }
     return true;
   }
+
+  /// Whether a route above [route] covers it as a page. A page route moves
+  /// with the next route only when that route is a page too, so a dialog,
+  /// sheet or menu above leaves its secondary animation dismissed and the page
+  /// stays the visible one.
+  static bool _coveredByPage(ModalRoute<Object?> route) => route is! PageRoute || !(route.secondaryAnimation?.isDismissed ?? true);
 
   /// Whether this page, or a page holding its navigator, is being removed.
   bool _leaving(BuildContext context) {
