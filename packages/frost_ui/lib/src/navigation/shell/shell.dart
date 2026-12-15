@@ -610,8 +610,13 @@ class _FrostShellState extends State<FrostShell> with SingleTickerProviderStateM
         );
         // Only a sidebar layout has title content in its row, so this agrees with
         // FrostAutoScaffold.usesHorizontalLayoutOf: a phone-like page owns its entry.
+        // A search stays in a short row folded to an icon; other content needs room.
         final titleInCaption =
-            hasCaption && useHorizontalLayout && !wholeWindow && (widget.tabs != null || titleRoom >= 320) && controlHeight <= titleRowHeight;
+            hasCaption &&
+            useHorizontalLayout &&
+            !wholeWindow &&
+            (widget.tabs != null || widget.titleBarSearch != null || titleRoom >= 320) &&
+            controlHeight <= titleRowHeight;
         final titleContent = titleWidget == null ? null : KeyedSubtree(key: _titleContentKey, child: titleWidget);
         final usesCaptionNavigation =
             hasCaption && (captionState?.mode == FrostCaptionMode.client || captionState?.mode == FrostCaptionMode.nativeControls || widget.tabs != null);
