@@ -52,7 +52,7 @@ void main() {
       final copy = findFrostTooltip('L.copy');
       final copyRect = tester.getRect(copy), textRect = tester.getRect(find.byType(EditableText));
       expect(copyRect.left, greaterThan(textRect.right));
-      expect(copyRect.top, textRect.top);
+      expect(copyRect.center.dy, moreOrLessEquals(textRect.top + render.preferredLineHeight / 2, epsilon: 1));
       await tester.tap(copy);
       await tester.pump();
       expect(copied.where((c) => c.method == 'Clipboard.setData').single.arguments, {'text': text});
