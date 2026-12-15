@@ -109,6 +109,7 @@ final interactiveCases = <InteractiveCase>[
     end: _text(longLabel),
   ),
   InteractiveCase('FrostButton.quiet', FrostButton, (go) => FrostButton.quiet(label: longLabel, onPressed: go)),
+  InteractiveCase('FrostButton.link', FrostButton, (go) => FrostButton.link(label: longLabel, onPressed: go)),
   InteractiveCase('FrostButton.icon', FrostButton, (go) => FrostButton.icon(icon: _edit, label: 'Edit', onPressed: go)),
   InteractiveCase('FrostButton.iconFilled', FrostButton, (go) => FrostButton.iconFilled(icon: _edit, label: 'Edit', onPressed: go)),
   InteractiveCase('FrostButton.iconOnMedia', FrostButton, (go) => FrostButton.iconOnMedia(icon: _edit, label: 'Edit', onPressed: go)),
@@ -386,11 +387,7 @@ final interactiveCases = <InteractiveCase>[
   InteractiveCase(
     'FrostDateRangePicker.new',
     FrostDateRangePicker,
-    (go) => FrostDateRangePicker(
-      value: (start: DateTime(2026, 11, 2), end: DateTime(2026, 11, 5)),
-      onChanged: (_) => go(),
-      label: longLabel,
-    ),
+    (go) => FrostDateRangePicker(value: (start: DateTime(2026, 11, 2), end: DateTime(2026, 11, 5)), onChanged: (_) => go(), label: longLabel),
     kind: ControlKind.other,
     opens: _text('November 2026'),
     target: _text('Mon, Nov 2 – Thu, Nov 5'),

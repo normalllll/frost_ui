@@ -292,6 +292,7 @@ ctor	FrostBleedSnap.new	primitives/keyline.dart	end,start	baseline-20261102
 ctor	FrostButton.icon	controls/buttons.dart	edgeAlignment,icon,key,label,onPressed,role,selected,shape,size,state,tooltip	baseline-20261102
 ctor	FrostButton.iconFilled	controls/buttons.dart	icon,key,label,onPressed,role,selected,shape,size,state,tooltip	baseline-20261102
 ctor	FrostButton.iconOnMedia	controls/buttons.dart	icon,key,label,onPressed,role,selected,shape,size,state,tooltip	baseline-20261102
+ctor	FrostButton.link	controls/buttons.dart	edgeAlignment,key,label,onPressed,size,state,tooltip	reviewed:20261216:pass: the accent text presentation lives in the private button control and no public constructor or role gives a plain button an accent label with its hit target, hover and focus
 ctor	FrostButton.new	controls/buttons.dart	chevron,icon,key,label,labelWidget,onPressed,role,selected,shape,size,state,tooltip	baseline-20261102
 ctor	FrostButton.onMedia	controls/buttons.dart	icon,key,label,onPressed,shape,size,state,tooltip	reviewed:20261120:choices over a playing video need the on-media scrim and ink without the accent fill of a primary action
 ctor	FrostButton.outlined	controls/buttons.dart	chevron,icon,key,label,labelWidget,onPressed,role,shape,size,state,tooltip	baseline-20261102

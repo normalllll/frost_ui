@@ -43,7 +43,7 @@ class FrostButton extends StatefulWidget {
     super.key,
   }) : _variant = FrostButtonVariant.standard,
        _style = null,
-       _quiet = false,
+       _presentation = FrostButtonPresentation.action,
        _onMedia = false,
        edgeAlignment = null;
 
@@ -62,7 +62,7 @@ class FrostButton extends StatefulWidget {
     super.key,
   }) : _variant = FrostButtonVariant.prominent,
        _style = null,
-       _quiet = false,
+       _presentation = FrostButtonPresentation.action,
        _onMedia = false,
        selected = null,
        edgeAlignment = null;
@@ -82,7 +82,7 @@ class FrostButton extends StatefulWidget {
     super.key,
   }) : _variant = FrostButtonVariant.tinted,
        _style = null,
-       _quiet = false,
+       _presentation = FrostButtonPresentation.action,
        _onMedia = false,
        selected = null,
        edgeAlignment = null;
@@ -102,7 +102,7 @@ class FrostButton extends StatefulWidget {
     super.key,
   }) : _variant = FrostButtonVariant.outlined,
        _style = null,
-       _quiet = false,
+       _presentation = FrostButtonPresentation.action,
        _onMedia = false,
        selected = null,
        edgeAlignment = null;
@@ -123,7 +123,7 @@ class FrostButton extends StatefulWidget {
     super.key,
   }) : _variant = FrostButtonVariant.plain,
        _style = null,
-       _quiet = false,
+       _presentation = FrostButtonPresentation.action,
        _onMedia = false,
        selected = null;
 
@@ -145,8 +145,23 @@ class FrostButton extends StatefulWidget {
        selected = null,
        _variant = FrostButtonVariant.plain,
        _style = null,
-       _quiet = true,
+       _presentation = FrostButtonPresentation.quiet,
        _onMedia = false;
+
+  /// A text action in the accent ink, for the action that follows a sentence
+  /// ("Alex released v18 · Review and apply"). It is a button, not a hyperlink:
+  /// the plain button's hit target, feedback and focus, without a resting fill.
+  const FrostButton.link({required this.label, this.onPressed, this.size, this.state = FrostActionState.idle, this.tooltip, this.edgeAlignment, super.key})
+    : icon = null,
+      labelWidget = null,
+      role = FrostButtonRole.normal,
+      shape = FrostButtonShape.rounded,
+      chevron = FrostButtonChevron.none,
+      selected = null,
+      _variant = FrostButtonVariant.plain,
+      _style = null,
+      _presentation = FrostButtonPresentation.link,
+      _onMedia = false;
 
   /// An icon without a resting fill; [label] is its tooltip and semantics.
   /// [selected] shows a toggled state, such as looping on.
@@ -166,7 +181,7 @@ class FrostButton extends StatefulWidget {
        chevron = FrostButtonChevron.none,
        _variant = FrostButtonVariant.plain,
        _style = FrostIconButtonStyle.plain,
-       _quiet = false,
+       _presentation = FrostButtonPresentation.action,
        _onMedia = false;
 
   /// An icon on the standard filled surface.
@@ -186,7 +201,7 @@ class FrostButton extends StatefulWidget {
        edgeAlignment = null,
        _variant = FrostButtonVariant.plain,
        _style = FrostIconButtonStyle.standard,
-       _quiet = false,
+       _presentation = FrostButtonPresentation.action,
        _onMedia = false;
 
   /// An icon over images and video, with its own legible chrome.
@@ -206,7 +221,7 @@ class FrostButton extends StatefulWidget {
        edgeAlignment = null,
        _variant = FrostButtonVariant.plain,
        _style = FrostIconButtonStyle.onMedia,
-       _quiet = false,
+       _presentation = FrostButtonPresentation.action,
        _onMedia = false;
 
   /// A text action over images and video, such as the choices a video asks
@@ -229,7 +244,7 @@ class FrostButton extends StatefulWidget {
        edgeAlignment = null,
        _variant = FrostButtonVariant.standard,
        _style = null,
-       _quiet = false,
+       _presentation = FrostButtonPresentation.action,
        _onMedia = true;
 
   /// Aligns visible content to a shared content/container keyline while the
@@ -258,7 +273,8 @@ class FrostButton extends StatefulWidget {
   final bool? selected;
   final FrostButtonVariant _variant;
   final FrostIconButtonStyle? _style;
-  final bool _quiet, _onMedia;
+  final FrostButtonPresentation _presentation;
+  final bool _onMedia;
 
   @override
   State<FrostButton> createState() => _FrostButtonState();
@@ -348,7 +364,7 @@ class _FrostButtonState extends State<FrostButton> {
     final onCancel = _cancelOf(state);
     final cancels = onCancel != null && _cancelArmed;
     return FrostButtonControl(
-      presentation: widget._quiet ? FrostButtonPresentation.quiet : FrostButtonPresentation.action,
+      presentation: widget._presentation,
       textRole: FrostTextRole.callout,
       label: cancels ? labels.cancel : widget.label,
       onPressed: onCancel == null ? widget.onPressed : (cancels ? onCancel : _ignorePress),

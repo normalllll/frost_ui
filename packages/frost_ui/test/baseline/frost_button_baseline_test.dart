@@ -60,6 +60,11 @@ void main() {
       envs: BaselineEnv.all,
     ),
     BaselineCase(
+      'FrostButton.link/required',
+      (_) => const FrostButton.link(label: 'Review and apply', onPressed: _noop),
+      envs: BaselineEnv.themes,
+    ),
+    BaselineCase(
       'FrostButton.icon/required',
       (_) => const FrostButton.icon(icon: baselineIcon, label: 'Add'),
       envs: BaselineEnv.all,
