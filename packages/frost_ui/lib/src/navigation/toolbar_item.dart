@@ -64,6 +64,20 @@ sealed class FrostToolbarItem {
     FrostToolbarPriority priority = FrostToolbarPriority.normal,
   }) => _SortMenu<T>(fields, value, ascending, onChanged, label, priority);
 
+  /// The page's primary action as a prominent button whose slot fits its label
+  /// at any text size. [state]
+  /// shows a running operation as on [FrostButton.prominent]. At the end of
+  /// the row its plate lines up with the content edge; when the row runs out
+  /// of room it goes to the overflow menu by [priority] like other actions
+  /// (after lower-priority ones; a high one stays and the title gives way).
+  factory FrostToolbarItem.prominent({
+    required String label,
+    VoidCallback? onPressed,
+    FrostIconData? icon,
+    FrostActionState state,
+    FrostToolbarPriority priority,
+  }) = _Prominent;
+
   /// Pass [plated] when [builder] returns a text button with a filled plate. It
   /// sits at the end of the [minWidth] slot, and at the end of the row its plate
   /// lines up with the content edge, like a field below it. Without [plated] the
@@ -193,6 +207,33 @@ class _Menu extends FrostToolbarItem {
   FrostMenuEntry _overflow(BuildContext context) => !showsLabel && label == FrostScope.labelsOf(context).more
       ? FrostMenuSection(entries: entries)
       : FrostMenuSubmenu(_overflowChoiceLabel(label, valueLabel), leading: icon == null ? null : FrostGlyph.icon(icon!), entries: entries);
+}
+
+class _Prominent extends FrostToolbarItem {
+  const _Prominent({
+    required this.label,
+    this.onPressed,
+    this.icon,
+    this.state = FrostActionState.idle,
+    FrostToolbarPriority priority = FrostToolbarPriority.normal,
+  }) : super(priority);
+  final String label;
+  final VoidCallback? onPressed;
+  final FrostIconData? icon;
+  final FrostActionState state;
+  @override
+  bool get _canCompact => false;
+  @override
+  bool _platedIn(bool compact) => true;
+  @override
+  Widget _build(BuildContext context, bool compact) => Align(
+    alignment: AlignmentDirectional.centerEnd,
+    heightFactor: 1,
+    child: FrostButton.prominent(label: label, icon: icon, onPressed: onPressed, state: state),
+  );
+  @override
+  FrostMenuEntry _overflow(BuildContext context) =>
+      FrostMenuAction(label, leading: icon == null ? null : FrostGlyph.icon(icon!), onSelected: onPressed, enabled: onPressed != null);
 }
 
 class _Custom extends FrostToolbarItem {

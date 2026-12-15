@@ -163,7 +163,7 @@ class _RenderToolbar extends RenderBox with ContainerRenderObjectMixin<RenderBox
     },
   );
 
-  bool _plated(FrostToolbarItem item) => item is _Custom && item.plated;
+  bool _plated(FrostToolbarItem item) => item is _Custom && item.plated || item is _Prominent;
 
   @override
   double computeMaxIntrinsicWidth(double height) {
