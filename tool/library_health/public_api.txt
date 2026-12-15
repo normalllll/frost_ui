@@ -480,7 +480,7 @@ ctor	FrostSelectableList.new	lists/selection.dart	itemBuilder,items,key,selectio
 ctor	FrostSelectionAction.new	lists/selection_bar.dart	destructive,icon,label,onPressed	baseline-20261102
 ctor	FrostSelectionBar.new	lists/selection_bar.dart	actions,allItems,key,selection	baseline-20261102
 ctor	FrostSelectionScope.new	lists/selection.dart	child,items,key,selection	baseline-20261102
-ctor	FrostSettingsSections.new	layout/settings_sections.dart	compact,detail,header,icons,key,labels,onSelected,sectionBuilder,selectedIndex,status	baseline-20261102
+ctor	FrostSettingsSections.new	layout/settings_sections.dart	compact,detail,header,icons,key,labels,onSelected,search,searchResults,sectionBuilder,selectedIndex,status	reviewed:20261216:pass: the category column, its insets and the narrow list page are built inside the component, so a field in the column and results that clear the selection mark need these slots
 ctor	FrostSettingsSelectTile.new	layout/settings_select_tile.dart	enabled,icon,items,key,onChanged,subtitle,subtitleStatus,title,value	baseline-20261102
 ctor	FrostSettingsSelectTile.values	layout/settings_select_tile.dart	enabled,icon,key,label,onChanged,subtitle,subtitleStatus,title,value,values	baseline-20261102
 ctor	FrostShelf.new	layout/shelf.dart	action,height,inset,itemBuilder,itemCount,itemExtent,key,spacing,title	baseline-20261102

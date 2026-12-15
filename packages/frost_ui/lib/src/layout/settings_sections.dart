@@ -59,7 +59,8 @@ class FrostSectionsDetail {
 /// 1600. The section
 /// owns its full-width scroll view; put FrostContentColumn inside that viewport
 /// (or FrostSliverContentColumn around slivers) to consume the shared keyline.
-/// Its first row aligns with the first navigation row.
+/// Its first row aligns with the first navigation row, or with the [search]
+/// field when the column starts with one.
 /// Narrow available space shows only navigation; [onSelected] should push the
 /// corresponding section page. Content is first built on a wide window and
 /// stays mounted while that window narrows. Supply a finite-height body.
@@ -72,6 +73,8 @@ class FrostSettingsSections extends StatefulWidget {
     this.icons,
     this.header,
     this.status,
+    this.search,
+    this.searchResults,
     this.compact,
     this.detail,
     super.key,
@@ -92,6 +95,20 @@ class FrostSettingsSections extends StatefulWidget {
   /// A row kept above the selected section, such as a pending save or a sync
   /// state.
   final Widget? status;
+
+  /// A field searching the settings, typically a [FrostSearchInput], at the
+  /// top of the category column on the column's row insets; on a narrow
+  /// layout, at the top of the category list page. It stays while the list
+  /// scrolls, and focus reaches it before the categories.
+  final Widget? search;
+
+  /// The results of [search], shown while not null in place of the selected
+  /// section (wide) or the category list (narrow); the column then marks no
+  /// category. [selectedIndex] stays the category to return to once the
+  /// results are null again. Choosing a category still calls [onSelected];
+  /// the app clears its query there. Builds its own scroll view, as a section
+  /// does.
+  final Widget? searchResults;
 
   /// Narrow navigation, routed section page and navigation callback.
   final FrostSectionsCompact? compact;
@@ -238,44 +255,69 @@ class _SettingsSectionsState extends State<FrostSettingsSections> with SingleTic
     final gap = FrostGap.of(context);
     final selected = widget.selectedIndex;
     final compactNavigation = widget.compact?.navigationBuilder;
-    final panes = FrostColumnPanes(
-      wide: wide,
-      width: constraints.maxWidth,
-      navigation: !wide && compactNavigation != null
-          ? compactNavigation(context)
-          : Actions(
-              actions: {DirectionalFocusIntent: CallbackAction<DirectionalFocusIntent>(onInvoke: _moveFocus)},
-              child: Focus(
-                child: ListView.builder(
-                  primary: false,
-                  padding: EdgeInsets.fromLTRB(
-                    wide ? FrostGap.related : gap.page,
-                    wide ? 0 : gap.section,
-                    wide ? FrostGap.related : gap.page,
-                    // A compact list is the page and ends above a bar over its bottom edge.
-                    wide ? 0 : gap.section + MediaQuery.paddingOf(context).bottom,
-                  ),
-                  itemCount: widget.labels.length,
-                  itemBuilder: (context, index) => Padding(
-                    padding: const EdgeInsets.only(bottom: FrostGap.inline),
-                    child: FrostNavigationTile(
-                      label: widget.labels[index],
-                      selected: wide && selected == index,
-                      icon: widget.icons?[index],
-                      focusNode: _sectionFocus[index],
-                      onTap: () => wide ? _select(index) : (widget.compact?.onNavigate ?? widget.onSelected)(index),
-                    ),
+    final results = widget.searchResults;
+    final search = widget.search;
+    final rowInset = wide ? FrostGap.related : gap.page;
+    Widget navigation = !wide && results != null
+        ? results
+        : !wide && compactNavigation != null
+        ? compactNavigation(context)
+        : Actions(
+            actions: {DirectionalFocusIntent: CallbackAction<DirectionalFocusIntent>(onInvoke: _moveFocus)},
+            child: Focus(
+              child: ListView.builder(
+                primary: false,
+                padding: EdgeInsets.fromLTRB(
+                  rowInset,
+                  wide || search != null ? 0 : gap.section,
+                  rowInset,
+                  // A compact list is the page and ends above a bar over its bottom edge.
+                  wide ? 0 : gap.section + MediaQuery.paddingOf(context).bottom,
+                ),
+                itemCount: widget.labels.length,
+                itemBuilder: (context, index) => Padding(
+                  padding: const EdgeInsets.only(bottom: FrostGap.inline),
+                  child: FrostNavigationTile(
+                    label: widget.labels[index],
+                    selected: wide && results == null && selected == index,
+                    icon: widget.icons?[index],
+                    focusNode: _sectionFocus[index],
+                    onTap: () => wide ? _select(index) : (widget.compact?.onNavigate ?? widget.onSelected)(index),
                   ),
                 ),
               ),
             ),
+          );
+    if (search != null) {
+      navigation = Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(padding: EdgeInsets.fromLTRB(rowInset, wide ? 0 : gap.section, rowInset, FrostGap.related), child: search),
+          Expanded(child: navigation),
+        ],
+      );
+    }
+    final panes = FrostColumnPanes(
+      wide: wide,
+      width: constraints.maxWidth,
+      navigation: navigation,
       content: !_builtSection
           ? null
           : Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 if (widget.status case final status?) FrostContentColumn(child: status),
-                Expanded(child: _pane(context, selected)),
+                Expanded(
+                  // The section stays built under the results and returns
+                  // with its scroll offset.
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      _layerOf(_pane(context, selected), visible: !wide || results == null, active: !wide || results == null, opacity: 1, scale: 1),
+                      if (wide) ?results,
+                    ],
+                  ),
+                ),
               ],
             ),
     );
