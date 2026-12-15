@@ -124,6 +124,7 @@ export 'src/motion/rolling_text.dart' show FrostRollingText;
 export 'src/motion/spring.dart';
 export 'src/navigation/back.dart';
 export 'src/navigation/detail_page.dart';
+export 'src/navigation/dialog_sections.dart';
 export 'src/navigation/page_header.dart' hide frostPageHeaderHeight;
 export 'src/navigation/shell/shell.dart';
 export 'src/navigation/shell_navigation_scope.dart';

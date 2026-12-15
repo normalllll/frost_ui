@@ -226,8 +226,11 @@ class RenderFrostModalScrollDivider extends RenderProxyBox {
   double get paintedOpacity => _animation.isAnimating ? _animation.value : _target;
   double _destination = 0;
   double get _target {
-    if (!_controller.hasClients || !_controller.position.hasContentDimensions) return 0;
-    final position = _controller.position;
+    // Content that swaps its scroll view keeps the old one attached until the
+    // frame ends; the newest is the one shown.
+    if (!_controller.hasClients) return 0;
+    final position = _controller.positions.last;
+    if (!position.hasContentDimensions) return 0;
     return (_atTop ? position.pixels > position.minScrollExtent : position.pixels < position.maxScrollExtent) ? 1 : 0;
   }
 

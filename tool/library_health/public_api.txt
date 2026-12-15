@@ -47,6 +47,7 @@ class	FrostDensity	foundation/density.dart	-	baseline-20261102
 class	FrostDetailPage	navigation/detail_page.dart	-	baseline-20261102
 class	FrostDialog	overlays/dialogs.dart	-	baseline-20261102
 class	FrostDialogAction	overlays/dialogs.dart	-	baseline-20261102
+class	FrostDialogSections	navigation/dialog_sections.dart	-	reviewed:20261216:pass: shared adaptive dialog content: a section column that folds into a picker, kept sections and the dialog scroll wiring, built on the private navigation tile
 class	FrostDisclosure	display/disclosure.dart	-	baseline-20261102
 class	FrostDivider	primitives/divider.dart	-	baseline-20261102
 class	FrostEmptyState	feedback/empty_state.dart	-	baseline-20261102
@@ -331,6 +332,7 @@ ctor	FrostDetailPage.secondaryDestination	navigation/detail_page.dart	arguments,
 ctor	FrostDetailPage.new	navigation/detail_page.dart	arguments,child,key,name,opaque,restorationId	baseline-20261102
 ctor	FrostDialog.new	overlays/dialogs.dart	actions,content,key,leadingAction,scrollable,showsCloseButton,size,title	baseline-20261102
 ctor	FrostDialogAction.new	overlays/dialogs.dart	enabled,isDefault,label,onPressed,role,value	baseline-20261102
+ctor	FrostDialogSections.new	navigation/dialog_sections.dart	icons,key,label,labels,onSelected,sectionBuilder,selectedIndex	reviewed:20261216:pass: the minimum a sectioned dialog needs, matching the sibling settings sections
 ctor	FrostDisclosure.new	display/disclosure.dart	child,expanded,initiallyExpanded,key,onExpansionChanged,title	baseline-20261102
 ctor	FrostDivider.new	primitives/divider.dart	axis,inset,key,length	baseline-20261102
 ctor	FrostDivider.pane	primitives/divider.dart	axis,key	reviewed:20261119:full-height pane edges need the line tone to stay visible; content dividers keep the separator

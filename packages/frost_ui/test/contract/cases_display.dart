@@ -151,6 +151,26 @@ final _cases = <DisplayCase>[
     ),
     skip: const {'intrinsic': 'a page layout of section list and panes that fills what it is given'},
   ),
+  DisplayCase(
+    'FrostDialogSections.new',
+    FrostDialogSections,
+    (_) => hosted(
+      height: 300,
+      width: 600,
+      // The content of a dialog, which supplies the scroll controller.
+      child: PrimaryScrollController(
+        controller: ScrollController(),
+        child: FrostDialogSections(
+          label: longLabel,
+          labels: const ['One', 'Two'],
+          selectedIndex: 0,
+          onSelected: (_) {},
+          sectionBuilder: (context, index) => _box,
+        ),
+      ),
+    ),
+    skip: const {'intrinsic': 'dialog content of a section column and a section that fills what it is given'},
+  ),
   DisplayCase('FrostShelf.new', FrostShelf, (_) => FrostShelf(title: longLabel, itemCount: 3, itemExtent: 80, height: 60, itemBuilder: _listRow)),
   DisplayCase(
     'FrostSliverExpand.new',
