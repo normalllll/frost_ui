@@ -78,6 +78,7 @@ class FrostSearchInput extends StatelessWidget {
     this.onDismiss,
     this.actions = const [],
     this.hint,
+    this.status,
     this.leadingIcon = false,
     this.autofocus = false,
     this.size,
@@ -102,6 +103,7 @@ class FrostSearchInput extends StatelessWidget {
     this.onDismiss,
     this.actions = const [],
     this.hint,
+    this.status,
     this.leadingIcon = false,
     this.autofocus = false,
     this.size,
@@ -126,6 +128,12 @@ class FrostSearchInput extends StatelessWidget {
   /// focus; the first thing to go when the width runs out. The App keeps it in
   /// step with its own bindings ([FrostShortcut.hintLabel]). None by default.
   final String? hint;
+
+  /// Short status after the query, such as a find field's match position
+  /// ("3/7"), focused or not: secondary ink in tabular figures before the
+  /// clear button and [actions], announced when it changes, and dropped before
+  /// the actions when the width runs out. None by default.
+  final String? status;
 
   /// Optional decorative search icon. The trailing submit action is always
   /// available, so queries can be submitted without opening a soft keyboard.
@@ -272,6 +280,24 @@ class _SearchField extends StatelessWidget {
           size: FrostControlSize.compact,
           child: FrostFieldTrailing(
             children: [
+              if (input.status case final status?)
+                FrostFieldHintSlot(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: FrostGap.inline),
+                    child: Semantics(
+                      liveRegion: true,
+                      label: status,
+                      excludeSemantics: true,
+                      child: Text(
+                        status,
+                        maxLines: 1,
+                        style: FrostTypography.of(context)
+                            .style(FrostTextRole.footnote, tabular: true)
+                            .copyWith(color: FrostThemeTokens.of(context).textSecondary),
+                      ),
+                    ),
+                  ),
+                ),
               FrostFieldIconSlot(
                 child: FrostFieldClearButton(visible: input.controller.text.isNotEmpty, onClear: input.onClear ?? input.controller.clear),
               ),
@@ -298,9 +324,9 @@ class _SearchField extends StatelessWidget {
                     ),
                     child: Text(
                       hint,
-                      style: FrostTypography.of(
-                        context,
-                      ).style(FrostTextRole.caption, tabular: true).copyWith(fontSize: 10.5, color: FrostThemeTokens.of(context).textTertiary),
+                      style: FrostTypography.of(context)
+                          .style(FrostTextRole.caption, tabular: true)
+                          .copyWith(fontSize: 10.5, color: FrostThemeTokens.of(context).textTertiary),
                     ),
                   ),
                 ),
