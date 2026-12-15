@@ -123,18 +123,12 @@ void main() {
       'FrostPicker.menu/options=subtitle',
       (_) => const FrostPicker.menu(options: _withSubtitle, value: 'dark', onChanged: _changed, label: 'Appearance'),
     ),
-    BaselineCase(
-      'FrostPicker.menu/options=icon',
-      (_) => const FrostPicker.menu(options: _withIcon, value: 'dark', onChanged: _changed, label: 'Appearance'),
-    ),
+    BaselineCase('FrostPicker.menu/options=icon', (_) => const FrostPicker.menu(options: _withIcon, value: 'dark', onChanged: _changed, label: 'Appearance')),
     BaselineCase(
       'FrostPicker.menu/options=disabled',
       (_) => const FrostPicker.menu(options: _withDisabled, value: 'light', onChanged: _changed, label: 'Appearance'),
     ),
-    BaselineCase(
-      'FrostPicker.menu/options=empty',
-      (_) => const FrostPicker<String>.menu(options: [], value: null, onChanged: _changed, label: 'Appearance'),
-    ),
+    BaselineCase('FrostPicker.menu/options=empty', (_) => const FrostPicker<String>.menu(options: [], value: null, onChanged: _changed, label: 'Appearance')),
     for (final size in FrostControlSize.values)
       BaselineCase(
         'FrostPicker.menu/size=${size.name}',
@@ -254,6 +248,18 @@ void main() {
       'FrostPicker.segmented/onChanged#focus',
       (_) => const FrostPicker.segmented(options: _plain, value: 'dark', onChanged: _changed, label: 'Appearance'),
       act: baselineFocus,
+    ),
+
+    // .cards
+    BaselineCase(
+      'FrostPicker.cards/options=subtitle',
+      (_) => const FrostPicker.cards(options: _withSubtitle, value: 'dark', onChanged: _changed, label: 'Appearance'),
+      envs: BaselineEnv.all,
+    ),
+    BaselineCase(
+      'FrostPicker.cards/options=disabled',
+      (_) => const FrostPicker.cards(options: _withDisabled, value: 'light', onChanged: _changed, label: 'Appearance'),
+      envs: BaselineEnv.themes,
     ),
 
     // .inline

@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 
@@ -30,6 +31,25 @@ class FrostGrid extends StatelessWidget {
   );
 }
 
+/// Library-only: a [FrostGrid] that never has more columns than children, so
+/// a short set of choices spreads across the row instead of leaving it half
+/// empty.
+class FrostFillingGrid extends StatelessWidget {
+  const FrostFillingGrid({required this.minItemWidth, required this.children, super.key}) : assert(minItemWidth > 0 && minItemWidth < double.infinity);
+  final double minItemWidth;
+  final List<Widget> children;
+  @override
+  Widget build(BuildContext context) => _GridLayout(
+    minimum: minItemWidth * math.max(1.0, _textScale(context)),
+    reserved: FrostContentColumnBudget.of(context),
+    ratio: null,
+    gap: FrostGap.of(context).grid,
+    direction: Directionality.of(context),
+    maxColumns: math.max(1, children.length),
+    children: children,
+  );
+}
+
 /// A lazy grid needs a fixed aspect ratio so offscreen geometry is known.
 class FrostSliverGrid extends StatelessWidget {
   const FrostSliverGrid({required this.minItemWidth, required this.itemCount, required this.itemBuilder, this.aspectRatio, super.key})
@@ -47,11 +67,7 @@ class FrostSliverGrid extends StatelessWidget {
       return SliverGrid(
         delegate: SliverChildBuilderDelegate(itemBuilder, childCount: itemCount),
         gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-          crossAxisCount: _columns(
-            FrostContentColumnBudget.columnWidth(context, crossAxisExtent),
-            minItemWidth * math.max(1.0, _textScale(context)),
-            gap,
-          ),
+          crossAxisCount: _columns(FrostContentColumnBudget.columnWidth(context, crossAxisExtent), minItemWidth * math.max(1.0, _textScale(context)), gap),
           crossAxisSpacing: gap,
           mainAxisSpacing: gap,
           childAspectRatio: aspectRatio!,
@@ -64,8 +80,17 @@ class FrostSliverGrid extends StatelessWidget {
 class _GridData extends ContainerBoxParentData<RenderBox> {}
 
 class _GridLayout extends MultiChildRenderObjectWidget {
-  const _GridLayout({required this.minimum, required this.reserved, required this.ratio, required this.gap, required this.direction, required super.children});
+  const _GridLayout({
+    required this.minimum,
+    required this.reserved,
+    required this.ratio,
+    required this.gap,
+    required this.direction,
+    required super.children,
+    this.maxColumns,
+  });
   final double minimum, reserved, gap;
+  final int? maxColumns;
   final double? ratio;
   final TextDirection direction;
   @override
@@ -80,7 +105,7 @@ class _GridLayout extends MultiChildRenderObjectWidget {
 class _RenderGrid extends RenderBox with ContainerRenderObjectMixin<RenderBox, _GridData>, RenderBoxContainerDefaultsMixin<RenderBox, _GridData> {
   _RenderGrid(this.config);
   _GridLayout config;
-  int _columnsAt(double width) => _columns(math.max(0, width - config.reserved), config.minimum, config.gap);
+  int _columnsAt(double width) => math.min(_columns(math.max(0, width - config.reserved), config.minimum, config.gap), config.maxColumns ?? 1 << 20);
   @override
   void setupParentData(RenderBox child) {
     if (child.parentData is! _GridData) child.parentData = _GridData();

@@ -360,6 +360,12 @@ final interactiveCases = <InteractiveCase>[
     kind: ControlKind.other,
   ),
   InteractiveCase(
+    'FrostPicker.cards',
+    FrostPicker<String>,
+    (go) => FrostPicker<String>.cards(options: _options, value: 'a', onChanged: (_) => go(), label: longLabel),
+    kind: ControlKind.other,
+  ),
+  InteractiveCase(
     'FrostPicker.palette',
     FrostPicker<String>,
     (go) => FrostPicker<String>.palette(

@@ -9,6 +9,7 @@ import '../foundation/_control_geometry.dart';
 import '../foundation/_key_bindings.dart';
 import '../foundation/control_scope.dart';
 import '../foundation/density.dart';
+import '../foundation/icon_data.dart';
 import '../foundation/metrics.dart';
 import '../foundation/radius.dart';
 import '../foundation/scope.dart';
@@ -16,6 +17,7 @@ import '../foundation/sizes.dart';
 import '../foundation/spacing.dart';
 import '../foundation/tokens.dart';
 import '../foundation/typography.dart';
+import '../layout/grid.dart';
 import '../lists/_contiguous_rows.dart';
 import '../lists/_row_scope.dart';
 import '../lists/list_row.dart';
@@ -45,6 +47,7 @@ import 'color_swatch.dart';
 import 'form.dart';
 import 'picker_option.dart';
 
+part '_picker_cards.dart';
 part '_picker_inline.dart';
 part '_picker_layout.dart';
 part '_picker_menu.dart';
@@ -52,7 +55,7 @@ part '_picker_palette.dart';
 part '_picker_segments.dart';
 part '_picker_state.dart';
 
-enum FrostPickerStyle { auto, menu, segmented, inline, palette }
+enum FrostPickerStyle { auto, menu, segmented, inline, palette, cards }
 
 /// A controlled, mutually exclusive value choice. Auto chooses palettes first,
 /// then up to four subtitle-free segments when their real layout fits.
@@ -93,6 +96,17 @@ class FrostPicker<T> extends StatefulWidget {
        _iconOnly = iconOnly;
   const FrostPicker.inline({required this.options, required this.value, required this.onChanged, required this.label, this.size, this.error, super.key})
     : style = FrostPickerStyle.inline,
+      trailingSwatch = null,
+      _iconOnly = false;
+
+  /// The options as cards that flow into as many columns as fit (three in a
+  /// column about 520 wide, one at double text in a narrow one, never more
+  /// than there are options), each with
+  /// its label, its [FrostPickerOption.subtitle] as a short note, and a check
+  /// while selected. A disabled card keeps its note readable, so the note can
+  /// say why. Keyboard and screen readers treat the cards as one choice group.
+  const FrostPicker.cards({required this.options, required this.value, required this.onChanged, required this.label, this.size, this.error, super.key})
+    : style = FrostPickerStyle.cards,
       trailingSwatch = null,
       _iconOnly = false;
   const FrostPicker.palette({
@@ -139,6 +153,7 @@ class _PickerHostState<T> extends State<FrostPicker<T>> {
       FrostPickerStyle.segmented => _SegmentedPicker<T>(picker),
       FrostPickerStyle.inline => _InlinePicker<T>(picker),
       FrostPickerStyle.palette => _PalettePicker<T>(picker),
+      FrostPickerStyle.cards => _CardsPicker<T>(picker),
     };
   }
 }

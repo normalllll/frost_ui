@@ -157,9 +157,12 @@ mixin _PickerSegmentThumb<T> on _PickerGroupFocus<T> {
 /// The labelled group around segments, inline rows and palettes: one
 /// semantics container, the arrow-key handler and supporting error text.
 class _PickerGroupField<T> extends StatelessWidget {
-  const _PickerGroupField({required this.owner, required this.child, this.measurement = false});
+  const _PickerGroupField({required this.owner, required this.child, this.measurement = false, this.stretch = false});
   final _PickerGroupFocus<T> owner;
   final bool measurement;
+
+  /// Takes the full width instead of the group's intrinsic width.
+  final bool stretch;
   final Widget child;
   @override
   Widget build(BuildContext context) {
@@ -171,6 +174,6 @@ class _PickerGroupField<T> extends StatelessWidget {
       child: measurement ? child : FrostKeyBindings(bindings: owner._keys, child: child),
     );
     // Group controls keep their intrinsic width, including in toolbar probes.
-    return FrostFieldLayout(stretch: false, error: measurement ? null : picker.error, enabled: owner._enabled, supportingPresence: true, child: group);
+    return FrostFieldLayout(stretch: stretch, error: measurement ? null : picker.error, enabled: owner._enabled, supportingPresence: true, child: group);
   }
 }

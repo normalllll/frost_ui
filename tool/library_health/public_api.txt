@@ -441,6 +441,7 @@ ctor	FrostPalettes.new	foundation/tokens.dart	accentPresets,categorical,darkCool
 ctor	FrostPanelBleed.new	overlays/panel_bleed.dart	builder,key	reviewed:20261127:the panel side inset is applied inside the frame and unreachable from an app body, the library itself uses it in the value picker and sheet dialog, and it cannot be composed from existing public components
 ctor	FrostPathField.new	controls/path_field.dart	error,help,key,label,onChoose,onReveal,path,placeholder	baseline-20261102
 ctor	FrostPathText.new	primitives/path_text.dart	key,path,role,selectable,tone	baseline-20261102
+ctor	FrostPicker.cards	controls/picker.dart	error,key,label,onChanged,options,size,value	reviewed:20261216:pass: one more style of the shared choice control; form registration, the single Tab stop, arrow selection and the filling grid are private to the picker
 ctor	FrostPicker.inline	controls/picker.dart	error,key,label,onChanged,options,size,value	baseline-20261102
 ctor	FrostPicker.menu	controls/picker.dart	error,key,label,onChanged,options,size,value	baseline-20261102
 ctor	FrostPicker.new	controls/picker.dart	error,key,label,onChanged,options,size,style,value	baseline-20261102

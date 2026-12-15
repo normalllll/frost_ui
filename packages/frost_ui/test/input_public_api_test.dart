@@ -41,7 +41,7 @@ void main() {
       const FrostNumberField(value: 1, onChanged: null, error: 'Error'),
     ];
     expect(widgets, hasLength(7));
-    expect(FrostPickerStyle.values, hasLength(5));
+    expect(FrostPickerStyle.values, hasLength(6));
     controller.dispose();
   });
 }
