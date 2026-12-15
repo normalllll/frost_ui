@@ -2,7 +2,9 @@ import 'dart:math' as math;
 
 import 'package:flutter/gestures.dart';
 import 'package:flutter/widgets.dart';
+import 'package:skeletonizer/skeletonizer.dart' show Skeletonizer;
 
+import '../feedback/_skeleton_geometry.dart';
 import '../foundation/_focus_modality.dart';
 import '../foundation/_touch_targets.dart';
 import '../foundation/color_math.dart';
@@ -128,6 +130,8 @@ class _FrostSwitchState extends State<FrostSwitch> with SingleTickerProviderStat
     final width = touch ? _touchTrackWidth : _pointerTrackWidth;
     final height = touch ? _touchTrackHeight : _pointerTrackHeight;
     final diameter = touch ? _touchThumb : _pointerThumb;
+    // A skeleton draws the track as one undimmed bone, like a tag or an avatar.
+    final skeleton = Skeletonizer.maybeOf(context)?.enabled == true;
     Widget control = FocusableActionDetector(
       enabled: _enabled,
       focusNode: _focus,
@@ -188,7 +192,7 @@ class _FrostSwitchState extends State<FrostSwitch> with SingleTickerProviderStat
           onHorizontalDragEnd: (details) => _endDrag(_velocity?.getVelocity().pixelsPerSecond.dx ?? details.primaryVelocity ?? 0),
           onHorizontalDragCancel: () => _endDrag(0, cancelled: true),
           child: AnimatedOpacity(
-            opacity: _enabled ? 1 : _disabledOpacity,
+            opacity: _enabled || skeleton ? 1 : _disabledOpacity,
             duration: FrostMotion.duration(context, FrostMotion.hover),
             child: SizedBox(
               width: width,
@@ -203,52 +207,55 @@ class _FrostSwitchState extends State<FrostSwitch> with SingleTickerProviderStat
                           Directionality.of(context),
                         )
                       : null,
-                  child: SizedBox(
-                    width: width,
-                    height: height,
-                    child: FrostSpringBuilder(
-                      value: _pressed && _enabled ? _pressedExtension : 0,
-                      spring: FrostMotion.snappy,
-                      builder: (context, extension, _) => AnimatedBuilder(
-                        animation: _position,
-                        builder: (context, _) {
-                          final progress = _position.value.clamp(0.0, 1.0);
-                          final physical = _direction == 1 ? progress : 1 - progress;
-                          final thumbWidth = diameter + extension;
-                          final extendsLeft = _stretchDirection * _direction < 0;
-                          final x = (_thumbInset + _travel * physical - (extendsLeft ? extension : 0)).clamp(_thumbInset, width - _thumbInset - thumbWidth);
-                          return DecoratedBox(
-                            decoration: BoxDecoration(
-                              color: Color.alphaBlend(
-                                Color.lerp(tokens.fill.withValues(alpha: 1), frostSolidWash, progress)!.withValues(
-                                  alpha: !_enabled
-                                      ? 0
-                                      : _pressed
-                                      ? .08
-                                      : _hovered
-                                      ? .04
-                                      : 0,
-                                ),
-                                Color.lerp(tokens.fillStrong, tokens.actionFill, progress)!,
-                              ),
-                              borderRadius: BorderRadius.circular(height / 2),
-                            ),
-                            child: Stack(
-                              clipBehavior: Clip.none,
-                              children: [
-                                Positioned(
-                                  left: x,
-                                  top: _thumbInset,
-                                  child: SizedBox(
-                                    width: thumbWidth,
-                                    height: diameter,
-                                    child: FrostControlThumb(height: diameter),
+                  child: FrostSkeletonShape(
+                    shape: const StadiumBorder(),
+                    child: SizedBox(
+                      width: width,
+                      height: height,
+                      child: FrostSpringBuilder(
+                        value: _pressed && _enabled ? _pressedExtension : 0,
+                        spring: FrostMotion.snappy,
+                        builder: (context, extension, _) => AnimatedBuilder(
+                          animation: _position,
+                          builder: (context, _) {
+                            final progress = _position.value.clamp(0.0, 1.0);
+                            final physical = _direction == 1 ? progress : 1 - progress;
+                            final thumbWidth = diameter + extension;
+                            final extendsLeft = _stretchDirection * _direction < 0;
+                            final x = (_thumbInset + _travel * physical - (extendsLeft ? extension : 0)).clamp(_thumbInset, width - _thumbInset - thumbWidth);
+                            return DecoratedBox(
+                              decoration: BoxDecoration(
+                                color: Color.alphaBlend(
+                                  Color.lerp(tokens.fill.withValues(alpha: 1), frostSolidWash, progress)!.withValues(
+                                    alpha: !_enabled
+                                        ? 0
+                                        : _pressed
+                                        ? .08
+                                        : _hovered
+                                        ? .04
+                                        : 0,
                                   ),
+                                  Color.lerp(tokens.fillStrong, tokens.actionFill, progress)!,
                                 ),
-                              ],
-                            ),
-                          );
-                        },
+                                borderRadius: BorderRadius.circular(height / 2),
+                              ),
+                              child: Stack(
+                                clipBehavior: Clip.none,
+                                children: [
+                                  Positioned(
+                                    left: x,
+                                    top: _thumbInset,
+                                    child: SizedBox(
+                                      width: thumbWidth,
+                                      height: diameter,
+                                      child: FrostControlThumb(height: diameter),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            );
+                          },
+                        ),
                       ),
                     ),
                   ),
