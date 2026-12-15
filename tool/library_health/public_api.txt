@@ -577,7 +577,7 @@ ctor	FrostWindowHost.new	layout/window_host.dart	backdrop,child,controller,key,r
 ctor	FrostWindowMoveArea.new	layout/window_move_area.dart	child,key	reviewed:20261126:a window whose content covers its title row has to move by the system window move from that content
 ctor	FrostWindowTitleContribution.new	navigation/window_title.dart	child,key,page,path	baseline-20261102
 ctor	FrostWindowTitleScope.new	navigation/window_title.dart	child,key,registry	baseline-20261102
-ctor	FrostWrap.new	layout/wrap.dart	children,compact,key	baseline-20261102
+ctor	FrostWrap.new	layout/wrap.dart	children,compact,crossAxisAlignment,key	reviewed:20261216:pass: the only public token-spaced flow; its fixed top alignment misaligns a run that mixes text and a button, so alignment belongs on the shared component
 enum	FrostAccentSeverity	foundation/appearance.dart	-	baseline-20261102
 enum	FrostAmbientFallback	surface/ambient_backdrop.dart	-	baseline-20261102
 enum	FrostAvatarSize	display/_avatar_size.dart	-	baseline-20261102
