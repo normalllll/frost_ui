@@ -20,7 +20,6 @@ import '../../feedback/_skeleton_geometry.dart';
 import '../../foundation/_back_look.dart';
 import '../../foundation/_colors.dart';
 import '../../foundation/_control_geometry.dart';
-import '../../foundation/_layout_scope.dart';
 import '../../foundation/_page_title_scope.dart';
 import '../../foundation/_touch_targets.dart';
 import '../../foundation/control_scope.dart';
@@ -131,7 +130,9 @@ class _DestinationItem extends StatelessWidget {
 const _railWidth = 60.0;
 const _expandedMinWidth = 176.0;
 const _expandedMaxWidth = 240.0;
-const _expandableMinWidth = frostDesktopBreakpoint;
+// The narrowest layout that makes room for an expanded sidebar: at the widest
+// sidebar the page keeps 840, room for a two-column page beside it.
+const _expandableMinWidth = 1080.0;
 
 /// Destinations kept off the phone's bottom bar: the More menu while the
 /// sidebar is collapsed, a separate group below the destinations while it is
@@ -264,7 +265,8 @@ class FrostShell extends StatefulWidget {
   final bool showsMobileNavigation;
 
   /// The saved choice of an expanded sidebar where the window makes room for
-  /// it. Read once; the shell then owns the choice and reports changes
+  /// it: a layout at least 1080 wide; narrower ones show the icon rail. Read
+  /// once; the shell then owns the choice and reports changes
   /// through [onExpandedChanged].
   final bool initiallyExpanded;
 
