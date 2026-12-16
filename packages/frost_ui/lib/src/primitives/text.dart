@@ -44,6 +44,7 @@ class FrostText extends StatelessWidget {
     this.weight,
     this.numeric = false,
     this.tabular = false,
+    this.monospace = false,
     this.content = false,
     this.maxLines,
     this.overflow,
@@ -60,6 +61,7 @@ class FrostText extends StatelessWidget {
     this.weight,
     this.numeric = false,
     this.tabular = false,
+    this.monospace = false,
     this.content = false,
     this.maxLines,
     this.overflow,
@@ -84,6 +86,10 @@ class FrostText extends StatelessWidget {
   /// Tabular figures within the body family, without changing fonts.
   final bool tabular;
 
+  /// The typography's monospace family at the role's size, weight and
+  /// tone, for text read or typed character by character such as a code.
+  final bool monospace;
+
   /// Content text (a name or title from the App's data, not an interface
   /// label): its regional CJK glyph forms follow its own script, then
   /// [FrostFonts.defaultScript], instead of the interface language. A
@@ -97,9 +103,14 @@ class FrostText extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    var style = frostTextStyle(context, role, tone, numeric: numeric, tabular: tabular);
+    var style = frostTextStyle(context, role, tone, numeric: numeric, tabular: tabular, monospace: monospace);
     if (weight case final weight?) style = style.copyWith(fontWeight: weight.fontWeight);
-    if (content) style = frostContentTextStyle(context, data ?? this.span!.toPlainText(), style);
+    if (content) {
+      final contentStyle = frostContentTextStyle(context, data ?? this.span!.toPlainText(), style);
+      // The monospace family and its fallback stay; the content's locale still
+      // picks the regional CJK glyph forms.
+      style = monospace ? style.copyWith(locale: contentStyle.locale) : contentStyle;
+    }
     final span = switch (this.span) {
       final span? => _resolveTones(context, span),
       null => null,
@@ -169,12 +180,12 @@ InlineSpan _resolveTones(BuildContext context, InlineSpan span) {
 }
 
 /// Library-only shared text role and semantic ink resolution.
-TextStyle frostTextStyle(BuildContext context, FrostTextRole role, FrostTextTone? tone, {bool numeric = false, bool tabular = false}) {
+TextStyle frostTextStyle(BuildContext context, FrostTextRole role, FrostTextTone? tone, {bool numeric = false, bool tabular = false, bool monospace = false}) {
   if (FrostPageTitleScope.of(context) case final titleRole?) {
     if ({FrostTextRole.body, FrostTextRole.headline, FrostTextRole.title2}.contains(role)) role = titleRole;
   }
   final color = tone == null ? null : _toneColor(context, tone);
-  return FrostTypography.of(context).style(role, numeric: numeric, tabular: tabular).copyWith(color: color);
+  return FrostTypography.of(context).style(role, numeric: numeric, tabular: tabular, monospace: monospace).copyWith(color: color);
 }
 
 Color _toneColor(BuildContext context, FrostTextTone tone) {
