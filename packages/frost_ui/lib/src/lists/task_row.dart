@@ -145,6 +145,11 @@ class FrostTaskRow extends StatelessWidget {
               ?trailing,
             ],
           );
+    final detailStyle = FrostTypography.of(context)
+        .style(FrostTextRole.footnote, tabular: true)
+        .copyWith(color: selected ? tokens.selectionInk : (status == FrostTaskStatus.failed ? tokens.negativeInk : tokens.textSecondary));
+    // The dot stands beside the detail's first line however many lines follow.
+    final firstLineHeight = MediaQuery.textScalerOf(context).scale(detailStyle.fontSize!) * detailStyle.height!;
     final row = FrostRowContent(
       selected: selected,
       semanticValue: [label, ?detail, if (showProgress) '${(progress!.clamp(0.0, 1.0) * 100).round()}%'].join(' · '),
@@ -156,13 +161,18 @@ class FrostTaskRow extends StatelessWidget {
           children: [
             if (progressPlacement == FrostTaskProgressPlacement.aboveDetail) progressView(),
             Row(
-              crossAxisAlignment: CrossAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 if (showsStatusDot) ...[
-                  Semantics(
-                    label: label,
-                    excludeSemantics: true,
-                    child: FrostStatusDot(tone: tone),
+                  SizedBox(
+                    height: firstLineHeight,
+                    child: Center(
+                      child: Semantics(
+                        label: label,
+                        excludeSemantics: true,
+                        child: FrostStatusDot(tone: tone),
+                      ),
+                    ),
                   ),
                   const SizedBox(width: frostStatusLabelGap),
                 ],
@@ -170,9 +180,7 @@ class FrostTaskRow extends StatelessWidget {
                   child: AnimatedDefaultTextStyle(
                     duration: FrostMotion.duration(context, FrostMotion.hover),
                     curve: FrostMotion.hoverCurve,
-                    style: FrostTypography.of(context)
-                        .style(FrostTextRole.footnote, tabular: true)
-                        .copyWith(color: selected ? tokens.selectionInk : (status == FrostTaskStatus.failed ? tokens.negativeInk : tokens.textSecondary)),
+                    style: detailStyle,
                     child: FrostSkeletonText(
                       child: Text(detail ?? label, maxLines: detailMaxLines, overflow: detailMaxLines == null ? null : TextOverflow.ellipsis),
                     ),
