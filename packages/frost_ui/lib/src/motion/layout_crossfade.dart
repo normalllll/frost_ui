@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:flutter/rendering.dart';
@@ -14,6 +15,10 @@ import '_material_reveal.dart';
 /// Only a discrete layout identity captures a frame. Resizing within the same
 /// layout never starts an animation. The snapshot has no state, focus, Heroes or
 /// resource subscriptions; all input continues to the newly laid out child.
+///
+/// When the new child is shorter, the outgoing frame keeps its own height and
+/// shows over the empty space below; an opaque sibling painted after the
+/// crossfade covers that part.
 class FrostLayoutCrossfade extends StatelessWidget {
   /// The standard layout fade, starting 100 ms after the layout changes.
   const FrostLayoutCrossfade({required this.layoutIdentity, required this.child, super.key})
@@ -241,10 +246,11 @@ class _OutgoingFramePainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     if (snapshot.image case final image?) {
       // Retain the old row's relative positions and pixel proportions. Cropping
-      // at the new viewport edge avoids squeezing labels during a resize.
+      // at the new width avoids squeezing labels during a resize. A taller
+      // outgoing child keeps its own height below the new, shorter one.
       paintImage(
         canvas: canvas,
-        rect: Offset.zero & size,
+        rect: Offset.zero & Size(size.width, math.max(size.height, image.height / snapshot.scale)),
         image: image,
         scale: snapshot.scale,
         fit: BoxFit.none,
