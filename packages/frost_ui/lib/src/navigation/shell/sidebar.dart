@@ -33,6 +33,8 @@ class _SidebarNavigation extends StatelessWidget {
   final FocusNode moreButtonFocus;
 
   static const _innerPadding = 8.0;
+  // Between the entries at the sidebar's foot: the notice, the task entry and the tabs overview.
+  static const _itemGap = 6.0;
   // Keep the final destination clear of the fading edge in short windows.
   static const _navigationScrollTailSpace = 88.0;
 

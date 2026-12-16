@@ -220,6 +220,7 @@ class FrostShell extends StatefulWidget {
     this.routeDepth = 0,
     this.backToFirst,
     this.taskEntry,
+    this.noticeEntry,
     super.key,
   }) : assert(routeDepth >= 0);
 
@@ -314,6 +315,14 @@ class FrostShell extends StatefulWidget {
   /// or a draggable button over the content with the bottom bar. Null leaves
   /// the shell as it is without one.
   final FrostShellTaskEntry? taskEntry;
+
+  /// A notice that stays until the user looks at it, such as a new version:
+  /// a row directly above the [taskEntry] at the bottom of the sidebar, with
+  /// its label when expanded and its icon and a tooltip on the rail. Without
+  /// a sidebar (bottom-bar layouts, a page that stands alone) it is the first
+  /// of the title row's actions where the window has a title row. Null
+  /// reserves no room.
+  final FrostShellAction? noticeEntry;
 
   /// Whether the title content of the enclosing shell is in its title row right
   /// now. When it is not, the page provides its own entry. False outside a shell.
@@ -560,16 +569,21 @@ class _FrostShellState extends State<FrostShell> with SingleTickerProviderStateM
     return (needed.clamp(_expandedMinWidth, _expandedMaxWidth), needed > _expandedMaxWidth);
   }
 
-  /// The sidebar footer: the task entry above the touch tabs overview. Without
-  /// a task entry it is the tabs overview alone, as before. The overview keeps
-  /// its State when the entry comes or goes.
+  /// The sidebar footer: the notice entry, the task entry and the touch tabs
+  /// overview, top to bottom, each only when given. The overview keeps its
+  /// State when the entries come or go.
   Widget? _sidebarFooter({required double progress, required bool bottomAligned, required Widget? tabsOverview}) {
     final overview = tabsOverview == null ? null : KeyedSubtree(key: _tabsOverviewKey, child: tabsOverview);
     final entry = widget.taskEntry;
-    if (entry == null) return overview;
-    final slot = _SidebarTaskSlot(entry: entry, progress: progress, reservesRoom: bottomAligned, gapBelow: overview != null);
-    if (overview == null) return slot;
-    return Column(mainAxisSize: MainAxisSize.min, children: [slot, overview]);
+    final notice = widget.noticeEntry;
+    final children = [
+      if (notice != null) _SidebarNoticeSlot(key: const ValueKey('frost-shell-notice'), notice: notice, progress: progress, gapBelow: entry != null || overview != null),
+      if (entry != null) _SidebarTaskSlot(key: const ValueKey('frost-shell-task-entry'), entry: entry, progress: progress, reservesRoom: bottomAligned, gapBelow: overview != null),
+      ?overview,
+    ];
+    if (children.isEmpty) return null;
+    // One column for any set, so a task entry keeps its State when a notice comes or goes.
+    return Column(mainAxisSize: MainAxisSize.min, children: children);
   }
 
   Widget _buildShell(BuildContext context) {
@@ -858,7 +872,7 @@ class _FrostShellState extends State<FrostShell> with SingleTickerProviderStateM
                                         onBack: canGoBack ? goBack : null,
                                         brand: (usesCaptionNavigation || syntheticCaption) && !wholeWindow ? captionBrand : null,
                                         pageTitle: showsPageTitle ? _pageTitle : null,
-                                        actions: wholeWindow ? const [] : widget.titleBarActions,
+                                        actions: wholeWindow ? const [] : [if (!showSidebar) ?widget.noticeEntry, ...widget.titleBarActions],
                                         wholeWindow: wholeWindow,
                                         pageRow: wholeWindow ? _wholeWindow.titleRow : null,
                                       ),

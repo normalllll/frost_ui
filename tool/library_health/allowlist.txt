@@ -186,7 +186,6 @@ tokens	media/media_row.dart	-	spacing	6	baseline-20261102
 tokens	media/media_row.dart	-	text	2	baseline-20261102
 tokens	media/video_frame.dart	-	spacing	4	baseline-20261102
 tokens	navigation/shell/sidebar.dart	-	spacing	2	baseline-20261102
-tokens	navigation/shell/task_entry.dart	-	spacing	1	baseline-20261102
 tokens	primitives/_text_selection_chrome.dart	-	radius	1	baseline-20261102
 tokens	primitives/_text_selection_chrome.dart	-	spacing	4	baseline-20261102
 tokens	social/thread.dart	-	spacing	2	baseline-20261102

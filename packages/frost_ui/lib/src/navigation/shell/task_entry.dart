@@ -162,7 +162,7 @@ class FrostShellTaskButton extends StatelessWidget {
 /// bottom-aligned sidebar also keeps its room, so destinations never move when
 /// it shows or hides; a top-aligned one gives the room back.
 class _SidebarTaskSlot extends StatelessWidget {
-  const _SidebarTaskSlot({required this.entry, required this.progress, required this.reservesRoom, required this.gapBelow});
+  const _SidebarTaskSlot({required this.entry, required this.progress, required this.reservesRoom, required this.gapBelow, super.key});
   final FrostShellTaskEntry entry;
   final double progress;
   final bool reservesRoom;
@@ -177,13 +177,34 @@ class _SidebarTaskSlot extends StatelessWidget {
     maintainAnimation: true,
     maintainState: true,
     child: Padding(
-      padding: EdgeInsets.fromLTRB(_SidebarNavigation._innerPadding, 0, _SidebarNavigation._innerPadding, gapBelow ? 6 : 0),
+      padding: EdgeInsets.fromLTRB(_SidebarNavigation._innerPadding, 0, _SidebarNavigation._innerPadding, gapBelow ? _SidebarNavigation._itemGap : 0),
       child: _TaskEntryScope(
         placement: FrostShellTaskEntryPlacement.sidebar,
         progress: progress,
         panel: entry.panel,
         child: Builder(builder: (context) => entry.builder(context, FrostShellTaskEntryPlacement.sidebar)),
       ),
+    ),
+  );
+}
+
+/// The sidebar row of [FrostShell.noticeEntry], above the task entry: an
+/// unselected destination row, so it shares the icon axis and shows its label
+/// as a tooltip on the rail.
+class _SidebarNoticeSlot extends StatelessWidget {
+  const _SidebarNoticeSlot({required this.notice, required this.progress, required this.gapBelow, super.key});
+  final FrostShellAction notice;
+  final double progress;
+
+  /// Whether the task entry or the tabs overview follows, a destination gap below.
+  final bool gapBelow;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: EdgeInsets.fromLTRB(_SidebarNavigation._innerPadding, 0, _SidebarNavigation._innerPadding, gapBelow ? _SidebarNavigation._itemGap : 0),
+    child: Semantics(
+      container: true,
+      child: FrostNavItem(label: notice.label, icon: notice.icon, selected: false, progress: progress, onPressed: notice.onPressed),
     ),
   );
 }
