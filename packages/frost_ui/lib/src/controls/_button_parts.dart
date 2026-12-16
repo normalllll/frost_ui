@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 
 import '../feedback/_skeleton_geometry.dart';
@@ -220,6 +221,7 @@ class FrostButtonHitArea extends StatefulWidget {
     this.automaticInkBounds = false,
     this.edgeAlignment,
     this.bleeds = false,
+    this.fillsWidth = false,
     super.key,
   });
   final FrostButtonMetrics metrics;
@@ -233,6 +235,9 @@ class FrostButtonHitArea extends StatefulWidget {
 
   /// Whether [FrostButtonMetrics.edgeBleed] applies (plain buttons).
   final bool bleeds;
+
+  /// Gives the frame the whole bounded width of the target.
+  final bool fillsWidth;
   final Widget child;
 
   @override
@@ -283,7 +288,12 @@ class _FrostButtonHitAreaState extends State<FrostButtonHitArea> {
         },
         child: ConstrainedBox(
           constraints: BoxConstraints(minHeight: metrics.hitHeight, minWidth: metrics.hitWidth),
-          child: Align(alignment: metrics.centered ? Alignment.center : AlignmentDirectional.centerStart, widthFactor: 1, heightFactor: 1, child: widget.child),
+          child: Align(
+            alignment: metrics.centered ? Alignment.center : AlignmentDirectional.centerStart,
+            widthFactor: 1,
+            heightFactor: 1,
+            child: widget.fillsWidth ? _FillBoundedWidth(child: widget.child) : widget.child,
+          ),
         ),
       ),
     );
@@ -293,12 +303,7 @@ class _FrostButtonHitAreaState extends State<FrostButtonHitArea> {
     control = FrostButtonInkBounds(inset: metrics.inkInset, automatic: widget.automaticInkBounds, child: control);
     if (widget.edgeAlignment case final alignment?) {
       return IntrinsicWidth(
-        child: FrostButtonEdgeBleed(
-          amount: metrics.edgeInset,
-          start: alignment == FrostButtonEdgeAlignment.start,
-          alignsChild: true,
-          child: control,
-        ),
+        child: FrostButtonEdgeBleed(amount: metrics.edgeInset, start: alignment == FrostButtonEdgeAlignment.start, alignsChild: true, child: control),
       );
     }
     if (widget.bleeds && metrics.edgeBleed > 0) {
@@ -310,6 +315,34 @@ class _FrostButtonHitAreaState extends State<FrostButtonHitArea> {
       );
     }
     return control;
+  }
+}
+
+/// Lays its child out at the full bounded width; an unbounded width leaves
+/// the child its own. Intrinsic sizes pass through, so a filling button still
+/// measures in an intrinsic layout.
+class _FillBoundedWidth extends SingleChildRenderObjectWidget {
+  const _FillBoundedWidth({required Widget super.child});
+
+  @override
+  RenderObject createRenderObject(BuildContext context) => _RenderFillBoundedWidth();
+}
+
+class _RenderFillBoundedWidth extends RenderProxyBox {
+  BoxConstraints _filled(BoxConstraints constraints) => constraints.hasBoundedWidth ? constraints.tighten(width: constraints.maxWidth) : constraints;
+
+  @override
+  Size computeDryLayout(BoxConstraints constraints) => child?.getDryLayout(_filled(constraints)) ?? _filled(constraints).smallest;
+
+  @override
+  void performLayout() {
+    final child = this.child;
+    if (child == null) {
+      size = _filled(constraints).smallest;
+      return;
+    }
+    child.layout(_filled(constraints), parentUsesSize: true);
+    size = child.size;
   }
 }
 

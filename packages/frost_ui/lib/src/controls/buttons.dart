@@ -40,6 +40,7 @@ class FrostButton extends StatefulWidget {
     this.chevron = FrostButtonChevron.none,
     this.state = FrostActionState.idle,
     this.tooltip,
+    this.fillsWidth = false,
     super.key,
   }) : _variant = FrostButtonVariant.standard,
        _style = null,
@@ -59,6 +60,7 @@ class FrostButton extends StatefulWidget {
     this.chevron = FrostButtonChevron.none,
     this.state = FrostActionState.idle,
     this.tooltip,
+    this.fillsWidth = false,
     super.key,
   }) : _variant = FrostButtonVariant.prominent,
        _style = null,
@@ -79,6 +81,7 @@ class FrostButton extends StatefulWidget {
     this.chevron = FrostButtonChevron.none,
     this.state = FrostActionState.idle,
     this.tooltip,
+    this.fillsWidth = false,
     super.key,
   }) : _variant = FrostButtonVariant.tinted,
        _style = null,
@@ -99,6 +102,7 @@ class FrostButton extends StatefulWidget {
     this.chevron = FrostButtonChevron.none,
     this.state = FrostActionState.idle,
     this.tooltip,
+    this.fillsWidth = false,
     super.key,
   }) : _variant = FrostButtonVariant.outlined,
        _style = null,
@@ -121,7 +125,8 @@ class FrostButton extends StatefulWidget {
     this.tooltip,
     this.edgeAlignment,
     super.key,
-  }) : _variant = FrostButtonVariant.plain,
+  }) : fillsWidth = false,
+       _variant = FrostButtonVariant.plain,
        _style = null,
        _presentation = FrostButtonPresentation.action,
        _onMedia = false,
@@ -138,7 +143,8 @@ class FrostButton extends StatefulWidget {
     this.tooltip,
     this.edgeAlignment,
     super.key,
-  }) : icon = null,
+  }) : fillsWidth = false,
+       icon = null,
        labelWidget = null,
        role = FrostButtonRole.normal,
        chevron = FrostButtonChevron.none,
@@ -152,7 +158,8 @@ class FrostButton extends StatefulWidget {
   /// ("Alex released v18 · Review and apply"). It is a button, not a hyperlink:
   /// the plain button's hit target, feedback and focus, without a resting fill.
   const FrostButton.link({required this.label, this.onPressed, this.size, this.state = FrostActionState.idle, this.tooltip, this.edgeAlignment, super.key})
-    : icon = null,
+    : fillsWidth = false,
+      icon = null,
       labelWidget = null,
       role = FrostButtonRole.normal,
       shape = FrostButtonShape.rounded,
@@ -177,7 +184,8 @@ class FrostButton extends StatefulWidget {
     this.tooltip,
     this.edgeAlignment,
     super.key,
-  }) : labelWidget = null,
+  }) : fillsWidth = false,
+       labelWidget = null,
        chevron = FrostButtonChevron.none,
        _variant = FrostButtonVariant.plain,
        _style = FrostIconButtonStyle.plain,
@@ -196,7 +204,8 @@ class FrostButton extends StatefulWidget {
     this.state = FrostActionState.idle,
     this.tooltip,
     super.key,
-  }) : labelWidget = null,
+  }) : fillsWidth = false,
+       labelWidget = null,
        chevron = FrostButtonChevron.none,
        edgeAlignment = null,
        _variant = FrostButtonVariant.plain,
@@ -216,7 +225,8 @@ class FrostButton extends StatefulWidget {
     this.state = FrostActionState.idle,
     this.tooltip,
     super.key,
-  }) : labelWidget = null,
+  }) : fillsWidth = false,
+       labelWidget = null,
        chevron = FrostButtonChevron.none,
        edgeAlignment = null,
        _variant = FrostButtonVariant.plain,
@@ -237,7 +247,8 @@ class FrostButton extends StatefulWidget {
     this.state = FrostActionState.idle,
     this.tooltip,
     super.key,
-  }) : labelWidget = null,
+  }) : fillsWidth = false,
+       labelWidget = null,
        role = FrostButtonRole.normal,
        chevron = FrostButtonChevron.none,
        selected = null,
@@ -252,6 +263,11 @@ class FrostButton extends StatefulWidget {
   /// retains ordinary layout; a shared row aligns its terminal plain icon
   /// automatically.
   final FrostButtonEdgeAlignment? edgeAlignment;
+
+  /// Stretches the frame, its fill and the hit target across the bounded
+  /// width the parent gives, with the content centred. Under an unbounded
+  /// width the button keeps its natural width.
+  final bool fillsWidth;
   final String label;
   final VoidCallback? onPressed;
   final FrostIconData? icon;
@@ -394,6 +410,7 @@ class _FrostButtonState extends State<FrostButton> {
       ),
       tooltip: widget.tooltip,
       edgeAlignment: widget.edgeAlignment,
+      fillsWidth: widget.fillsWidth,
       iconStyle: widget._style,
       onMediaChrome: widget._onMedia,
       selected: widget.selected,

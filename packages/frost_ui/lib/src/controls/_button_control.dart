@@ -54,6 +54,7 @@ class FrostButtonControl extends StatefulWidget {
     this.presentation = FrostButtonPresentation.action,
     this.wrapsLabel = false,
     this.onMediaChrome = false,
+    this.fillsWidth = false,
     super.key,
   });
   final String label;
@@ -85,6 +86,9 @@ class FrostButtonControl extends StatefulWidget {
   /// Gives a text action the on-media scrim and ink an [iconStyle] of
   /// [FrostIconButtonStyle.onMedia] gives an icon.
   final bool onMediaChrome;
+
+  /// Stretches the frame across the bounded width it is given.
+  final bool fillsWidth;
 
   /// Whether the action shows its spinner.
   bool get loading => activity.loading;
@@ -127,6 +131,7 @@ class _FrostButtonControlState extends State<FrostButtonControl> with FrostButto
       automaticInkBounds: !media.media && iconOnly && widget.iconStyle == FrostIconButtonStyle.plain && widget.edgeAlignment == null,
       edgeAlignment: widget.edgeAlignment,
       bleeds: variant == FrostButtonVariant.plain,
+      fillsWidth: widget.fillsWidth,
       child: FrostButtonFrame(
         style: FrostActionFrameStyle(
           variant: variant,
