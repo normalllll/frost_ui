@@ -206,7 +206,12 @@ class RenderFrostFieldPaint extends RenderProxyBox {
   @override
   void paint(PaintingContext context, Offset offset) {
     final origin = localToGlobal(Offset.zero);
-    double snap(double value, double from) => ((from + value) * _devicePixelRatio).roundToDouble() / _devicePixelRatio - from;
+    // A kept-alive page that a sliver has just moved off screen has a zero
+    // paint transform, which maps the origin to NaN; it can still repaint once
+    // before its layer is dropped. That frame is never shown, so it paints
+    // unsnapped.
+    double snap(double value, double from) =>
+        from.isFinite ? ((from + value) * _devicePixelRatio).roundToDouble() / _devicePixelRatio - from : value;
     final rect = Rect.fromLTRB(snap(0, origin.dx), snap(0, origin.dy), snap(size.width, origin.dx), snap(size.height, origin.dy)).shift(offset);
     if (_fill.a > 0) {
       final paint = Paint()..color = _fill;
