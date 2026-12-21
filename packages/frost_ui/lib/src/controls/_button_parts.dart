@@ -694,6 +694,9 @@ class FrostButtonFrame extends StatelessWidget {
     var ink = switch ((style.selected, media.media, variant)) {
       (true, _, _) => tokens.selectionInk,
       (_, true, _) => tokens.onMediaInk,
+      // A disabled solid button rests on the neutral fill, where its white
+      // label would vanish in light themes; it takes the standard label.
+      (_, _, FrostButtonVariant.prominent) when disabled => destructive ? tokens.negativeInk : tokens.textPrimary,
       (_, _, FrostButtonVariant.prominent) => destructive ? tokens.onNegative : tokens.onAction,
       (_, _, FrostButtonVariant.tinted) =>
         destructive
@@ -710,7 +713,7 @@ class FrostButtonFrame extends StatelessWidget {
             ? mediaInk ?? tokens.textSecondary
             : mediaInk ?? tokens.textPrimary,
     };
-    if (destructive && variant != FrostButtonVariant.prominent && !media.media) {
+    if (destructive && (variant != FrostButtonVariant.prominent || disabled) && !media.media) {
       ink = readableAccentTone(ink, Color.alphaBlend(restingFill, tokens.surface), 4.5);
     }
     final feedbackRole = variant == FrostButtonVariant.prominent && style.selected != true ? FrostFeedbackRole.primary : FrostFeedbackRole.quiet;

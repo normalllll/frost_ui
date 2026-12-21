@@ -95,11 +95,11 @@ void main() {
         expect(renderedColour('destructive'), tokens.negativeInk);
         expect(theme.textTheme.bodyMedium!.color, tokens.textPrimary);
         expect(theme.textTheme.titleLarge!.color, tokens.textPrimary);
-        // Solid labels stay white while disabled content uses the shared fade.
+        // Disabled labels, solid ones included, take the standard ink under the shared fade.
         enabled.value = false;
         await tester.pumpAndSettle();
         for (final variant in FrostButtonVariant.values) {
-          expect(renderedColour(variant.name), variant == FrostButtonVariant.prominent ? Colors.white : tokens.textPrimary);
+          expect(renderedColour(variant.name), tokens.textPrimary);
           final opacity = find.descendant(
             of: find.ancestor(of: find.text(variant.name), matching: find.byType(FrostButton)),
             matching: find.byWidgetPredicate((w) => w is AnimatedOpacity && w.opacity == .38),

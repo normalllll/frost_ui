@@ -150,7 +150,7 @@ void main() {
             expect(_base(tester), variant == FrostButtonVariant.prominent || variant == FrostButtonVariant.tinted ? tokens.fill : fill);
             expect(
               tester.renderObject<RenderParagraph>(find.text('Action')).text.style?.color,
-              variant == FrostButtonVariant.prominent ? Colors.white : (destructive ? tokens.negativeInk : tokens.textPrimary),
+              destructive ? tokens.negativeInk : tokens.textPrimary,
             );
             update(() => loading = true);
             await tester.pump();
@@ -170,53 +170,78 @@ void main() {
   }
 
   for (final brightness in Brightness.values) {
-    testWidgets('disabled prominent labels stay white with shared fill and fade: $brightness', (tester) async {
-      late FrostThemeTokens tokens;
-      await tester.pumpWidget(
-        frostTestApp(
-          Builder(
-            builder: (context) {
-              tokens = FrostThemeTokens.of(context);
-              return ColoredBox(
-                color: tokens.surface,
-                child: Column(
-                  children: [
-                    for (final role in FrostButtonRole.values)
-                      for (final variant in [FrostButtonVariant.prominent, FrostButtonVariant.standard])
-                        variantButton(variant, label: '${variant.name} ${role.name}', role: role),
-                  ],
-                ),
-              );
-            },
+    for (final accent in FrostPalettes.pink.accentPresets) {
+      testWidgets('disabled prominent labels read as the standard label on the shared fill: $brightness $accent', (tester) async {
+        final handle = tester.ensureSemantics();
+        late FrostThemeTokens tokens;
+        var taps = 0;
+        await tester.pumpWidget(
+          FrostScope(
+            config: testConfig,
+            child: MaterialApp(
+              theme: FrostTheme.build(config: testConfig, brightness: brightness, accent: accent, platform: TargetPlatform.windows, locale: const Locale('en')),
+              home: Builder(
+                builder: (context) {
+                  tokens = FrostThemeTokens.of(context);
+                  return ColoredBox(
+                    color: tokens.surface,
+                    child: Column(
+                      children: [
+                        for (final role in FrostButtonRole.values)
+                          for (final variant in [FrostButtonVariant.prominent, FrostButtonVariant.standard])
+                            variantButton(variant, label: '${variant.name} ${role.name}', role: role),
+                        FrostButton.plain(label: 'plain', onPressed: () => taps++),
+                      ],
+                    ),
+                  );
+                },
+              ),
+            ),
           ),
-          brightness: brightness,
-        ),
-      );
-      await tester.pumpAndSettle();
-      void checkDisabledLabel(FrostButtonVariant variant, FrostButtonRole role) {
-        final label = find.text('${variant.name} ${role.name}');
-        final button = find.ancestor(of: label, matching: find.byType(FrostButton));
-        final paint = tester.renderObjectList<RenderDecoratedBox>(find.descendant(of: button, matching: find.byType(DecoratedBox))).first;
-        final fill = (paint.decoration as ShapeDecoration).color!;
-        final ink = tester.renderObject<RenderParagraph>(label).text.style!.color!;
-        final opacity = _fade(tester, button, .38);
-        expect(fill, tokens.fill);
-        expect(opacity, .38);
-        expect(ink, variant == FrostButtonVariant.prominent ? Colors.white : (role == FrostButtonRole.destructive ? tokens.negativeInk : tokens.textPrimary));
-        if (variant == FrostButtonVariant.prominent) {
-          expect(tester.renderObject<RenderParagraph>(label).text.style!.fontWeight, FontWeight.w600);
+        );
+        await tester.pumpAndSettle();
+        ({Color fill, Color ink, double opacity}) paintOf(FrostButtonVariant variant, FrostButtonRole role) {
+          final label = find.text('${variant.name} ${role.name}');
+          final button = find.ancestor(of: label, matching: find.byType(FrostButton));
+          final paint = tester.renderObjectList<RenderDecoratedBox>(find.descendant(of: button, matching: find.byType(DecoratedBox))).first;
+          return (
+            fill: (paint.decoration as ShapeDecoration).color!,
+            ink: tester.renderObject<RenderParagraph>(label).text.style!.color!,
+            opacity: _fade(tester, button, .38),
+          );
         }
-      }
 
-      for (final role in FrostButtonRole.values) {
-        checkDisabledLabel(FrostButtonVariant.prominent, role);
-        checkDisabledLabel(FrostButtonVariant.standard, role);
-      }
-      expect(tester.takeException(), isNull);
-    });
+        var disabledTaps = 0;
+        for (final role in FrostButtonRole.values) {
+          final prominent = paintOf(FrostButtonVariant.prominent, role), standard = paintOf(FrostButtonVariant.standard, role);
+          final label = find.text('prominent ${role.name}');
+          final button = find.ancestor(of: label, matching: find.byType(FrostButton));
+          expect(prominent.fill, tokens.fill);
+          expect(prominent.ink, standard.ink, reason: '$role');
+          expect(prominent.opacity, .38);
+          // The label itself reads like body text; the fade alone says inactive.
+          expect(colorContrast(prominent.ink, Color.alphaBlend(prominent.fill, tokens.surface)), greaterThanOrEqualTo(4.5), reason: '$role');
+          expect(tester.renderObject<RenderParagraph>(label).text.style!.fontWeight, FontWeight.w600);
+          final semantics = tester.getSemantics(button);
+          expect(semantics.flagsCollection.isButton, isTrue);
+          expect(semantics.flagsCollection.isEnabled, Tristate.isFalse);
+          expect(semantics.label, 'prominent ${role.name}');
+          await tester.tap(label, warnIfMissed: false);
+          await tester.pump();
+          disabledTaps += taps;
+        }
+        expect(disabledTaps, 0);
+        expect(paintOf(FrostButtonVariant.standard, FrostButtonRole.normal).ink, tokens.textPrimary);
+        expect(tester.renderObject<RenderParagraph>(find.text('plain')).text.style!.color, tokens.textPrimary);
+        await tester.tap(find.text('plain'));
+        expect(taps, 1);
+        expect(tester.takeException(), isNull);
+        handle.dispose();
+      });
+    }
   }
 
-  testWidgets('prominent ink stays white while opacity animates when re-enabled', (tester) async {
+  testWidgets('a prominent label turns between the standard and the solid ink with the fade', (tester) async {
     late StateSetter update;
     late FrostThemeTokens tokens;
     var enabled = false;
@@ -234,17 +259,22 @@ void main() {
       ),
     );
     Color renderedInk() => tester.renderObject<RenderParagraph>(find.text('Enable action')).text.style!.color!;
-    expect(renderedInk(), Colors.white);
+    expect(renderedInk(), tokens.textPrimary);
     expect(_fade(tester, find.byType(FrostButton), .38), .38);
+    expect(_base(tester), tokens.fill);
     update(() => enabled = true);
     await tester.pump();
-    expect(renderedInk(), Colors.white);
     await tester.pump(const Duration(milliseconds: 70));
-    expect(renderedInk(), Colors.white);
+    expect(renderedInk(), isNot(anyOf(tokens.textPrimary, tokens.onAction)));
     expect(_fade(tester, find.byType(FrostButton), 1), inExclusiveRange(.38, 1));
     await tester.pump(const Duration(milliseconds: 70));
     expect(renderedInk(), tokens.onAction);
     expect(_fade(tester, find.byType(FrostButton), 1), 1);
+    expect(_base(tester), tokens.actionFill);
+    update(() => enabled = false);
+    await tester.pumpAndSettle();
+    expect(renderedInk(), tokens.textPrimary);
+    expect(_base(tester), tokens.fill);
     expect(tester.takeException(), isNull);
   });
 
