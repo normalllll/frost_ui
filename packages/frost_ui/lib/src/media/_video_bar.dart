@@ -4,9 +4,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 
 import '../foundation/_media_contrast.dart';
-import '../foundation/_touch_targets.dart';
 import '../foundation/density.dart';
-import '../foundation/sizes.dart';
 import '../foundation/spacing.dart';
 import '../foundation/tokens.dart';
 import '../foundation/typography.dart';
@@ -22,6 +20,11 @@ const _topGradientExtent = 64.0;
 // with it. The scroll view holds them whole: it takes no hits outside itself.
 const _commandOutset = 7.0;
 const _commandInset = 5.0;
+// The seek track owns a band from the slider's top to this far below its
+// line, which takes the pressed thumb; commands keep their whole targets
+// below it. The slider's top keeps this clearance in the scrim's fade.
+const _seekBandBelowTrack = 8.0;
+const _sliderTopClearance = 8.0;
 const _liveDotSize = 6.0;
 
 /// How long on-media controls stay without input, for video and viewer chrome.
@@ -94,8 +97,6 @@ class FrostVideoBar extends StatelessWidget {
             builder: (context, constraints) => SingleChildScrollView(
               scrollDirection: Axis.horizontal,
               child: _VideoControlLayout(
-                inkInset: inkInset,
-                touchDevice: !FrostDensity.of(context).usesPointer,
                 width: constraints.maxWidth,
                 direction: Directionality.of(context),
                 children: [slider, ...controls],
@@ -136,16 +137,13 @@ class FrostVideoChrome extends StatelessWidget {
 // mounting two candidate bars. This preserves controllers, focus and gestures
 // as the available width changes between an inline strip and wrapped controls.
 class _VideoControlLayout extends MultiChildRenderObjectWidget {
-  const _VideoControlLayout({required this.inkInset, required this.touchDevice, required this.width, required this.direction, required super.children});
-  final double width, inkInset;
-  final bool touchDevice;
+  const _VideoControlLayout({required this.width, required this.direction, required super.children});
+  final double width;
   final TextDirection direction;
   @override
-  RenderObject createRenderObject(BuildContext context) => _RenderVideoControls(direction, width, inkInset)..touchDevice = touchDevice;
+  RenderObject createRenderObject(BuildContext context) => _RenderVideoControls(direction, width);
   @override
   void updateRenderObject(BuildContext context, _RenderVideoControls renderObject) {
-    renderObject.touchDevice = touchDevice;
-    renderObject.inkInset = inkInset;
     renderObject.direction = direction;
     renderObject.width = width;
   }
@@ -155,14 +153,7 @@ class _VideoControlData extends ContainerBoxParentData<RenderBox> {}
 
 class _RenderVideoControls extends RenderBox
     with ContainerRenderObjectMixin<RenderBox, _VideoControlData>, RenderBoxContainerDefaultsMixin<RenderBox, _VideoControlData> {
-  _RenderVideoControls(this._direction, this._width, this._inkInset);
-  bool touchDevice = false;
-  double _inkInset;
-  set inkInset(double value) {
-    if (value == _inkInset) return;
-    _inkInset = value;
-    markNeedsLayout();
-  }
+  _RenderVideoControls(this._direction, this._width);
 
   double _width;
   set width(double value) {
@@ -196,10 +187,11 @@ class _RenderVideoControls extends RenderBox
     final natural = controls.fold<double>(0, (w, c) => w + c.size.width);
     final width = math.max(_width - _commandOutset * 2, natural);
     slider.layout(BoxConstraints.tightFor(width: width), parentUsesSize: true);
-    final height = math.max(58.0, rowHeight + 20);
-    // The seek target and command row share vertical breathing room, while
-    // their visible ink occupies separate lines. Controls keep native hit sizes.
-    (slider.parentData! as _VideoControlData).offset = Offset(_commandOutset, height - rowHeight + _inkInset - slider.size.height / 2);
+    // A live strip has no track; its row keeps the strip's minimum height.
+    final seeks = slider.size.height > 0;
+    final rowTop = seeks ? _sliderTopClearance + slider.size.height / 2 + _seekBandBelowTrack : math.max(58.0, rowHeight + 20) - rowHeight;
+    final height = rowTop + rowHeight;
+    (slider.parentData! as _VideoControlData).offset = Offset(_commandOutset, _sliderTopClearance);
     var x = 0.0;
     for (final (index, child) in controls.indexed) {
       if (index == 2) x += math.max(0, width - natural);
@@ -212,7 +204,7 @@ class _RenderVideoControls extends RenderBox
                     : index > 1
                     ? _commandOutset
                     : 0),
-        height - rowHeight + (rowHeight - child.size.height) / 2,
+        rowTop + (rowHeight - child.size.height) / 2,
       );
       x += child.size.width;
     }
@@ -229,22 +221,19 @@ class _RenderVideoControls extends RenderBox
       hitTest: (result, local) => child.hitTest(result, position: local),
     );
     final slider = firstChild!;
+    final sliderOffset = (slider.parentData! as _VideoControlData).offset;
+    // The band spans the strip, so the ends past the commands' outset seek to
+    // the track's ends; the slider clamps the pointer's position.
+    if (slider.size.height > 0 && position.dy < sliderOffset.dy + slider.size.height / 2 + _seekBandBelowTrack) {
+      final inside = Offset(position.dx.clamp(sliderOffset.dx, sliderOffset.dx + slider.size.width - .01), position.dy);
+      return result.addWithPaintOffset(offset: sliderOffset, position: inside, hitTest: (result, local) => slider.hitTest(result, position: local));
+    }
+    // Below the band only the commands take presses. A touch beside a narrow
+    // command's slot reaches it through the touch-target root.
     for (var child = lastChild; child != null && child != slider; child = childBefore(child)) {
       if (hit(child)) return true;
     }
-    // The track lies under the command row. A touch beside a command's narrow
-    // slot is for the command, and the touch-target root yields to any listener.
-    if (frostExpectsFinger(touchDevice: touchDevice) && _besideCommand(position)) return false;
-    return hit(slider);
-  }
-
-  bool _besideCommand(Offset position) {
-    final minimum = FrostControlSize.minimumHitHeight(touch: true);
-    final commands = getChildrenAsList().skip(1).toList()..removeAt(1);
-    return commands.any((command) {
-      final rect = (command.parentData! as _VideoControlData).offset & command.size;
-      return Rect.fromCenter(center: rect.center, width: math.max(rect.width, minimum), height: rect.height).contains(position);
-    });
+    return false;
   }
 }
 

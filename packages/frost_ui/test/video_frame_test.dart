@@ -598,4 +598,235 @@ void main() {
     expect(find.byType(FrostVideoBar), findsNothing);
     expect(tester.takeException(), isNull);
   });
+
+  group('seek band', () {
+    const commands = ['L.pause', 'Send', 'L.mute', 'L.fullscreen'];
+    late List<Duration> seeks;
+    late Map<String, int> pressed;
+    Widget frame({bool touch = false, double width = 800, double scale = 1, FrostVideoState state = initial}) {
+      seeks = [];
+      pressed = {for (final label in commands) label: 0};
+      final page = MediaQuery(
+        data: MediaQueryData(size: Size(width, 600), textScaler: TextScaler.linear(scale)),
+        child: Center(
+          child: SizedBox(
+            width: width,
+            height: 300,
+            child: FrostVideoFrame(
+              state: state,
+              video: const SizedBox.expand(),
+              onPlayPause: () => pressed.update('L.pause', (n) => n + 1),
+              onSeek: seeks.add,
+              controls: [FrostMediaButton(label: 'Send', onPressed: () => pressed.update('Send', (n) => n + 1))],
+              onMuteToggle: () => pressed.update('L.mute', (n) => n + 1),
+              onFullscreenToggle: () => pressed.update('L.fullscreen', (n) => n + 1),
+            ),
+          ),
+        ),
+      );
+      return frostTestApp(platform: touch ? TargetPlatform.android : TargetPlatform.windows, touch ? FrostInputFeedback(child: page) : page);
+    }
+
+    // The visible track runs along the slider's centre line.
+    double trackY(WidgetTester tester) => tester.getCenter(find.byType(FrostSlider)).dy;
+    Duration seekAt(WidgetTester tester, double x) {
+      final slider = tester.getRect(find.byType(FrostSlider));
+      return Duration(microseconds: (initial.duration.inMicroseconds * ((x - slider.left) / slider.width).clamp(0.0, 1.0)).round());
+    }
+
+    void expectSeekNear(WidgetTester tester, double x, String reason) {
+      expect(pressed.values.every((n) => n == 0), isTrue, reason: '$reason: $pressed');
+      expect(seeks, hasLength(1), reason: reason);
+      expect((seeks.single - seekAt(tester, x)).inMilliseconds.abs(), lessThan(initial.duration.inMilliseconds ~/ 100), reason: reason);
+    }
+
+    for (final touch in [false, true]) {
+      final kind = touch ? PointerDeviceKind.touch : PointerDeviceKind.mouse;
+      for (final width in [800.0, 420.0]) {
+        testWidgets('a tap on the track seeks above every command and at both ends, touch=$touch width=$width', (tester) async {
+          await mount(tester, frame(touch: touch, width: width));
+          final slider = tester.getRect(find.byType(FrostSlider));
+          final points = <String, double>{
+            'start': slider.left + 1,
+            'end': slider.right - 1,
+            for (final label in commands)
+              if (tester.getRect(button(label)) case final rect when rect.right <= width) ...{
+                '$label centre': rect.center.dx,
+                '$label left': rect.left + 1,
+                '$label right': rect.right - 1,
+              },
+          };
+          for (final MapEntry(key: reason, value: x) in points.entries) {
+            for (final dy in [0.0, 4.0, -8.0]) {
+              await tester.pumpWidget(frame(touch: touch, width: width));
+              await tester.pump();
+              await tester.tapAt(Offset(x, trackY(tester) + dy), kind: kind);
+              await tester.pump();
+              expectSeekNear(tester, x, '$reason dy=$dy');
+            }
+          }
+          expect(tester.takeException(), isNull);
+        });
+      }
+
+      testWidgets('commands keep their own full-height targets below the seek band, touch=$touch', (tester) async {
+        await mount(tester, frame(touch: touch));
+        final track = trackY(tester);
+        for (final label in commands) {
+          final rect = tester.getRect(button(label));
+          expect(rect.top, greaterThan(track), reason: label);
+          expect(rect.height, greaterThanOrEqualTo(FrostControlSize.minimumHitHeight(touch: touch)), reason: label);
+          for (final point in [rect.center, Offset(rect.center.dx, rect.top + 1), Offset(rect.center.dx, rect.bottom - 1), Offset(rect.left + 1, rect.center.dy), Offset(rect.right - 1, rect.center.dy)]) {
+            await tester.pumpWidget(frame(touch: touch));
+            await tester.pump();
+            await tester.tapAt(point, kind: kind);
+            await tester.pump();
+            expect(seeks, isEmpty, reason: '$label $point');
+            expect(pressed, {for (final other in commands) other: other == label ? 1 : 0}, reason: '$label $point');
+          }
+        }
+        expect(tester.takeException(), isNull);
+      });
+
+      testWidgets('a drag across the commands seeks once on release and never on cancel, touch=$touch', (tester) async {
+        await mount(tester, frame(touch: touch));
+        final send = tester.getRect(button('Send')), mute = tester.getRect(button('L.mute'));
+        final slider = tester.getRect(find.byType(FrostSlider));
+
+        // From the track above Send, across mute and fullscreen, to the end.
+        var gesture = await tester.startGesture(Offset(send.center.dx, trackY(tester)), kind: kind);
+        for (final x in [mute.center.dx, slider.right - 20, slider.right - 2]) {
+          await gesture.moveTo(Offset(x, trackY(tester) + 6));
+          await tester.pump();
+        }
+        expect(seeks, isEmpty);
+        await gesture.up();
+        await tester.pump();
+        expectSeekNear(tester, slider.right - 2, 'drag to the end');
+
+        // From the start leftwards across the play button.
+        await tester.pumpWidget(frame(touch: touch));
+        await tester.pump();
+        gesture = await tester.startGesture(Offset(slider.left + 60, trackY(tester)), kind: kind);
+        await gesture.moveTo(Offset(slider.left + 30, trackY(tester)));
+        await tester.pump();
+        await gesture.moveTo(Offset(slider.left - 10, trackY(tester) + 30));
+        await tester.pump();
+        await gesture.up();
+        await tester.pump();
+        expectSeekNear(tester, slider.left, 'drag past the start over play');
+
+        // A cancelled drag leaves the position alone.
+        await tester.pumpWidget(frame(touch: touch));
+        await tester.pump();
+        gesture = await tester.startGesture(Offset(send.center.dx, trackY(tester)), kind: kind);
+        await gesture.moveTo(Offset(slider.left + 100, trackY(tester)));
+        await tester.pump();
+        await gesture.cancel();
+        await tester.pump();
+        expect(seeks, isEmpty, reason: 'cancelled');
+        expect(pressed.values.every((n) => n == 0), isTrue);
+        expect(tester.widget<FrostSlider>(find.byType(FrostSlider)).value, initial.position.inMicroseconds / Duration.microsecondsPerSecond);
+
+        // A drag that starts on a command neither seeks nor presses it.
+        await tester.pumpWidget(frame(touch: touch));
+        await tester.pump();
+        gesture = await tester.startGesture(send.center, kind: kind);
+        await gesture.moveTo(Offset(slider.left + 100, send.center.dy));
+        await tester.pump();
+        await gesture.up();
+        await tester.pump();
+        expect(seeks, isEmpty, reason: 'drag from Send');
+        expect(pressed['Send'], 0);
+        expect(tester.takeException(), isNull);
+      });
+
+      testWidgets('presses in the command row between commands and on the clock neither seek nor press, touch=$touch', (tester) async {
+        await mount(tester, frame(touch: touch));
+        final track = trackY(tester), send = tester.getRect(button('Send')), play = tester.getRect(button('L.pause'));
+        final clock = tester.getRect(find.byWidgetPredicate((w) => w is FrostRollingText && w.text == '01:05 / 1:00:05'));
+        final gapX = (clock.right + send.left) / 2;
+        // The gap lies well beyond any narrow command's touch reach.
+        expect(send.left - clock.right, greaterThan(2 * FrostControlSize.minimumHitHeight(touch: true)));
+        final points = <String, Offset>{
+          'gap under the band': Offset(gapX, track + 13),
+          'gap at the row centre': Offset(gapX, send.center.dy),
+          'gap at the row bottom': Offset(gapX, send.bottom - 2),
+          'clock': clock.center,
+          'under the clock': Offset(clock.center.dx, track + 13),
+        };
+        for (final MapEntry(key: reason, value: point) in points.entries) {
+          await tester.pumpWidget(frame(touch: touch));
+          await tester.pump();
+          await tester.tapAt(point, kind: kind);
+          await tester.pump();
+          expect(seeks, isEmpty, reason: reason);
+          expect(pressed.values.every((n) => n == 0), isTrue, reason: '$reason: $pressed');
+          await tester.pumpWidget(frame(touch: touch));
+          await tester.pump();
+          final gesture = await tester.startGesture(point, kind: kind);
+          await gesture.moveBy(const Offset(-120, 0));
+          await tester.pump();
+          await gesture.up();
+          await tester.pump();
+          expect(seeks, isEmpty, reason: 'drag from $reason');
+        }
+        if (touch) {
+          // A touch just beside the narrow play slot still reaches it.
+          await tester.pumpWidget(frame(touch: touch));
+          await tester.pump();
+          await tester.tapAt(Offset(play.right + 5, play.center.dy));
+          await tester.pump();
+          expect(pressed['L.pause'], 1);
+          expect(seeks, isEmpty);
+        }
+        expect(tester.takeException(), isNull);
+      });
+
+      testWidgets('a drag made of one large move seeks to where it is released, touch=$touch', (tester) async {
+        await mount(tester, frame(touch: touch));
+        final slider = tester.getRect(find.byType(FrostSlider));
+        for (final (from, to) in [(.2, .8), (.9, .1)]) {
+          await tester.pumpWidget(frame(touch: touch));
+          await tester.pump();
+          final gesture = await tester.startGesture(Offset(slider.left + slider.width * from, trackY(tester)), kind: kind);
+          await gesture.moveTo(Offset(slider.left + slider.width * to, trackY(tester)));
+          await gesture.up();
+          await tester.pump();
+          expectSeekNear(tester, slider.left + slider.width * to, '$from to $to');
+        }
+        expect(tester.takeException(), isNull);
+      });
+    }
+
+    testWidgets('large text keeps commands clear of the seek band', (tester) async {
+      await mount(tester, frame(scale: 2));
+      final track = trackY(tester);
+      for (final label in commands) {
+        final rect = tester.getRect(button(label));
+        if (rect.right > 800) continue;
+        expect(rect.top, greaterThan(track), reason: label);
+        await tester.pumpWidget(frame(scale: 2));
+        await tester.pump();
+        await tester.tapAt(Offset(rect.center.dx, track), kind: PointerDeviceKind.mouse);
+        await tester.pump();
+        expectSeekNear(tester, rect.center.dx, label);
+      }
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('a live frame keeps every command where the track would be', (tester) async {
+      await mount(tester, frame(state: const FrostVideoState(playing: true, position: Duration.zero, duration: Duration.zero, live: true)));
+      expect(find.byType(FrostSlider), findsNothing);
+      for (final label in commands) {
+        await tester.pumpWidget(frame(state: const FrostVideoState(playing: true, position: Duration.zero, duration: Duration.zero, live: true)));
+        await tester.pump();
+        await tester.tapAt(tester.getCenter(button(label)), kind: PointerDeviceKind.mouse);
+        await tester.pump();
+        expect(pressed, {for (final other in commands) other: other == label ? 1 : 0}, reason: label);
+      }
+      expect(seeks, isEmpty);
+      expect(tester.takeException(), isNull);
+    });
+  });
 }

@@ -264,7 +264,13 @@ class _SliderState extends State<FrostSlider> with SingleTickerProviderStateMixi
                               }
                             : null,
                         onPointerCancel: (_) {
-                          if (!_dragging) _pointerActive = false;
+                          // The drag recognizer ends a cancelled drag as if
+                          // released; a media seek commits only on release.
+                          if (_dragging && media != null) {
+                            _end(cancelled: true);
+                          } else if (!_dragging) {
+                            _pointerActive = false;
+                          }
                         },
                         child: GestureDetector(
                           behavior: HitTestBehavior.opaque,
