@@ -329,6 +329,7 @@ Future<void> _showMore(
   FocusNode buttonFocus,
 ) async {
   buttonFocus.requestFocus();
+  int? chosen;
   await showFrostValueSheet<int>(
     context: context,
     title: FrostScope.labelsOf(context).more,
@@ -342,9 +343,12 @@ Future<void> _showMore(
         ),
     ],
     value: selectedIndex,
-    onSelected: onSelected,
+    onSelected: (index) => chosen = index,
   );
-  if (context.mounted && buttonFocus.canRequestFocus) buttonFocus.requestFocus();
+  if (!context.mounted) return;
+  // Focus first, so a confirmation the choice opens keeps it.
+  if (buttonFocus.canRequestFocus) buttonFocus.requestFocus();
+  if (chosen case final index?) onSelected(index);
 }
 
 // Internal metadata keeps the icons on one stationary axis and the expanded

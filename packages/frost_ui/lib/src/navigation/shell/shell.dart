@@ -202,6 +202,7 @@ class FrostShell extends StatefulWidget {
     required this.selectedIndex,
     required this.atDestinationRoot,
     required this.onDestinationSelected,
+    this.confirmLeave,
     required this.canGoBack,
     required this.onBack,
     required this.showsMobileNavigation,
@@ -251,6 +252,25 @@ class FrostShell extends StatefulWidget {
   /// Called after the shell has removed, with no exit motion, every page and
   /// modal above the [FrostShellDestination] page. Change the selected index here.
   final ValueChanged<int> onDestinationSelected;
+
+  /// Asked before a chosen destination, primary or secondary, leaves pages above
+  /// the current one's root, by any input: pages and modals the shell is about to
+  /// remove, or, with [atDestinationRoot] false, pages in a Navigator inside the
+  /// destination page, which [onDestinationSelected] handles. No [PopScope] is
+  /// consulted, so confirm here when a page holds unsaved work. False keeps the
+  /// pages, the front tab and the selection.
+  ///
+  /// Answer true at once when there is nothing to lose. While an answer is
+  /// pending the shell ignores further choices. The choice is dropped if the
+  /// user is somewhere else by the time the answer arrives: another page on top,
+  /// a greater [routeDepth], another selection or another tab. The shell cannot
+  /// see one page replace another at the same depth in a Navigator inside the
+  /// destination page; the app checks that itself before it answers true.
+  ///
+  /// True is consent, not the departure: a choice can still be dropped after it.
+  /// Leave the pages in place, and discard drafts only when the selection
+  /// callback runs.
+  final FutureOr<bool> Function()? confirmLeave;
 
   /// Destinations in the More menu (collapsed) or the secondary group
   /// (expanded). Not shown on the phone's bottom bar.
@@ -459,23 +479,80 @@ class _FrostShellState extends State<FrostShell> with SingleTickerProviderStateM
   /// whose opener [FrostShell.selectedIndex] names only for the bottom bar.
   int? get _currentPrimary => widget.secondary?.selectedIndex != null ? null : widget.selectedIndex;
 
-  void _selectIndex(int index) {
+  /// A choice waits for [FrostShell.confirmLeave].
+  bool _confirming = false;
+
+  bool get _contentTabInFront {
     final tabs = widget.tabs?.controller;
-    if (tabs?.baseTab != null && !tabs!.isBaseTabActive) {
-      tabs.activate(0);
-      // Returning from a content tab to the same destination must preserve the
-      // base tab's route stack and scroll. Reselection applies on the next tap.
-      if (index == _currentPrimary) return;
+    return tabs?.baseTab != null && !tabs!.isBaseTabActive;
+  }
+
+  void _selectIndex(int index) {
+    if (_confirming) return;
+    if (index == _currentPrimary) {
+      if (_contentTabInFront) {
+        // Returning from a content tab to the same destination must preserve the
+        // base tab's route stack and scroll. Reselection applies on the next tap.
+        widget.tabs!.controller.activate(0);
+        return;
+      }
+      if (widget.atDestinationRoot) {
+        _primaryReselection.value = (index: index, sequence: _primaryReselection.value.sequence + 1);
+        return;
+      }
+    }
+    _leaveFor(() => widget.destinations.elementAtOrNull(index)?.label, () => widget.onDestinationSelected(index));
+  }
+
+  void _selectSecondary(int index) {
+    if (_confirming) return;
+    if (_contentTabInFront && index == widget.secondary?.selectedIndex) {
+      widget.tabs!.controller.activate(0);
+      return;
+    }
+    _leaveFor(() => widget.secondary?.destinations.elementAtOrNull(index)?.label, () => widget.secondary?.onSelected(index));
+  }
+
+  /// Brings the base tab forward, removes the pages above the destination page
+  /// and runs [select], once the app agrees to leave its pages. [target] names
+  /// the chosen destination as the shell lists it now.
+  void _leaveFor(String? Function() target, VoidCallback select) {
+    void leave() {
+      if (_contentTabInFront) widget.tabs!.controller.activate(0);
       _destinationRoute.clearPagesAbove();
-      widget.onDestinationSelected(index);
+      select();
+    }
+
+    final confirm = widget.confirmLeave;
+    final covering = _destinationRoute.coveringPages;
+    if (confirm == null || covering.isEmpty && widget.atDestinationRoot) {
+      leave();
       return;
     }
-    if (index == _currentPrimary && widget.atDestinationRoot) {
-      _primaryReselection.value = (index: index, sequence: _primaryReselection.value.sequence + 1);
-      return;
+    Object place() => (target(), widget.selectedIndex, widget.secondary?.selectedIndex, widget.tabs?.controller.active);
+    final asked = place(), depth = widget.routeDepth;
+    void answered(bool agreed) {
+      if (!agreed || !mounted || place() != asked) return;
+      // The answer covers only the pages that were there when it was asked.
+      if (widget.routeDepth > depth) return;
+      if (_destinationRoute.coveringPages.every(covering.contains)) leave();
     }
-    _destinationRoute.clearPagesAbove();
-    widget.onDestinationSelected(index);
+
+    _confirming = true;
+    final FutureOr<bool> answer;
+    try {
+      answer = confirm();
+    } catch (_) {
+      _confirming = false;
+      rethrow;
+    }
+    if (answer is bool) {
+      _confirming = false;
+      answered(answer);
+    } else {
+      // A failed answer keeps the pages and surfaces as an uncaught error.
+      unawaited(answer.whenComplete(() => _confirming = false).then(answered));
+    }
   }
 
   /// The secondary group as the sidebar shows it. Like a primary destination, it
@@ -484,19 +561,10 @@ class _FrostShellState extends State<FrostShell> with SingleTickerProviderStateM
   FrostShellSecondary? _sidebarSecondary() {
     final secondary = widget.secondary;
     if (secondary == null) return null;
-    final tabs = widget.tabs?.controller;
-    final contentInFront = tabs?.baseTab != null && !tabs!.isBaseTabActive;
     return FrostShellSecondary(
       destinations: secondary.destinations,
-      selectedIndex: contentInFront || !widget.atDestinationRoot ? null : secondary.selectedIndex,
-      onSelected: (index) {
-        if (contentInFront) {
-          tabs.activate(0);
-          if (index == secondary.selectedIndex) return;
-        }
-        _destinationRoute.clearPagesAbove();
-        secondary.onSelected(index);
-      },
+      selectedIndex: _contentTabInFront || !widget.atDestinationRoot ? null : secondary.selectedIndex,
+      onSelected: _selectSecondary,
     );
   }
 
@@ -792,7 +860,7 @@ class _FrostShellState extends State<FrostShell> with SingleTickerProviderStateM
                                         decoration: const BoxDecoration(),
                                         child: _SidebarNavigation(
                                           destinations: widget.destinations,
-                                          selectedIndex: widget.tabs?.controller.baseTab != null && !widget.tabs!.controller.isBaseTabActive
+                                          selectedIndex: _contentTabInFront
                                               ? null
                                               : widget.atDestinationRoot
                                               ? _currentPrimary

@@ -108,6 +108,30 @@ class _FrostDestinationNavigation extends InheritedWidget {
 class _DestinationRoute {
   ModalRoute<Object?>? value;
 
+  /// The top page or modal on each Navigator where one covers the destination
+  /// page; empty when [clearPagesAbove] would remove nothing.
+  List<Route<Object?>> get coveringPages {
+    final covering = <Route<Object?>>[];
+    var anchor = value;
+    while (anchor != null) {
+      final navigator = anchor.navigator;
+      if (navigator == null || !anchor.isActive) break;
+      if (!anchor.isCurrent) covering.add(_topOf(navigator));
+      anchor = ModalRoute.of(navigator.context);
+    }
+    return covering;
+  }
+
+  static Route<Object?> _topOf(NavigatorState navigator) {
+    late Route<Object?> top;
+    // Reads the top present route; a predicate that holds pops nothing.
+    navigator.popUntil((route) {
+      top = route;
+      return true;
+    });
+    return top;
+  }
+
   /// Removes every page and modal above the destination page, with no exit
   /// motion, including those on the Navigators around it: Frost modals open on
   /// the root Navigator.
@@ -117,13 +141,7 @@ class _DestinationRoute {
       final navigator = anchor.navigator;
       if (navigator == null || !anchor.isActive) return;
       while (!anchor.isCurrent) {
-        late Route<dynamic> top;
-        // Reads the top present route; a predicate that holds pops nothing.
-        navigator.popUntil((route) {
-          top = route;
-          return true;
-        });
-        navigator.removeRoute(top);
+        navigator.removeRoute(_topOf(navigator));
       }
       anchor = ModalRoute.of(navigator.context);
     }
