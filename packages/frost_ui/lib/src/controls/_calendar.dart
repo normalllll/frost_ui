@@ -34,6 +34,7 @@ const frostCalendarNumberSpace = 4.0;
 const frostCalendarPopoverInset = 32.0;
 const _titleInset = 6.0;
 const _titleIconGap = 2.0;
+const _minimumRows = 2;
 
 /// A date field's text. Medium dates name no year, so [showsYear] uses the
 /// short form, which every locale writes with one.
@@ -77,12 +78,22 @@ class FrostCalendar extends StatefulWidget {
     this.end,
     this.range = false,
     this.dualMonth = false,
+    this.keepsMonthsInRange = false,
+    this.maxHeight,
     super.key,
   });
   final DateTime firstDate, lastDate, today;
   final DateTime? start, end;
   final ValueChanged<DateTime> onSelected;
   final bool range, dualMonth;
+
+  /// Whether two months stop at the last date's month, rather than showing a
+  /// disabled month after it.
+  final bool keepsMonthsInRange;
+
+  /// The visible height the calendar may take. Where the months need more, the
+  /// days scroll under the month titles, at least [_minimumRows] weeks tall.
+  final double? maxHeight;
   @override
   State<FrostCalendar> createState() => _CalendarState();
 }
@@ -124,6 +135,16 @@ class _CalendarState extends State<FrostCalendar> {
   FocusNode _node(DateTime day) => _nodes.putIfAbsent(day, () => FocusNode());
   bool _enabled(DateTime day) => !day.isBefore(widget.firstDate) && !day.isAfter(widget.lastDate);
   int _serial(DateTime date) => date.year * 12 + date.month;
+
+  /// The first of [count] months on screen: [_month], or with
+  /// [FrostCalendar.keepsMonthsInRange] the one before it when a second month
+  /// after [_month] would lie wholly past the last date.
+  DateTime _firstShown(int count) {
+    if (!widget.keepsMonthsInRange) return _month;
+    final previous = DateTime(_month.year, _month.month - 1);
+    return count > 1 && _serial(_month) >= _serial(widget.lastDate) && _serial(previous) >= _serial(widget.firstDate) ? previous : _month;
+  }
+
   void _showMonth(DateTime month) {
     month = frostDateMonth(frostClampDate(month, frostDateMonth(widget.firstDate), frostDateMonth(widget.lastDate)));
     if (month == _month) return;
@@ -144,9 +165,9 @@ class _CalendarState extends State<FrostCalendar> {
     });
   }
 
-  void _pickYear(int year) {
+  void _pickYear(int year, DateTime shown) {
     final index = _yearsFor!;
-    final title = DateTime(_month.year, _month.month + index);
+    final title = DateTime(shown.year, shown.month + index);
     final month = frostDateMonth(frostClampDate(DateTime(year, title.month - index), frostDateMonth(widget.firstDate), frostDateMonth(widget.lastDate)));
     final day = frostClampDate(
       DateTime(month.year, month.month, math.min(_focused.day, _daysInMonth(month.year, month.month))),
@@ -170,8 +191,9 @@ class _CalendarState extends State<FrostCalendar> {
 
   // The day grid is one Tab stop: arrow keys move inside it, Tab leaves it.
   bool _isTabStop(DateTime day, int count) {
-    final shown = _serial(_focused) >= _serial(_month) && _serial(_focused) < _serial(_month) + count;
-    return day == (shown ? _focused : frostClampDate(_month, widget.firstDate, widget.lastDate));
+    final first = _firstShown(count);
+    final shown = _serial(_focused) >= _serial(first) && _serial(_focused) < _serial(first) + count;
+    return day == (shown ? _focused : frostClampDate(first, widget.firstDate, widget.lastDate));
   }
 
   FocusNode _gridNode(DateTime day, int count) => _node(day)..skipTraversal = !_isTabStop(day, count);
@@ -181,7 +203,8 @@ class _CalendarState extends State<FrostCalendar> {
     _nodes[_focused]?.skipTraversal = true;
     _focused = day;
     _node(day).skipTraversal = false;
-    final changesMonth = _serial(day) < _serial(_month) || _serial(day) >= _serial(_month) + count;
+    final first = _firstShown(count);
+    final changesMonth = _serial(day) < _serial(first) || _serial(day) >= _serial(first) + count;
     if (changesMonth) _showMonth(frostDateMonth(day));
     // A retained node may still point at the deactivated previous month.
     // Wait for its new attachment before asking Scrollable to reveal it.
@@ -250,12 +273,27 @@ class _CalendarState extends State<FrostCalendar> {
   // The responsive builder cannot answer intrinsic queries. Publish calendar
   // dimensions from the same month/row geometry without speculative builds.
   double _intrinsicHeight(BuildContext context, double available) {
+    final (titles, days) = _heights(context, available);
+    return titles + math.min(days, _daysLimit(context, available, titles));
+  }
+
+  /// The most the days may take below [titles]; unlimited without a
+  /// [FrostCalendar.maxHeight].
+  double _daysLimit(BuildContext context, double available, double titles) => switch (widget.maxHeight) {
+    null => double.infinity,
+    final limit => math.max(_minimumRows * frostCalendarCell(context), limit - titles),
+  };
+
+  /// The natural heights of the month titles with the gap below them, and of
+  /// the weekdays and weeks.
+  (double, double) _heights(BuildContext context, double available) {
     final desired = frostCalendarCell(context);
     final two = widget.dualMonth && available >= desired * 14 + frostCalendarMonthGap;
     final count = two ? 2 : 1;
     final cell = two || !available.isFinite ? desired : math.max(_minimumCell(context), math.min(desired, available / 7));
     final localizations = MaterialLocalizations.of(context);
-    final months = List.generate(count, (index) => DateTime(_month.year, _month.month + index));
+    final first = _firstShown(count);
+    final months = List.generate(count, (index) => DateTime(first.year, first.month + index));
     double textHeight(String text, FrostTextRole role, double width) {
       final painter = TextPainter(
         text: TextSpan(text: text, style: FrostTypography.of(context).style(role)),
@@ -279,7 +317,7 @@ class _CalendarState extends State<FrostCalendar> {
     final rows = months
         .map((month) => (((month.weekday % 7 - localizations.firstDayOfWeekIndex + 7) % 7 + _daysInMonth(month.year, month.month)) / 7).ceil())
         .reduce(math.max);
-    return header + frostCalendarHeaderGap + weekdays + frostCalendarWeekdayGap + rows * cell;
+    return (header + frostCalendarHeaderGap, weekdays + frostCalendarWeekdayGap + rows * cell);
   }
 
   @override
@@ -296,7 +334,10 @@ class _CalendarState extends State<FrostCalendar> {
         // A narrowing window can take away the month whose title opened the list.
         if (_yearsFor case final index? when index >= count) _yearsFor = count - 1;
         final width = cell * 7;
-        final months = List.generate(count, (index) => DateTime(_month.year, _month.month + index));
+        final first = _firstShown(count);
+        final months = List.generate(count, (index) => DateTime(first.year, first.month + index));
+        final (titlesHeight, daysHeight) = widget.maxHeight == null ? (0.0, 0.0) : _heights(context, available);
+        final daysLimit = _daysLimit(context, available, titlesHeight);
         final localizations = MaterialLocalizations.of(context), labels = FrostScope.labelsOf(context);
         final rowCount = months
             .map((month) => (((month.weekday % 7 - localizations.firstDayOfWeekIndex + 7) % 7 + _daysInMonth(month.year, month.month)) / 7).ceil())
@@ -321,8 +362,8 @@ class _CalendarState extends State<FrostCalendar> {
                               icon: frostStepChevron(context, previous: true),
                               label: labels.previous,
                               size: FrostControlSize.compact,
-                              onPressed: _yearsFor == null && _month.isAfter(frostDateMonth(widget.firstDate))
-                                  ? () => _showMonth(DateTime(_month.year, _month.month - 1))
+                              onPressed: _yearsFor == null && first.isAfter(frostDateMonth(widget.firstDate))
+                                  ? () => _showMonth(DateTime(first.year, first.month - 1))
                                   : null,
                             ),
                           Expanded(child: Center(child: _title(months[index], index))),
@@ -333,8 +374,8 @@ class _CalendarState extends State<FrostCalendar> {
                               size: FrostControlSize.compact,
                               onPressed:
                                   _yearsFor == null &&
-                                      DateTime(_month.year, _month.month + count).isBefore(DateTime(widget.lastDate.year, widget.lastDate.month + 1))
-                                  ? () => _showMonth(DateTime(_month.year, _month.month + 1))
+                                      DateTime(first.year, first.month + count).isBefore(DateTime(widget.lastDate.year, widget.lastDate.month + 1))
+                                  ? () => _showMonth(DateTime(first.year, first.month + 1))
                                   : null,
                             ),
                         ],
@@ -348,43 +389,46 @@ class _CalendarState extends State<FrostCalendar> {
                 children: [
                   ExcludeFocus(
                     excluding: _yearsFor != null,
-                    child: Visibility(
-                      visible: _yearsFor == null,
-                      maintainState: true,
-                      maintainAnimation: true,
-                      maintainSize: true,
-                      child: FrostTimedLayoutCrossfade(
-                        layoutIdentity: _serial(_month),
-                        duration: FrostMotion.standardDuration,
-                        settleDuration: Duration.zero,
-                        child: FrostSpringBuilder(
-                          key: ValueKey(_jumps),
-                          value: _serial(_month).toDouble(),
-                          spring: FrostMotion.standard,
-                          builder: (context, position, child) {
-                            final reduced = MediaQuery.disableAnimationsOf(context);
-                            return Transform.translate(
-                              key: const ValueKey('calendar-month-slide'),
-                              offset: Offset(
-                                reduced ? 0 : (_serial(_month) - position) * width * (Directionality.of(context) == TextDirection.rtl ? -1 : 1),
-                                0,
-                              ),
-                              child: child,
-                            );
-                          },
-                          child: TweenAnimationBuilder<double>(
-                            key: ValueKey(_serial(_month)),
-                            tween: Tween(begin: _changedMonth && MediaQuery.disableAnimationsOf(context) ? 0 : 1, end: 1),
-                            duration: FrostMotion.reducedFade,
-                            builder: (context, opacity, child) => Opacity(opacity: opacity, child: child),
-                            child: Row(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                for (var index = 0; index < count; index++) ...[
-                                  if (index > 0) const SizedBox(width: frostCalendarMonthGap),
-                                  _grid(months[index], cell, rowCount, count),
+                    child: _limitDays(
+                      daysHeight > daysLimit ? daysLimit : null,
+                      Visibility(
+                        visible: _yearsFor == null,
+                        maintainState: true,
+                        maintainAnimation: true,
+                        maintainSize: true,
+                        child: FrostTimedLayoutCrossfade(
+                          layoutIdentity: _serial(first),
+                          duration: FrostMotion.standardDuration,
+                          settleDuration: Duration.zero,
+                          child: FrostSpringBuilder(
+                            key: ValueKey(_jumps),
+                            value: _serial(first).toDouble(),
+                            spring: FrostMotion.standard,
+                            builder: (context, position, child) {
+                              final reduced = MediaQuery.disableAnimationsOf(context);
+                              return Transform.translate(
+                                key: const ValueKey('calendar-month-slide'),
+                                offset: Offset(
+                                  reduced ? 0 : (_serial(first) - position) * width * (Directionality.of(context) == TextDirection.rtl ? -1 : 1),
+                                  0,
+                                ),
+                                child: child,
+                              );
+                            },
+                            child: TweenAnimationBuilder<double>(
+                              key: ValueKey(_serial(first)),
+                              tween: Tween(begin: _changedMonth && MediaQuery.disableAnimationsOf(context) ? 0 : 1, end: 1),
+                              duration: FrostMotion.reducedFade,
+                              builder: (context, opacity, child) => Opacity(opacity: opacity, child: child),
+                              child: Row(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  for (var index = 0; index < count; index++) ...[
+                                    if (index > 0) const SizedBox(width: frostCalendarMonthGap),
+                                    _grid(months[index], cell, rowCount, count),
+                                  ],
                                 ],
-                              ],
+                              ),
                             ),
                           ),
                         ),
@@ -401,7 +445,7 @@ class _CalendarState extends State<FrostCalendar> {
                         currentYear: widget.today.year,
                         columns: 3 * count,
                         rowHeight: cell,
-                        onSelected: _pickYear,
+                        onSelected: (year) => _pickYear(year, first),
                         onDismissed: _closeYears,
                       ),
                     ),
@@ -416,6 +460,13 @@ class _CalendarState extends State<FrostCalendar> {
       },
     ),
   );
+
+  Widget _limitDays(double? height, Widget days) => height == null
+      ? days
+      : SizedBox(
+          height: height,
+          child: SingleChildScrollView(primary: false, child: days),
+        );
 
   Widget _title(DateTime month, int index) {
     final localizations = MaterialLocalizations.of(context), text = localizations.formatMonthYear(month), open = _yearsFor == index;

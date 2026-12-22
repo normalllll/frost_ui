@@ -92,6 +92,16 @@ class _PopoverPanel extends StatelessWidget {
     builder: (context, constraints) {
       final maximum = math.min(maxWidth ?? _maximumWidth, constraints.maxWidth);
       final minimum = math.min(_minimumWidth, maximum);
+      var visible = constraints.maxHeight - 2 * frostPopoverContentInset;
+      if (title case final title?) {
+        final painter = TextPainter(
+          text: TextSpan(text: title, style: FrostTypography.of(context).style(FrostTextRole.headline)),
+          textDirection: Directionality.of(context),
+          textScaler: MediaQuery.textScalerOf(context),
+        )..layout(maxWidth: math.max(0, maximum - 2 * frostPopoverContentInset));
+        visible -= painter.height + FrostGap.related;
+        painter.dispose();
+      }
       return ConstrainedBox(
         constraints: BoxConstraints(minWidth: minimum, maxWidth: maximum),
         child: IntrinsicWidth(
@@ -107,7 +117,10 @@ class _PopoverPanel extends StatelessWidget {
                   if (title != null) ...[FrostText(title!, role: FrostTextRole.headline), const SizedBox(height: FrostGap.related)],
                   // This panel pads its content itself, so a body that opens
                   // it offers it no room to spread into.
-                  FrostPanelBody(inset: 0, child: child),
+                  FrostPanelBody(
+                    inset: 0,
+                    child: FrostPopoverExtent(height: math.max(0, visible), child: child),
+                  ),
                 ],
               ),
             ),

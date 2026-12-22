@@ -10,3 +10,13 @@ class FrostPopoverDetents extends InheritedWidget {
   @override
   bool updateShouldNotify(FrostPopoverDetents oldWidget) => detents != oldWidget.detents;
 }
+
+/// The height a popover shows its content in, below its title, before the panel
+/// scrolls. Null in a sheet, which sizes and scrolls its content itself.
+class FrostPopoverExtent extends InheritedWidget {
+  const FrostPopoverExtent({required this.height, required super.child, super.key});
+  final double height;
+  static double? of(BuildContext context) => context.dependOnInheritedWidgetOfExactType<FrostPopoverExtent>()?.height;
+  @override
+  bool updateShouldNotify(FrostPopoverExtent oldWidget) => height != oldWidget.height;
+}

@@ -88,6 +88,7 @@ class _DateRangePickerState extends State<FrostDateRangePicker> {
             value: widget.value,
             firstDate: frostFirstDate(widget.firstDate),
             lastDate: frostLastDate(widget.lastDate),
+            bounded: widget.lastDate != null,
             today: today,
             dual: dual,
             close: close,
@@ -107,6 +108,7 @@ class _RangePanel extends StatefulWidget {
     required this.value,
     required this.firstDate,
     required this.lastDate,
+    required this.bounded,
     required this.today,
     required this.dual,
     required this.close,
@@ -114,6 +116,9 @@ class _RangePanel extends StatefulWidget {
   });
   final FrostDateRange? value;
   final DateTime firstDate, lastDate, today;
+
+  /// Whether the caller set the last date.
+  final bool bounded;
   final bool dual;
   final VoidCallback close;
   final ValueChanged<FrostDateRange?> onApply;
@@ -159,6 +164,8 @@ class _RangePanelState extends State<_RangePanel> {
           end: _end,
           range: true,
           dualMonth: widget.dual,
+          keepsMonthsInRange: widget.bounded,
+          maxHeight: FrostPopoverExtent.of(context),
           onSelected: _select,
         ),
         SizedBox(height: gap),
