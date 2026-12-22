@@ -106,6 +106,7 @@ class _MobileNavItem extends StatelessWidget {
         button: true,
         selected: selected,
         label: FrostDestinationStatus.labelOf(context, label),
+        onTap: onTap,
         excludeSemantics: true,
         child: FrostClickSurface(
           feedback: FrostClickFeedback.quiet,
