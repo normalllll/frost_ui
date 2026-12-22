@@ -66,6 +66,14 @@ class _MenuPopEntry extends PopEntry<Object?> {
   void onPopInvokedWithResult(bool didPop, Object? result) {}
 }
 
+/// Tells a host inside an open panel which host owns that panel.
+class _EnclosingPanel extends InheritedWidget {
+  const _EnclosingPanel({required this.host, required super.child});
+  final _AppMenuAnchorState host;
+  @override
+  bool updateShouldNotify(_EnclosingPanel oldWidget) => host != oldWidget.host;
+}
+
 class _AppMenuAnchorState extends State<FrostMenuHost> with SingleTickerProviderStateMixin {
   final _controller = MenuController();
   final _focusNode = FocusNode(debugLabel: 'Menu trigger');
@@ -81,14 +89,23 @@ class _AppMenuAnchorState extends State<FrostMenuHost> with SingleTickerProvider
   Completer<void>? _closed;
   FrostCaptionFieldMenu? _fieldMenu;
 
+  /// The host whose panel this one is inside, and the open host inside this
+  /// one's panel. Panels close from the innermost outwards.
+  _AppMenuAnchorState? _outer, _inner;
+
   final _popEntry = _MenuPopEntry();
   ModalRoute<Object?>? _willPopRoute;
 
   // Back that closes a menu belongs to the menu alone. A pop entry would answer
   // too late: the route has refused by then and tells every PopScope on the
   // page. This is the one hook a route asks first, deprecated but still consulted.
+  // The route asks the outermost menu first, which passes Back to the innermost.
   Future<bool> _willPop() async {
-    if (_controller.isOpen && !_closing) _dismiss();
+    var innermost = this;
+    while (innermost._inner != null) {
+      innermost = innermost._inner!;
+    }
+    if (innermost._controller.isOpen && !innermost._closing) innermost._dismiss();
     return false;
   }
 
@@ -130,6 +147,16 @@ class _AppMenuAnchorState extends State<FrostMenuHost> with SingleTickerProvider
     }
   }
 
+  /// Escape on the trigger of a host inside a panel. The framework's own action
+  /// would close every menu up to the outermost.
+  void _dismissInnermost() {
+    if (_controller.isOpen && !_closing) {
+      _dismiss();
+    } else {
+      _outer?._dismiss();
+    }
+  }
+
   // The entry stays with the route and only changes its answer, as a PopScope
   // does: a route walks its entries to notify them, so one cannot leave then.
   void _claimPop(ModalRoute<Object?> route) {
@@ -165,6 +192,7 @@ class _AppMenuAnchorState extends State<FrostMenuHost> with SingleTickerProvider
   @override
   void dispose() {
     _closing = true;
+    if (identical(_outer?._inner, this)) _outer!._inner = null;
     _fieldMenu?.open = false;
     if (_closed?.isCompleted == false) _closed!.complete();
     _history?.remove();
@@ -188,6 +216,7 @@ class _AppMenuAnchorState extends State<FrostMenuHost> with SingleTickerProvider
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    _outer = context.dependOnInheritedWidgetOfExactType<_EnclosingPanel>()?.host;
     // A subtree whose tickers stop (a collapsing download panel) cannot run
     // the closing spring; its open menu closes at once instead of freezing
     // half-shrunk on screen.
@@ -219,6 +248,7 @@ class _AppMenuAnchorState extends State<FrostMenuHost> with SingleTickerProvider
       onOpenRequested: (position, showOverlay) {
         _closed = Completer<void>();
         _closing = false;
+        _outer?._inner = this;
         _fieldMenu = FrostCaptionFieldScope.read(context)?.menu?..open = true;
         final route = widget.route ?? ModalRoute.of(context);
         if (_history == null && route != null) {
@@ -250,7 +280,15 @@ class _AppMenuAnchorState extends State<FrostMenuHost> with SingleTickerProvider
         }
       },
       onCloseRequested: (hideOverlay) {
-        final ownsFocus = _focusNode.hasFocus || _menuFocus.hasFocus;
+        // A menu opening inside a panel asks every menu in that panel to close,
+        // itself included, before it shows.
+        if (!_controller.isOpen) return;
+        // A panel closing around this one, or a menu opening in its place,
+        // takes the focus itself.
+        final outer = _outer;
+        final returnsFocus = outer == null || !outer._closing && identical(outer._inner, this);
+        if (outer != null && identical(outer._inner, this)) outer._inner = null;
+        final ownsFocus = returnsFocus && (_focusNode.hasFocus || _menuFocus.hasFocus);
         _closing = true;
         _fieldMenu?.open = false;
         final history = _history;
@@ -297,6 +335,7 @@ class _AppMenuAnchorState extends State<FrostMenuHost> with SingleTickerProvider
           offset: frostAnchoredPanelGap,
           reveal: _reveal,
           revealHandle: _glass,
+          host: this,
           closing: () => _closing,
           focusNode: _menuFocus,
           onDismiss: _dismiss,
@@ -307,7 +346,17 @@ class _AppMenuAnchorState extends State<FrostMenuHost> with SingleTickerProvider
           side: _side,
         ),
       ),
-      builder: (context, controller, _) => widget.builder(context, _focusNode, _toggle),
+      builder: (context, controller, _) {
+        final trigger = widget.builder(context, _focusNode, _toggle);
+        if (_outer == null) return trigger;
+        return TapRegion(
+          groupId: _controller,
+          child: Actions(
+            actions: {DismissIntent: CallbackAction<DismissIntent>(onInvoke: (_) => _dismissInnermost())},
+            child: trigger,
+          ),
+        );
+      },
     );
   }
 
@@ -334,6 +383,7 @@ class _AnchoredMenu extends StatelessWidget {
     required this.offset,
     required this.reveal,
     required this.revealHandle,
+    required this.host,
     required this.closing,
     required this.focusNode,
     required this.onDismiss,
@@ -349,6 +399,7 @@ class _AnchoredMenu extends StatelessWidget {
   final Offset offset;
   final Animation<double> reveal;
   final FrostRevealHandle revealHandle;
+  final _AppMenuAnchorState host;
   final bool Function() closing;
   final FocusScopeNode focusNode;
   final VoidCallback onDismiss, onClose;
@@ -358,6 +409,45 @@ class _AnchoredMenu extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // The framework puts a menu inside a panel in the outermost menu's tap
+    // group, so a press here is not outside that panel. Its own group lets a
+    // press elsewhere in the panel close only this menu.
+    final nested = host._outer != null;
+    final menu = TapRegion(
+      groupId: nested ? host._controller : info.tapRegionGroupId,
+      onTapOutside: (_) => onDismiss(),
+      // Outside the focus scope, so Escape also works when the scope itself
+      // holds focus, as a popover without a focused control does.
+      child: Shortcuts(
+        shortcuts: const {
+          SingleActivator(LogicalKeyboardKey.escape): DismissIntent(),
+          SingleActivator(LogicalKeyboardKey.arrowDown): DirectionalFocusIntent(TraversalDirection.down),
+          SingleActivator(LogicalKeyboardKey.arrowUp): DirectionalFocusIntent(TraversalDirection.up),
+        },
+        child: Actions(
+          actions: {DismissIntent: CallbackAction<DismissIntent>(onInvoke: (_) => onDismiss())},
+          child: FocusScope(
+            node: focusNode,
+            child: FrostMenuScope(
+              close: onClose,
+              child: FrostMenuReveal(
+                reveal: reveal,
+                handle: revealHandle,
+                closing: closing,
+                alignment: AlignmentDirectional.topStart,
+                side: side,
+                child: panelBuilder == null
+                    ? FrostMenuPanel(triggerWidth: triggerWidth, children: frostMenuChildren(context, entries))
+                    : FrostDialogSubmitScope(
+                        submit: null,
+                        child: _EnclosingPanel(host: host, child: panelBuilder!(context, onClose)),
+                      ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
     return CustomSingleChildLayout(
       delegate: FrostAnchoredPanelLayout(
         anchor: info.anchorRect,
@@ -367,38 +457,7 @@ class _AnchoredMenu extends StatelessWidget {
         margin: frostAnchoredPanelMargin,
         bounds: FrostOverlayRegionData.maybeOf(context)?.inOverlay(Overlay.of(context).context.findRenderObject()! as RenderBox),
       ),
-      child: TapRegion(
-        groupId: info.tapRegionGroupId,
-        onTapOutside: (_) => onDismiss(),
-        // Outside the focus scope, so Escape also works when the scope itself
-        // holds focus, as a popover without a focused control does.
-        child: Shortcuts(
-          shortcuts: const {
-            SingleActivator(LogicalKeyboardKey.escape): DismissIntent(),
-            SingleActivator(LogicalKeyboardKey.arrowDown): DirectionalFocusIntent(TraversalDirection.down),
-            SingleActivator(LogicalKeyboardKey.arrowUp): DirectionalFocusIntent(TraversalDirection.up),
-          },
-          child: Actions(
-            actions: {DismissIntent: CallbackAction<DismissIntent>(onInvoke: (_) => onDismiss())},
-            child: FocusScope(
-              node: focusNode,
-              child: FrostMenuScope(
-                close: onClose,
-                child: FrostMenuReveal(
-                  reveal: reveal,
-                  handle: revealHandle,
-                  closing: closing,
-                  alignment: AlignmentDirectional.topStart,
-                  side: side,
-                  child: panelBuilder == null
-                      ? FrostMenuPanel(triggerWidth: triggerWidth, children: frostMenuChildren(context, entries))
-                      : FrostDialogSubmitScope(submit: null, child: panelBuilder!(context, onClose)),
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
+      child: nested ? TapRegion(groupId: info.tapRegionGroupId, child: menu) : menu,
     );
   }
 }
