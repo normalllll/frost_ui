@@ -106,6 +106,10 @@ class FrostDestinationTrailing extends StatefulWidget {
   static double countReserveOf(BuildContext context) =>
       _statusGap + frostRollingTextWidth(context, '00', FrostTypography.of(context).style(FrostTextRole.footnote, tabular: true));
 
+  /// The room a two-digit count and a progress ring take together, for a row
+  /// that shows both while its work runs.
+  static double statusReserveOf(BuildContext context) => countReserveOf(context) + _statusGap + frostProgressRingCompactDiameter;
+
   @override
   State<FrostDestinationTrailing> createState() => _DestinationTrailingState();
 }

@@ -46,6 +46,7 @@ class FrostShellTaskEntry {
     this.initialFloatingPosition = const FrostFloatingEntryPosition(),
     this.onFloatingPositionChanged,
     this.panel,
+    this.sidebarLabel,
   });
 
   final Widget Function(BuildContext context, FrostShellTaskEntryPlacement placement) builder;
@@ -67,6 +68,12 @@ class FrostShellTaskEntry {
   /// its position, or a sheet where the panel does not fit; in the sidebar the
   /// content opens in a popover anchored to the entry.
   final FrostShellTaskPanel? panel;
+
+  /// The label of the entry's sidebar row, for the expanded sidebar to be wide
+  /// enough for it beside a two-digit count and a progress ring. The room is
+  /// kept whatever the current status, up to the sidebar's widest. Null leaves
+  /// the width to the destinations.
+  final String? sidebarLabel;
 }
 
 // Tells a FrostShellTaskButton how the shell placed it.

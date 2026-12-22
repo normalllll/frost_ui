@@ -194,8 +194,9 @@ class FrostShellBrand {
 ///
 /// The sidebar is 60 wide collapsed. From a 1200-wide window it may expand
 /// beside the page, as wide as the longest destination label needs (with its
-/// icon and room for a two-digit count) between 176 and 240; longer labels end
-/// in an ellipsis. Counts and progress do not change the width.
+/// icon and room for a two-digit count) or [FrostShellTaskEntry.sidebarLabel]
+/// asks for, between 176 and 240; longer labels end in an ellipsis. Counts and
+/// progress do not change the width.
 class FrostShell extends StatefulWidget {
   const FrostShell({
     required this.destinations,
@@ -610,7 +611,8 @@ class _FrostShellState extends State<FrostShell> with SingleTickerProviderStateM
 
   /// The expanded sidebar width: what the longest destination label needs
   /// beside its icon, in the label's own style and text scale, with room for
-  /// a two-digit count after it, rounded up to a whole point and kept within
+  /// a two-digit count after it, or what the task entry's sidebar label needs
+  /// with a progress ring as well, rounded up to a whole point and kept within
   /// the bounds. Counts and progress never enter it, so the sidebar keeps its
   /// width while they change. The second value tells whether the cap cut a
   /// label short.
@@ -618,20 +620,25 @@ class _FrostShellState extends State<FrostShell> with SingleTickerProviderStateM
     final style = FrostTypography.of(context).style(FrostTextRole.callout);
     final scaler = MediaQuery.textScalerOf(context);
     final direction = Directionality.of(context);
-    var widest = 0.0;
-    // Labels only: a destination's current count or ring must not resize the
-    // sidebar and reflow the page.
-    for (final destination in [...widget.destinations, ...?widget.secondary?.destinations]) {
+    double measure(String label) {
       final painter = TextPainter(
-        text: TextSpan(text: destination.label, style: style),
+        text: TextSpan(text: label, style: style),
         textScaler: scaler,
         textDirection: direction,
         maxLines: 1,
       )..layout();
-      widest = math.max(widest, painter.width);
+      final width = painter.width;
       painter.dispose();
+      return width;
     }
-    final content = widest + FrostDestinationTrailing.countReserveOf(context);
+
+    // Labels only: a row's current count or ring must not resize the sidebar
+    // and reflow the page.
+    var content = FrostDestinationTrailing.countReserveOf(context);
+    content += [...widget.destinations, ...?widget.secondary?.destinations].map((destination) => measure(destination.label)).fold(0.0, math.max);
+    if (widget.taskEntry?.sidebarLabel case final label?) {
+      content = math.max(content, measure(label) + FrostDestinationTrailing.statusReserveOf(context));
+    }
     final row = FrostNavigationTile.expandedWidthFor(iconAxis: _railWidth / 2 - _SidebarNavigation._innerPadding, content: content);
     final needed = (row + 2 * _SidebarNavigation._innerPadding).ceilToDouble();
     return (needed.clamp(_expandedMinWidth, _expandedMaxWidth), needed > _expandedMaxWidth);

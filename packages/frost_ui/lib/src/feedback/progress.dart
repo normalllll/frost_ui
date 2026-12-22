@@ -10,7 +10,10 @@ import '../motion/spring.dart';
 
 // Determinate progress uses a thin capsule or the activity indicator's sizes.
 const _barHeight = 4.0;
-const _compactDiameter = 16.0, _regularDiameter = 20.0, _largeDiameter = 28.0;
+const _regularDiameter = 20.0, _largeDiameter = 28.0;
+
+/// The compact ring's extent, for layouts that reserve its room.
+const frostProgressRingCompactDiameter = 16.0;
 const _regularStroke = 2.0, _largeStroke = 3.0;
 // Announcements follow target progress, in five percentage point increments.
 const _percentScale = 100, _announcementStep = 5;
@@ -73,7 +76,7 @@ class _ProgressState extends State<_Progress> {
     final diameter = switch (widget.ring) {
       null => double.infinity,
       FrostControlSize.small => 12.0,
-      FrostControlSize.compact => _compactDiameter,
+      FrostControlSize.compact => frostProgressRingCompactDiameter,
       FrostControlSize.regular => _regularDiameter,
       FrostControlSize.large => _largeDiameter,
     };
