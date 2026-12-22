@@ -261,10 +261,13 @@ List<Finding> scanSource(String source, String relativePath) {
       if (isTextStyling(code, m.start)) add(Rule.r6, m.start);
     }
     matches(Rule.r10, r'\bbleed\s*:|\bTransform\s*\.\s*translate\s*\(');
-    matches(
-      Rule.r11,
+    final labelSlots = buttonLabelSlots(code);
+    for (final m in RegExp(
       r'\b(?:Text(?:\s*\.\s*rich)?|RichText|SelectableText(?:\s*\.\s*rich)?)\s*\(',
-    );
+    ).allMatches(code)) {
+      final inSlot = labelSlots.any((s) => m.start >= s.start && m.end <= s.end);
+      if (!inSlot || !inheritsTextStyle(code, m)) add(Rule.r11, m.start);
+    }
     matches(Rule.r12, r'\bSkeletonizer\s*(?:\.\s*\w+)?\s*\(|\bSkeleton\s*\.');
     for (final constructor in RegExp(
       r'\bEdgeInsets(?:Directional)?\s*\.\s*(?:all|symmetric|only|fromLTRB|fromSTEB)\s*\(|\bSizedBox\s*\(',
@@ -361,6 +364,39 @@ List<Finding> scanSource(String source, String relativePath) {
         );
       }(),
   ];
+}
+
+/// The `labelWidget:` arguments of FrostButton constructors. The button gives
+/// this slot its text style, which native Text inherits and FrostText, with a
+/// role of its own, does not. An argument that sets another default style is
+/// not such a slot.
+List<({int start, int end})> buttonLabelSlots(String code) {
+  final slots = <({int start, int end})>[];
+  for (final m in RegExp(
+    r'\bFrostButton\s*(?:\.\s*\w+\s*)?\(',
+  ).allMatches(code)) {
+    final close = closingParen(code, m.end - 1);
+    if (close == null) continue;
+    for (final arg in arguments(code, m.end - 1, close)) {
+      if (arg.name != 'labelWidget') continue;
+      if (code.substring(arg.start, arg.end).contains('DefaultTextStyle')) {
+        continue;
+      }
+      slots.add((start: arg.start, end: arg.end));
+    }
+  }
+  return slots;
+}
+
+/// Whether [text], a match of a native text constructor up to its opening
+/// parenthesis, is a plain Text that leaves its style to the surroundings.
+bool inheritsTextStyle(String code, RegExpMatch text) {
+  if (!RegExp(r'^Text\s*\($').hasMatch(text.group(0)!)) return false;
+  final close = closingParen(code, text.end - 1);
+  return close != null &&
+      !arguments(code, text.end - 1, close).any(
+        (a) => const ['style', 'strutStyle', 'textScaler'].contains(a.name),
+      );
 }
 
 /// Whether the call that directly encloses the named argument at [start] is

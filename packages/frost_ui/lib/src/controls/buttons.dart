@@ -273,7 +273,22 @@ class FrostButton extends StatefulWidget {
   final FrostIconData? icon;
 
   /// Dynamic text only (for example rolling numbers). The button supplies its
-  /// DefaultTextStyle; do not use this slot to override typography or colours.
+  /// DefaultTextStyle, so a plain [Text] here takes the button's own type and
+  /// ink; do not use this slot to override typography or colours.
+  ///
+  /// A label that changes in place, such as Follow and Following, keeps one
+  /// width by laying out every text it can show and drawing only the current one:
+  ///
+  /// ```dart
+  /// labelWidget: Stack(alignment: Alignment.center, children: [
+  ///   for (final text in labels)
+  ///     Visibility(
+  ///       visible: text == label,
+  ///       maintainState: true, maintainAnimation: true, maintainSize: true,
+  ///       child: Text(text, maxLines: 1),
+  ///     ),
+  /// ])
+  /// ```
   final Widget? labelWidget;
   final FrostButtonRole role;
   final FrostControlSize? size;

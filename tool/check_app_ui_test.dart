@@ -137,6 +137,39 @@ void main() {
           r6('TextStyle(color: c, fontSize: g(a, b))') == 2,
       'fontSize/fontWeight in text styling calls',
     );
+    int r11(String source) => audit
+        .scanSource(source, 'a.dart')
+        .where((h) => h.rule == audit.Rule.r11)
+        .length;
+    check(
+      r11('''FrostButton.outlined(label: label, labelWidget: Stack(children: [
+            for (final text in labels) Visibility(visible: text == label, child: Text(text, maxLines: 1)),
+          ]), onPressed: toggle)''') ==
+              0 &&
+          r11('FrostButton(labelWidget: Text(x), label: x)') == 0,
+      'plain Text inherits the style of a button label slot',
+    );
+    check(
+      r11('FrostButton(label: x, labelWidget: Text(x, style: s))') == 1 &&
+          r11('FrostButton(label: x, labelWidget: Text(x, textScaler: s))') ==
+              1 &&
+          r11('FrostButton(label: x, labelWidget: Text.rich(x))') == 1 &&
+          r11('FrostButton(label: x, labelWidget: RichText(text: x))') == 1 &&
+          r11(
+                'FrostButton(label: x, labelWidget: DefaultTextStyle(style: s, child: Text(x)))',
+              ) ==
+              1,
+      'styled text in a button label slot',
+    );
+    check(
+      r11('FrostButton(label: x, tooltip: f(Text(x)))') == 1 &&
+          r11('Row(children: [FrostButton(labelWidget: Text(x)), Text(y)])') ==
+              1 &&
+          r11('MyButton(labelWidget: Text(x))') == 1 &&
+          r11('FrostButtonBar(labelWidget: Text(x))') == 1 &&
+          r11('final labelWidget = Text(x);') == 1,
+      'text outside a button label slot',
+    );
     final firstText = hits.firstWhere((h) => h.rule == audit.Rule.r11);
     check(firstText.line == 14 && firstText.column == 1, 'source line/column');
     final cases = [
