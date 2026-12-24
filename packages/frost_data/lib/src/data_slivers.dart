@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart' show clampDouble;
+import 'package:flutter/rendering.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
 
@@ -162,21 +164,48 @@ class FrostSliverDataGrid<T> extends StatelessWidget {
     contentBuilder: (_) => FrostCrossAxisSliverBuilder(
       builder: (context, crossAxisExtent) {
         final layout = geometry(context, crossAxisExtent, minTileWidth: minTileWidth, spacing: spacing);
-        return SliverPadding(
-          padding: layout.padding,
-          sliver: SliverGrid(
-            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: layout.columns,
-              crossAxisSpacing: spacing,
-              mainAxisSpacing: spacing,
-              mainAxisExtent: tileHeight(context, layout.tileWidth),
+        return _GridCacheExtent(
+          sliver: SliverPadding(
+            padding: layout.padding,
+            sliver: SliverGrid(
+              gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: layout.columns,
+                crossAxisSpacing: spacing,
+                mainAxisSpacing: spacing,
+                mainAxisExtent: tileHeight(context, layout.tileWidth),
+              ),
+              delegate: SliverChildBuilderDelegate((context, index) => itemBuilder(context, source.items[index], index), childCount: source.items.length),
             ),
-            delegate: SliverChildBuilderDelegate((context, index) => itemBuilder(context, source.items[index], index), childCount: source.items.length),
           ),
         );
       },
     ),
   );
+}
+
+/// Reports all of a padded grid that lies in the scroll cache. [SliverGrid]
+/// reports only up to the end of its last laid-out row, and a scrolled
+/// [SliverPadding] shortens its child's cache by the leading padding. The
+/// unreported rest would pass to the sliver after the grid: with the cache
+/// ending in a gap between rows, the footer would count as near however many
+/// rows are still ahead.
+class _GridCacheExtent extends SingleChildRenderObjectWidget {
+  const _GridCacheExtent({required SliverPadding sliver}) : super(child: sliver);
+
+  @override
+  RenderObject createRenderObject(BuildContext context) => _RenderGridCacheExtent();
+}
+
+class _RenderGridCacheExtent extends RenderProxySliver {
+  @override
+  void performLayout() {
+    super.performLayout();
+    final grid = geometry!;
+    // Rows of a fixed height make the scroll extent exact, never an estimate.
+    // The cache begins at scrollOffset + cacheOrigin.
+    final ahead = grid.scrollExtent - constraints.scrollOffset - constraints.cacheOrigin;
+    geometry = grid.copyWith(cacheExtent: clampDouble(ahead, 0, constraints.remainingCacheExtent));
+  }
 }
 
 class _PagedSliver<T> extends StatefulWidget {
