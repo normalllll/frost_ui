@@ -17,7 +17,7 @@ void main() {
       expect(rig.value.phase, FrostPullRefreshPhase.failed);
 
       rig.start();
-      expect(rig.value.phase, FrostPullRefreshPhase.drag);
+      expect(rig.value.phase, FrostPullRefreshPhase.failed);
       expect(rig.value.extent, FrostPullRefresh.holdExtent);
       rig.update(pixels: 30, delta: 30);
       await _settle(tester);
@@ -43,7 +43,7 @@ void main() {
       final rig = await _Rig.mount(tester);
       await rig.fail();
       rig.start();
-      expect(rig.value.phase, FrostPullRefreshPhase.drag);
+      expect(rig.value.phase, FrostPullRefreshPhase.failed);
       rig.overscroll(-1);
       expect(rig.value.phase, FrostPullRefreshPhase.armed);
       expect(rig.value.extent, greaterThan(FrostPullRefresh.holdExtent));
@@ -99,7 +99,7 @@ void main() {
       await rig.unmount();
     });
 
-    testWidgets('a pull that starts while the done phase retracts takes over from the current extent', (tester) async {
+    testWidgets('a pull that starts during the done phase takes over from the current extent', (tester) async {
       final rig = await _Rig.mount(tester);
       unawaited(rig.state.refresh());
       await _settle(tester);
@@ -110,8 +110,9 @@ void main() {
       final held = rig.value.extent;
       expect(held, greaterThan(0));
 
+      // The result stays named until the pull goes further down.
       rig.start();
-      expect(rig.value.phase, anyOf(FrostPullRefreshPhase.drag, FrostPullRefreshPhase.armed));
+      expect(rig.value.phase, FrostPullRefreshPhase.done);
       expect(rig.value.extent, held);
       await tester.pump(const Duration(milliseconds: 400));
       expect(rig.value.extent, held);
@@ -254,7 +255,9 @@ void main() {
 
 Future<void> _settle(WidgetTester tester) async {
   await tester.pump();
-  await tester.pump(const Duration(milliseconds: 800));
+  for (var i = 0; i < 12; i++) {
+    await tester.pump(const Duration(milliseconds: 100));
+  }
 }
 
 class _Counter extends StatefulWidget {
@@ -333,12 +336,17 @@ class _Rig {
 
   void start() {
     final target = _context();
-    ScrollStartNotification(metrics: _metrics(0), context: target).dispatch(target);
+    ScrollStartNotification(metrics: _metrics(0), context: target, dragDetails: DragStartDetails()).dispatch(target);
   }
 
   void overscroll(double overscroll) {
     final target = _context();
-    OverscrollNotification(metrics: _metrics(0), context: target, overscroll: overscroll).dispatch(target);
+    OverscrollNotification(
+      metrics: _metrics(0),
+      context: target,
+      overscroll: overscroll,
+      dragDetails: DragUpdateDetails(globalPosition: Offset.zero),
+    ).dispatch(target);
   }
 
   void update({required double pixels, required double delta}) {
@@ -353,7 +361,7 @@ class _Rig {
 
   void end() {
     final target = _context();
-    ScrollEndNotification(metrics: _metrics(0), context: target).dispatch(target);
+    ScrollEndNotification(metrics: _metrics(0), context: target, dragDetails: DragEndDetails()).dispatch(target);
   }
 
   /// Refreshes programmatically and fails, leaving the failed hold up.

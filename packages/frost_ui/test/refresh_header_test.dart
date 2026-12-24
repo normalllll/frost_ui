@@ -50,7 +50,11 @@ void main() {
       expect(find.text('L.refreshComplete'), findsOneWidget);
       expect(_icon(testIcons.check), findsOneWidget);
       expect(_icon(testIcons.success), findsNothing);
+      await tester.pump(FrostMotion.hover);
+      await tester.pump();
       expect(find.byType(FrostRefreshDots), findsNothing);
+      expect(find.text('L.refreshComplete'), findsOneWidget);
+      await tester.pump(const Duration(seconds: 1));
       await tester.pump(const Duration(seconds: 1));
 
       await pull.to(90);
@@ -137,6 +141,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 16));
       expect(find.text('L.refreshComplete'), findsOneWidget);
       expect(_icon(testIcons.check), findsOneWidget);
+      await tester.pump(FrostPullRefresh.doneHold);
       await tester.pump(const Duration(milliseconds: 500));
       await tester.pump();
       expect(state.value.value, const FrostPullRefreshValue(phase: FrostPullRefreshPhase.idle, extent: 0));
@@ -227,17 +232,22 @@ class _Pull {
   Future<void> to(double extent) async {
     final target = context();
     if (!_started) {
-      ScrollStartNotification(metrics: _metrics, context: target).dispatch(target);
+      ScrollStartNotification(metrics: _metrics, context: target, dragDetails: DragStartDetails()).dispatch(target);
       _started = true;
     }
-    OverscrollNotification(metrics: _metrics, context: target, overscroll: -2 * (extent - _extent)).dispatch(target);
+    OverscrollNotification(
+      metrics: _metrics,
+      context: target,
+      overscroll: -2 * (extent - _extent),
+      dragDetails: DragUpdateDetails(globalPosition: Offset.zero),
+    ).dispatch(target);
     _extent = extent;
     await tester.pump();
   }
 
   Future<void> release() async {
     final target = context();
-    ScrollEndNotification(metrics: _metrics, context: target).dispatch(target);
+    ScrollEndNotification(metrics: _metrics, context: target, dragDetails: DragEndDetails()).dispatch(target);
     _started = false;
     _extent = 0;
     await tester.pump();

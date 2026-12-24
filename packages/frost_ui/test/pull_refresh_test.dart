@@ -11,9 +11,10 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   group('constants and value', () {
-    test('the thresholds and the failed hold are fixed', () {
+    test('the thresholds and the holds are fixed', () {
       expect(FrostPullRefresh.holdExtent, 56);
       expect(FrostPullRefresh.maxExtent, 120);
+      expect(FrostPullRefresh.doneHold, const Duration(milliseconds: 450));
       expect(FrostPullRefresh.failedHold, const Duration(seconds: 3));
     });
 
@@ -75,7 +76,7 @@ void main() {
       await _unmount(tester);
     });
 
-    testWidgets('moving the finger up during the armed phase starts the refresh', (tester) async {
+    testWidgets('moving the finger back up during the armed phase disarms it, and down again arms it', (tester) async {
       final refresh = _Refresh();
       await tester.pumpWidget(_app(FrostPullRefresh(onRefresh: refresh.call, child: _scroll())));
       final gesture = await _beginPull(tester);
@@ -83,8 +84,11 @@ void main() {
       expect(_value(tester).phase, FrostPullRefreshPhase.armed);
       await _pullBy(tester, gesture, -60);
       await _settle(tester);
-      expect(refresh.calls, 1);
-      expect(_value(tester).phase, FrostPullRefreshPhase.refreshing);
+      expect(refresh.calls, 0);
+      expect(_value(tester).phase, FrostPullRefreshPhase.drag);
+      expect(_value(tester).extent, closeTo(10, 1));
+      await _pullBy(tester, gesture, 240);
+      expect(_value(tester).phase, FrostPullRefreshPhase.armed);
       await gesture.up();
       await _settle(tester);
       expect(refresh.calls, 1);
@@ -147,7 +151,7 @@ void main() {
       await _unmount(tester);
     });
 
-    testWidgets('pushing the content back up past the top while armed starts the refresh', (tester) async {
+    testWidgets('pushing the content back up past the top while armed cancels the pull', (tester) async {
       final refresh = _Refresh();
       await tester.pumpWidget(_app(FrostPullRefresh(onRefresh: refresh.call, child: _scroll())));
       final gesture = await _beginPull(tester);
@@ -157,14 +161,12 @@ void main() {
       // Back through the pulled distance and then 40 more, still without releasing.
       await _pullBy(tester, gesture, -(2 * _value(tester).extent + 40));
       await _settle(tester);
-      expect(refresh.calls, 1);
-      expect(_value(tester).phase, FrostPullRefreshPhase.refreshing);
-      expect(_value(tester).extent, FrostPullRefresh.holdExtent);
+      expect(_value(tester).phase, FrostPullRefreshPhase.idle);
+      expect(_value(tester).extent, 0);
       await gesture.up();
       await _settle(tester);
-      expect(refresh.calls, 1);
-      expect(_value(tester).phase, FrostPullRefreshPhase.refreshing);
-      expect(_value(tester).extent, FrostPullRefresh.holdExtent);
+      expect(refresh.calls, 0);
+      expect(_value(tester).phase, FrostPullRefreshPhase.idle);
       await _unmount(tester);
     });
   });
@@ -330,8 +332,7 @@ void main() {
 
       refresh.last.complete(true);
       await tester.pump();
-      await tester.pump();
-      await tester.pump(const Duration(seconds: 10));
+      await _settle(tester);
       expect(firstDone, isTrue);
       expect(secondDone, isTrue);
       expect(refresh.calls, 1);
@@ -401,7 +402,7 @@ void main() {
   });
 
   group('reduced motion', () {
-    testWidgets('the extent jumps to the hold extent and back to zero within one pump', (tester) async {
+    testWidgets('the extent jumps to the hold extent and back to zero without passing through anything between', (tester) async {
       final refresh = _Refresh();
       await tester.pumpWidget(_app(FrostPullRefresh(onRefresh: refresh.call, child: _scroll()), reduced: true));
       final gesture = await _beginPull(tester);
@@ -415,6 +416,12 @@ void main() {
 
       refresh.last.complete(true);
       await tester.pump();
+      // The success is reading time, not motion: it stays, then goes at once.
+      expect(_value(tester), const FrostPullRefreshValue(phase: FrostPullRefreshPhase.done, extent: FrostPullRefresh.holdExtent));
+      await tester.pump();
+      await tester.pump(FrostPullRefresh.doneHold - const Duration(milliseconds: 20));
+      expect(_value(tester).extent, FrostPullRefresh.holdExtent);
+      await tester.pump(const Duration(milliseconds: 40));
       expect(_value(tester).extent, 0);
       await _settle(tester);
       expect(_value(tester).phase, FrostPullRefreshPhase.idle);
@@ -430,6 +437,12 @@ void main() {
       expect(_value(tester).extent, FrostPullRefresh.holdExtent);
       refresh.last.complete(true);
       await tester.pump();
+      // The success is reading time, not motion: it stays, then goes at once.
+      expect(_value(tester), const FrostPullRefreshValue(phase: FrostPullRefreshPhase.done, extent: FrostPullRefresh.holdExtent));
+      await tester.pump();
+      await tester.pump(FrostPullRefresh.doneHold - const Duration(milliseconds: 20));
+      expect(_value(tester).extent, FrostPullRefresh.holdExtent);
+      await tester.pump(const Duration(milliseconds: 40));
       expect(_value(tester).extent, 0);
       await _settle(tester);
       await _unmount(tester);
@@ -790,10 +803,12 @@ Future<void> _pullAndRelease(WidgetTester tester, double extent) async {
   await tester.pump();
 }
 
-/// Lets a motion finish without crossing the failed hold.
+/// Lets a motion or a success finish without crossing the failed hold.
 Future<void> _settle(WidgetTester tester) async {
   await tester.pump();
-  await tester.pump(const Duration(milliseconds: 800));
+  for (var i = 0; i < 12; i++) {
+    await tester.pump(const Duration(milliseconds: 100));
+  }
 }
 
 Future<void> _unmount(WidgetTester tester) async {
