@@ -72,9 +72,14 @@ class FrostNavigationTile extends StatelessWidget {
     return lerpDouble(_collapsedIconStart, _expandedIconStart, progress)!;
   }
 
+  /// How far the content viewport is shifted to keep the icon on its axis.
+  double _contentOffset(BoxConstraints constraints, double progress) =>
+      expandedLayoutWidth == null ? 0 : -(constraints.maxWidth - _width(constraints, progress)) / 2;
+
   @override
   Widget build(BuildContext context) {
     final tokens = FrostThemeTokens.of(context);
+    final status = FrostDestinationStatus.of(context);
     final amount = progress.clamp(0.0, 1.0);
     final style = FrostTypography.of(context).style(FrostTextRole.callout);
     final expandedHeight = frostControlTextGeometry(
@@ -107,7 +112,9 @@ class FrostNavigationTile extends StatelessWidget {
             child: FrostTooltipVisibility(
               visible: !showsLabel || amount < .5,
               child: FrostTooltip(
-                message: label,
+                // The rail shows a count without its label, and past 99 not in
+                // full; the tooltip says both.
+                message: FrostDestinationStatus.labelOf(context, label),
                 excludeFromSemantics: true,
                 child: Semantics(
                   button: true,
@@ -118,92 +125,113 @@ class FrostNavigationTile extends StatelessWidget {
                   excludeSemantics: true,
                   child: DecoratedBox(
                     decoration: BoxDecoration(color: fill, borderRadius: radius),
-                    child: FrostTouchTarget(
-                      enabled: enabled,
-                      child: FrostClickSurface(
-                        focusNode: focusNode,
-                        shape: FrostClickShape.rounded(radius),
-                        onPressed: onTap,
-                        child: FrostNavigationContent(
-                          expandedWidth: expandedLayoutWidth,
-                          horizontalOffset: expandedLayoutWidth == null ? 0 : -(constraints.maxWidth - _width(constraints, amount)) / 2,
-                          child: Stack(
-                            clipBehavior: Clip.none,
-                            children: [
-                              // Neutral ink and no fill: the accent and the
-                              // filled row belong to the current destination. First, so it
-                              // lies under a wide count.
-                              PositionedDirectional(
-                                start: expandedLayoutWidth == null ? 0 : (constraints.maxWidth - _width(constraints, amount)) / 2,
-                                top: (height - _openerMarkSize.height) / 2,
-                                child: IgnorePointer(
-                                  child: FrostPresence(
-                                    visible: FrostDestinationStatus.of(context)?.openerLabel != null,
-                                    child: SizedBox.fromSize(
-                                      size: _openerMarkSize,
-                                      child: DecoratedBox(
-                                        decoration: BoxDecoration(
-                                          color: tokens.textSecondary,
-                                          borderRadius: BorderRadius.circular(FrostRadius.full(_openerMarkSize.width)),
+                    child: Stack(
+                      fit: StackFit.passthrough,
+                      clipBehavior: Clip.none,
+                      children: [
+                        FrostTouchTarget(
+                          enabled: enabled,
+                          child: FrostClickSurface(
+                            focusNode: focusNode,
+                            shape: FrostClickShape.rounded(radius),
+                            onPressed: onTap,
+                            child: FrostNavigationContent(
+                              expandedWidth: expandedLayoutWidth,
+                              horizontalOffset: _contentOffset(constraints, amount),
+                              child: Stack(
+                                clipBehavior: Clip.none,
+                                children: [
+                                  // Neutral ink and no fill: the accent and the
+                                  // filled row belong to the current destination. First, so it
+                                  // lies under a wide count.
+                                  PositionedDirectional(
+                                    start: -_contentOffset(constraints, amount),
+                                    top: (height - _openerMarkSize.height) / 2,
+                                    child: IgnorePointer(
+                                      child: FrostPresence(
+                                        visible: status?.openerLabel != null,
+                                        child: SizedBox.fromSize(
+                                          size: _openerMarkSize,
+                                          child: DecoratedBox(
+                                            decoration: BoxDecoration(
+                                              color: tokens.textSecondary,
+                                              borderRadius: BorderRadius.circular(FrostRadius.full(_openerMarkSize.width)),
+                                            ),
+                                          ),
                                         ),
                                       ),
                                     ),
                                   ),
-                                ),
-                              ),
-                              if (icon case final graphic?)
-                                PositionedDirectional(
-                                  start: _iconLeft(constraints, amount),
-                                  top: (height - _iconSize) / 2,
-                                  child: ScaleTransition(
-                                    scale: scale,
-                                    child: FrostDestinationStatus.decorateIcon(
-                                      context,
-                                      FrostIcon(graphic, size: _iconSize, color: ink),
-                                      expansion: amount,
-                                    ),
-                                  ),
-                                ),
-                              if (showsLabel && amount > 0)
-                                PositionedDirectional(
-                                  start:
-                                      (physicalIconAxis ? _iconLeft(constraints, amount) : _expandedIconStart) + (icon == null ? 0 : _iconSize + _iconLabelGap),
-                                  end: _labelEndInset,
-                                  top: 0,
-                                  bottom: 0,
-                                  child: Opacity(
-                                    opacity: ((amount - .4) / .6).clamp(0.0, 1.0) * labelOpacity,
-                                    child: LayoutBuilder(
-                                      builder: (context, constraints) => Row(
-                                        children: [
-                                          Expanded(
-                                            child: Align(
-                                              alignment: AlignmentDirectional.centerStart,
-                                              child: FrostSkeletonText(
-                                                child: Text(
-                                                  label,
-                                                  maxLines: 1,
-                                                  softWrap: false,
-                                                  overflow: labelOverflow,
-                                                  style: style.copyWith(color: ink),
-                                                ),
-                                              ),
-                                            ),
-                                          ),
-                                          if (FrostDestinationStatus.of(context) case final status?)
-                                            ConstrainedBox(
-                                              constraints: BoxConstraints(maxWidth: constraints.maxWidth),
-                                              child: FrostDestinationTrailing(status: status, ink: ink),
-                                            ),
-                                        ],
+                                  if (icon case final graphic?)
+                                    PositionedDirectional(
+                                      start: _iconLeft(constraints, amount),
+                                      top: (height - _iconSize) / 2,
+                                      child: ScaleTransition(
+                                        scale: scale,
+                                        child: status != null && status.dot
+                                            ? FrostDestinationStatus.decorateIcon(
+                                                context,
+                                                FrostIcon(graphic, size: _iconSize, color: ink),
+                                                expansion: amount,
+                                              )
+                                            : FrostIcon(graphic, size: _iconSize, color: ink),
                                       ),
                                     ),
-                                  ),
-                                ),
-                            ],
+                                  if (showsLabel && amount > 0)
+                                    PositionedDirectional(
+                                      start:
+                                          (physicalIconAxis ? _iconLeft(constraints, amount) : _expandedIconStart) +
+                                          (icon == null ? 0 : _iconSize + _iconLabelGap),
+                                      end: _labelEndInset,
+                                      top: 0,
+                                      bottom: 0,
+                                      child: Opacity(
+                                        opacity: ((amount - .4) / .6).clamp(0.0, 1.0) * labelOpacity,
+                                        child: LayoutBuilder(
+                                          builder: (context, constraints) => Row(
+                                            children: [
+                                              Expanded(
+                                                child: Align(
+                                                  alignment: AlignmentDirectional.centerStart,
+                                                  child: FrostSkeletonText(
+                                                    child: Text(
+                                                      label,
+                                                      maxLines: 1,
+                                                      softWrap: false,
+                                                      overflow: labelOverflow,
+                                                      style: style.copyWith(color: ink),
+                                                    ),
+                                                  ),
+                                                ),
+                                              ),
+                                              if (status != null)
+                                                ConstrainedBox(
+                                                  constraints: BoxConstraints(maxWidth: constraints.maxWidth),
+                                                  child: FrostDestinationTrailing(status: status, ink: ink),
+                                                ),
+                                            ],
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                ],
+                              ),
+                            ),
                           ),
                         ),
-                      ),
+                        // Outside the row's clip, so the count can use the room beside
+                        // a collapsed item.
+                        if (status != null && !status.dot && icon != null)
+                          PositionedDirectional(
+                            end:
+                                _width(constraints, amount) -
+                                (_iconLeft(constraints, amount) + _contentOffset(constraints, amount)) -
+                                FrostDestinationRailCount.iconStart -
+                                FrostDestinationRailCount.maxWidth,
+                            top: (height - _iconSize) / 2 + FrostDestinationRailCount.iconTop,
+                            child: FrostDestinationRailCount(status: status, expansion: amount),
+                          ),
+                      ],
                     ),
                   ),
                 ),

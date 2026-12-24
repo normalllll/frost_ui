@@ -49,11 +49,11 @@ void main() {
         final icon = tester.getRect(find.byWidgetPredicate((widget) => widget is FrostIcon && widget.icon == _downloads));
         final library = tester.getRect(find.byWidgetPredicate((widget) => widget is FrostIcon && widget.icon == _library));
         normal ??= rect;
-        // The same size as at 1x, centred on the icon's top trailing corner,
-        // and clear of the destination above.
+        // The same size as at 1x, over the icon's top trailing corner, and
+        // clear of the destination above.
         expect(rect.size, normal.size, reason: 'scale $scale');
-        expect(rect.center.dx, moreOrLessEquals(icon.right - 4), reason: 'scale $scale');
-        expect(rect.center.dy, moreOrLessEquals(icon.top + 4), reason: 'scale $scale');
+        expect(rect.left, moreOrLessEquals(icon.right - 6), reason: 'scale $scale');
+        expect(rect.top, moreOrLessEquals(icon.top - 10), reason: 'scale $scale');
         expect(rect.top, greaterThan(library.bottom), reason: 'scale $scale');
       }
     });

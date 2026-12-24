@@ -926,6 +926,7 @@ class _FrostShellState extends State<FrostShell> with SingleTickerProviderStateM
                                                           child: FrostDestinationStatus(
                                                             badge: progress < .5 ? tabs.controller.length : 0,
                                                             badgeTone: FrostCountBadgeTone.neutral,
+                                                            statedInLabel: true,
                                                             progress: null,
                                                             child: FrostNavItem(
                                                               label: label,
