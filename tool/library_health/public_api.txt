@@ -580,7 +580,7 @@ ctor	FrostToolbarMenuButton.new	navigation/toolbar_menu_button.dart	entries,icon
 ctor	FrostToolbarTitle.new	navigation/toolbar.dart	child,key	reviewed:20261103:needed by the input capability, portrait and slot requests
 ctor	FrostTooltip.new	overlays/tooltip.dart	child,excludeFromSemantics,key,message	baseline-20261102
 ctor	FrostTypography.new	foundation/typography.dart	base,monospace,numeric,platform	baseline-20261102
-ctor	FrostVideoFrame.new	media/video_frame.dart	actions,controls,key,moreActions,onFullscreenToggle,onLoopToggle,onMuteToggle,onPlayPause,onSeek,seekPreviewBuilder,state,topLeading,trackDecorationBuilder,video	reviewed:20261119:the frame places the app preview and track decoration so apps keep Frost controls
+ctor	FrostVideoFrame.new	media/video_frame.dart	actions,controls,controlsMode,emphasizesWords,key,moreActions,onControlsChanged,onFullscreenToggle,onLoopToggle,onMuteToggle,onPlayPause,onSeek,seekPreviewBuilder,state,topLeading,trackDecorationBuilder,video	reviewed:20261225:pass: All three are optional with the old behavior as default, and the strip's visibility, laid-out height and clock style cannot be reached from outside the frame.
 ctor	FrostVideoState.new	media/video_state.dart	buffered,buffering,duration,fullscreen,live,looping,muted,playing,position	reviewed:20261119:live is playback state the frame needs to drop seeking and show the live indicator
 ctor	FrostWaterfallGrid.new	layout/waterfall_grid.dart	columns,controller,crossAxisSpacing,itemBuilder,items,key,mainAxisSpacing,maxColumns,minTileWidth,padding,physics,preferredTileWidth,shrinkWrap,sliverHeader	reviewed:20261114:adds the card column rule (as many columns as fit at a minimum width, down to one) to a variable-height waterfall, which no public component gives without an app-side SliverLayoutBuilder rebuilding every scroll frame; consistent with FrostSliverDataGrid.minTileWidth and FrostSliverList.columns
 ctor	FrostWindowCaptionScope.new	layout/window_caption_scope.dart	child,key,systemBackdropActive,systemBackdropAvailable,window	baseline-20261102
@@ -1129,6 +1129,9 @@ member	FrostToolbarPriority.low	navigation/toolbar_item.dart	-	baseline-20261102
 member	FrostToolbarPriority.normal	navigation/toolbar_item.dart	-	baseline-20261102
 member	FrostTypography.of	foundation/typography.dart	-	baseline-20261102
 member	FrostTypography.style	foundation/typography.dart	-	baseline-20261102
+member	FrostVideoControls.automatic	media/video_frame.dart	-	reviewed:20261225:pass: Only the frame owns its idle rule and control strips, so an owner cannot hold them shown or hidden from outside, and the three values are exclusive.
+member	FrostVideoControls.hidden	media/video_frame.dart	-	reviewed:20261225:pass: Only the frame owns its idle rule and control strips, so an owner cannot hold them shown or hidden from outside, and the three values are exclusive.
+member	FrostVideoControls.shown	media/video_frame.dart	-	reviewed:20261225:pass: Only the frame owns its idle rule and control strips, so an owner cannot hold them shown or hidden from outside, and the three values are exclusive.
 member	FrostWaterfallController.reveal	layout/waterfall_grid.dart	-	baseline-20261102
 member	FrostWindowActions.captionState	layout/window_caption_scope.dart	-	baseline-20261102
 member	FrostWindowActions.close	layout/window_caption_scope.dart	-	baseline-20261102
@@ -1166,6 +1169,7 @@ ctor	FrostDefaultTabController.new	controls/tab_bar.dart	animationDuration,child
 ctor	FrostTabController.new	controls/tab_bar.dart	animationDuration,initialIndex,length,vsync	reviewed:20261112:thin TabController subtype; Material stays hidden
 ctor	FrostTabView.new	controls/tab_bar.dart	children,controller,key,physics	reviewed:20261112:TabBarView wrapper; keeps only controller,physics
 enum	FrostThemeMode	foundation/appearance.dart	-	reviewed:20261112:name-compatible Frost enum replaces ThemeMode; records unchanged
+enum	FrostVideoControls	media/video_frame.dart	-	reviewed:20261225:pass: Only the frame owns its idle rule and control strips, so an owner cannot hold them shown or hidden from outside, and the three values are exclusive.
 member	FrostDefaultTabController.maybeOf	controls/tab_bar.dart	-	reviewed:20261112:parity with DefaultTabController.maybeOf; of builds on it
 member	FrostDefaultTabController.of	controls/tab_bar.dart	-	reviewed:20261112:DefaultTabController replacement; required by tab apps
 member	FrostThemeMode.dark	foundation/appearance.dart	-	reviewed:20261112:name-compatible Frost enum replaces ThemeMode; records unchanged

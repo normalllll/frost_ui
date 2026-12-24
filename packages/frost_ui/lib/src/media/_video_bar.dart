@@ -26,6 +26,9 @@ const _commandInset = 5.0;
 const _seekBandBelowTrack = 8.0;
 const _sliderTopClearance = 8.0;
 const _liveDotSize = 6.0;
+// From this frame width, times the text scale, emphasized words are a step
+// larger: every command still has its room there.
+const _largeWordsWidth = 720.0;
 
 /// How long on-media controls stay without input, for video and viewer chrome.
 const frostMediaChromeIdleDelay = Duration(milliseconds: 2500);
@@ -43,18 +46,26 @@ class FrostVideoBar extends StatelessWidget {
     this.total = '',
     this.liveLabel,
     this.custom = const [],
+    this.emphasizesWords = false,
     super.key,
   });
   final Widget play, slider;
+
+  /// See [FrostVideoFrame.emphasizesWords].
+  final bool emphasizesWords;
 
   /// The playback clock. A [liveLabel] replaces it with a live indicator.
   final String current, total;
   final String? liveLabel;
   final List<Widget> trailing, custom;
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => LayoutBuilder(builder: (context, constraints) => _build(context, constraints.maxWidth));
+
+  Widget _build(BuildContext context, double frameWidth) {
     final tokens = FrostThemeTokens.of(context);
-    final style = FrostTypography.of(context).style(FrostTextRole.caption, numeric: true).copyWith(color: tokens.onMediaInk, shadows: frostMediaInkShadows);
+    final wide = frameWidth >= _largeWordsWidth * MediaQuery.textScalerOf(context).scale(1);
+    final role = emphasizesWords && wide ? FrostTextRole.subheadline : FrostTextRole.caption;
+    final style = FrostTypography.of(context).style(role, numeric: true).copyWith(color: tokens.onMediaInk, shadows: frostMediaInkShadows);
     // One numeric phrase prevents current/total from reading as unrelated labels.
     final clock = '$current / $total';
     final inkInset = FrostDensity.of(context).usesPointer ? 4.0 : 12.0;
@@ -89,19 +100,16 @@ class FrostVideoBar extends StatelessWidget {
           );
     final controls = [play, time, ...custom, ...trailing];
     final safe = MediaQuery.paddingOf(context);
+    final start = _commandInset + safe.left, end = _commandInset + safe.right;
     final content = FrostOnMediaChromeScope(
       child: FrostVideoCommandScope(
+        textRole: role,
+        outlinesWords: !emphasizesWords,
         child: Padding(
-          padding: EdgeInsets.only(left: _commandInset + safe.left, right: _commandInset + safe.right, bottom: safe.bottom),
-          child: LayoutBuilder(
-            builder: (context, constraints) => SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: _VideoControlLayout(
-                width: constraints.maxWidth,
-                direction: Directionality.of(context),
-                children: [slider, ...controls],
-              ),
-            ),
+          padding: EdgeInsets.only(left: start, right: end, bottom: safe.bottom),
+          child: SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: _VideoControlLayout(width: math.max(0, frameWidth - start - end), direction: Directionality.of(context), children: [slider, ...controls]),
           ),
         ),
       ),

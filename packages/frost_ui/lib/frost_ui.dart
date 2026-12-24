@@ -116,7 +116,7 @@ export 'src/media/media_stage.dart' show FrostMediaStage;
 export 'src/media/system_chrome.dart';
 export 'src/media/thumbnail.dart' show FrostThumbnail, FrostThumbnailSize;
 export 'src/media/thumbnail_strip.dart' show FrostThumbnailStrip;
-export 'src/media/video_frame.dart' show FrostVideoFrame;
+export 'src/media/video_frame.dart' show FrostVideoControls, FrostVideoFrame;
 export 'src/media/video_state.dart' show FrostVideoState;
 export 'src/motion/layout_crossfade.dart' hide FrostTimedLayoutCrossfade, FrostMotionSize;
 export 'src/motion/page_transition.dart' hide FrostPageTransitionsBuilder, frostOwnedPageTransition, frostPageTransitionsBuilder, frostPlatformPageTransitions;

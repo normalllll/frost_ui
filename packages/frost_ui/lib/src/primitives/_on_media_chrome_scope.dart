@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart' show Theme, ThemeData;
 
 import '../foundation/field_appearance.dart';
 import '../foundation/tokens.dart';
+import '../foundation/typography.dart';
 import '_surroundings.dart';
 
 /// Internal player-strip presentation. A media viewer may still intentionally
@@ -73,8 +74,15 @@ Widget frostWithoutOnMediaChrome(Widget child) => Builder(
 /// Command ink sits near the frame edge while complete native targets remain
 /// inside the player. The top Back/toolbar strip does not inherit this scope.
 class FrostVideoCommandScope extends InheritedWidget {
-  const FrostVideoCommandScope({required super.child, super.key});
-  static bool of(BuildContext context) => context.dependOnInheritedWidgetOfExactType<FrostVideoCommandScope>() != null;
+  const FrostVideoCommandScope({this.textRole = FrostTextRole.caption, this.outlinesWords = true, required super.child, super.key});
+
+  /// The size of the strip's words, the clock included.
+  final FrostTextRole textRole;
+
+  /// Whether a command made of words alone draws its outline.
+  final bool outlinesWords;
+  static FrostVideoCommandScope? maybeOf(BuildContext context) => context.dependOnInheritedWidgetOfExactType<FrostVideoCommandScope>();
+  static bool of(BuildContext context) => maybeOf(context) != null;
   @override
-  bool updateShouldNotify(FrostVideoCommandScope oldWidget) => false;
+  bool updateShouldNotify(FrostVideoCommandScope oldWidget) => textRole != oldWidget.textRole || outlinesWords != oldWidget.outlinesWords;
 }

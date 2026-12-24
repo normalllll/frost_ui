@@ -28,10 +28,11 @@ class FrostMediaButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final mediaInk = FrostThemeTokens.of(context).onMediaInk;
-    final offset = FrostVideoCommandScope.of(context) ? (FrostDensity.of(context).usesPointer ? 4.0 : 12.0) : 0.0;
-    final type = FrostTypography.of(
-      context,
-    ).style(FrostTextRole.caption, tabular: true).copyWith(color: mediaInk, shadows: frostMediaInkShadows);
+    final strip = FrostVideoCommandScope.maybeOf(context);
+    final offset = strip != null ? (FrostDensity.of(context).usesPointer ? 4.0 : 12.0) : 0.0;
+    final type = FrostTypography.of(context)
+        .style(strip?.textRole ?? FrostTextRole.caption, tabular: true)
+        .copyWith(color: mediaInk, shadows: frostMediaInkShadows);
     final chip = !_iconOnly && icon == null;
     Widget ink(Widget child) => Padding(
       padding: EdgeInsets.only(top: offset),
@@ -62,16 +63,18 @@ class FrostMediaButton extends StatelessWidget {
                         minHeight: frostControlTextGeometry(baseHeight: 18, style: type, textScaler: MediaQuery.textScalerOf(context)).height,
                       ),
                       padding: const EdgeInsets.symmetric(horizontal: 5),
-                      decoration: BoxDecoration(
-                        border: Border.all(color: FrostThemeTokens.of(context).onMediaInk.withValues(alpha: .4)),
-                        borderRadius: BorderRadius.circular(4),
-                      ),
+                      decoration: strip?.outlinesWords ?? true
+                          ? BoxDecoration(
+                              border: Border.all(color: mediaInk.withValues(alpha: .4)),
+                              borderRadius: BorderRadius.circular(4),
+                            )
+                          : null,
                       child: Text(label, style: type),
                     )
                   : Text(label, style: type),
             ),
     );
-    if (!FrostVideoCommandScope.of(context)) return control;
+    if (strip == null) return control;
     // The strip keeps its narrow slots. On touch the target reaches its full
     // width through the root layer, and a direct hit on a neighbour stays there.
     Widget slot(double width) => FrostTouchTarget(

@@ -19,6 +19,7 @@ import '../navigation/toolbar.dart';
 import '../overlays/menu_entry.dart';
 import '../primitives/_on_media_chrome_scope.dart';
 import '../primitives/_presence_material.dart';
+import '../primitives/_size_reporter.dart';
 import '../primitives/icon.dart';
 import '../primitives/presence.dart';
 import '_video_bar.dart';
@@ -36,6 +37,19 @@ const _clockZero = '0';
 // The preview floats this far above the slider's centre line, clear of the
 // pressed thumb's radius.
 const _previewClearance = 16.0;
+
+/// Who decides whether the controls of a [FrostVideoFrame] show.
+enum FrostVideoControls {
+  /// The frame: they appear on input and leave after a while without any.
+  automatic,
+
+  /// They stay, for as long as the owner needs them within reach.
+  shown,
+
+  /// They are gone, out of focus and semantics too, whatever the input. The
+  /// frame's shortcuts still work.
+  hidden,
+}
 
 /// Player-free media controls. Give the frame finite width and height; [video]
 /// owns decoding, fitting and playback. Only releasing a seek calls [onSeek].
@@ -55,9 +69,28 @@ class FrostVideoFrame extends StatefulWidget {
     this.moreActions = const [],
     this.seekPreviewBuilder,
     this.trackDecorationBuilder,
+    this.controlsMode = FrostVideoControls.automatic,
+    this.onControlsChanged,
+    this.emphasizesWords = false,
     super.key,
   });
   final Widget video;
+
+  /// Holds the controls shown or hidden, for example while the owner's own
+  /// field lies above them. Back at [FrostVideoControls.automatic] they show,
+  /// as after any input, and leave by the usual rule.
+  final FrostVideoControls controlsMode;
+
+  /// Reports whether the controls show and how much of the frame's bottom they
+  /// take, the safe area included, once for each change and after layout. The
+  /// height stays the last one while the controls are away, and is 0 before
+  /// they were ever laid out.
+  final ValueChanged<({bool shown, double height})>? onControlsChanged;
+
+  /// Sets the words of the bottom controls for reading at a distance: from a
+  /// frame width of 720, times the text scale, they are a step larger, and a
+  /// [FrostMediaButton] of words alone has no outline.
+  final bool emphasizesWords;
 
   /// App-owned Back / page-root actions. Drawn in the top strip, never as a
   /// floating circular control. Use FrostMediaButton for bare media ink.
@@ -105,6 +138,9 @@ class _VideoFrameState extends State<FrostVideoFrame> {
   // The slider's box in frame coordinates, measured outside layout so the
   // preview never reads a box that is still being laid out.
   Rect? _sliderBox;
+  double _barHeight = 0;
+  ({bool shown, double height})? _reported;
+  bool _reporting = false;
   bool get _live => widget.state.live;
   bool get _enabled => FrostControlScope.enabledOf(context);
   double get _duration => math.max(0, widget.state.duration.inMicroseconds / _microsecondsPerSecond);
@@ -112,9 +148,30 @@ class _VideoFrameState extends State<FrostVideoFrame> {
   double get _buffered => (widget.state.buffered.inMicroseconds / _microsecondsPerSecond).clamp(0.0, _duration);
   bool get _keepVisible =>
       !widget.state.playing || widget.state.buffering || _dragging || _barHover || (_barFocus.hasFocus || _topFocus.hasFocus) || _barPointers.isNotEmpty;
+  bool get _heldHidden => widget.controlsMode == FrostVideoControls.hidden;
+  // [_visible] is the frame's own answer; the owner's hold comes before it.
+  bool get _shown => switch (widget.controlsMode) {
+    FrostVideoControls.automatic => _visible,
+    FrostVideoControls.shown => true,
+    FrostVideoControls.hidden => false,
+  };
+  // The controls' height is known only after layout, and the owner may build in
+  // answer to the report.
+  void _report() {
+    if (widget.onControlsChanged == null || _reporting) return;
+    _reporting = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _reporting = false;
+      final now = (shown: _shown, height: _barHeight);
+      if (!mounted || now == _reported) return;
+      _reported = now;
+      widget.onControlsChanged?.call(now);
+    });
+  }
+
   void _schedule() {
     _idle?.cancel();
-    if (_keepVisible || !_visible) return;
+    if (widget.controlsMode != FrostVideoControls.automatic || _keepVisible || !_visible) return;
     _idle = Timer(frostMediaChromeIdleDelay, () {
       if (mounted && !_keepVisible) setState(() => _visible = false);
     });
@@ -128,7 +185,7 @@ class _VideoFrameState extends State<FrostVideoFrame> {
 
   void _toggleControls() {
     _focus.requestFocus();
-    if (_keepVisible) {
+    if (widget.controlsMode != FrostVideoControls.automatic || _keepVisible) {
       _activity();
       return;
     }
@@ -195,6 +252,18 @@ class _VideoFrameState extends State<FrostVideoFrame> {
       _dragging = false;
       _preview = null;
     }
+    if (oldWidget.controlsMode != widget.controlsMode) {
+      _visible = true;
+      if (_heldHidden) {
+        // The controls leave with whatever was happening in them, and nothing
+        // there reports its end once it is gone.
+        _barPointers.clear();
+        _barHover = _dragging = false;
+        _preview = null;
+        if (_barFocus.hasFocus || _topFocus.hasFocus) _focus.requestFocus();
+      }
+      _schedule();
+    }
     // Player clock updates must not restart the pointer's idle countdown.
     if (oldWidget.state.playing != widget.state.playing || oldWidget.state.buffering != widget.state.buffering || cancelledDrag) {
       if (_keepVisible) _visible = true;
@@ -215,6 +284,7 @@ class _VideoFrameState extends State<FrostVideoFrame> {
       FrostMediaButton.icon(label: label, size: size, onPressed: _enabled && action != null ? () => _invoke(action) : null, icon: icon);
   @override
   Widget build(BuildContext context) {
+    _report();
     final labels = FrostScope.labelsOf(context), icons = FrostIconSet.of(context), tokens = FrostThemeTokens.of(context);
     final current = _preview ?? _position;
     final safe = MediaQuery.paddingOf(context);
@@ -242,8 +312,15 @@ class _VideoFrameState extends State<FrostVideoFrame> {
                 max: math.max(1, _duration),
                 semanticLabel: labels.seek,
                 valueLabel: _clock,
-                onChanged: _enabled && _duration > 0 ? (value) => setState(() => _preview = value) : null,
-                onChangeEnd: _seek,
+                onChanged: _enabled && _duration > 0
+                    ? (value) {
+                        // A drag may outlive the controls it began in.
+                        if (!_heldHidden) setState(() => _preview = value);
+                      }
+                    : null,
+                onChangeEnd: (value) {
+                  if (!_heldHidden) _seek(value);
+                },
               ),
             ),
           );
@@ -287,7 +364,7 @@ class _VideoFrameState extends State<FrostVideoFrame> {
                 top: 0,
                 child: FrostPresenceMaterial(
                   child: FrostPresence(
-                    visible: _visible,
+                    visible: _shown,
                     child: FocusScope(
                       node: _topFocus,
                       onFocusChange: (_) => _activity(),
@@ -352,7 +429,7 @@ class _VideoFrameState extends State<FrostVideoFrame> {
               bottom: 0,
               child: FrostPresenceMaterial(
                 child: FrostPresence(
-                  visible: _visible,
+                  visible: _shown,
                   child: FocusScope(
                     node: _barFocus,
                     onFocusChange: (_) => _activity(),
@@ -378,35 +455,42 @@ class _VideoFrameState extends State<FrostVideoFrame> {
                           setState(() => _barHover = false);
                           _schedule();
                         },
-                        child: FrostVideoBar(
-                          play: play,
-                          current: _live ? '' : _clock(current),
-                          total: _live ? '' : _clock(_duration),
-                          liveLabel: _live ? labels.live : null,
-                          slider: slider,
-                          custom: widget.controls,
-                          trailing: [
-                            if (widget.onLoopToggle != null)
-                              FrostButton.iconOnMedia(
-                                icon: icons.repeat,
-                                label: labels.loop,
-                                size: FrostControlSize.compact,
-                                selected: widget.state.looping,
-                                onPressed: _enabled ? () => _invoke(widget.onLoopToggle) : null,
-                              ),
-                            if (widget.onMuteToggle != null)
-                              _button(
-                                widget.state.muted ? icons.volumeOff : icons.volumeOn,
-                                widget.state.muted ? labels.unmute : labels.mute,
-                                widget.onMuteToggle,
-                              ),
-                            if (widget.onFullscreenToggle != null)
-                              _button(
-                                widget.state.fullscreen ? icons.exitFullscreen : icons.fullscreen,
-                                widget.state.fullscreen ? labels.exitFullscreen : labels.fullscreen,
-                                widget.onFullscreenToggle,
-                              ),
-                          ],
+                        child: FrostSizeReporter(
+                          onSize: (size) {
+                            _barHeight = size.height;
+                            _report();
+                          },
+                          child: FrostVideoBar(
+                            emphasizesWords: widget.emphasizesWords,
+                            play: play,
+                            current: _live ? '' : _clock(current),
+                            total: _live ? '' : _clock(_duration),
+                            liveLabel: _live ? labels.live : null,
+                            slider: slider,
+                            custom: widget.controls,
+                            trailing: [
+                              if (widget.onLoopToggle != null)
+                                FrostButton.iconOnMedia(
+                                  icon: icons.repeat,
+                                  label: labels.loop,
+                                  size: FrostControlSize.compact,
+                                  selected: widget.state.looping,
+                                  onPressed: _enabled ? () => _invoke(widget.onLoopToggle) : null,
+                                ),
+                              if (widget.onMuteToggle != null)
+                                _button(
+                                  widget.state.muted ? icons.volumeOff : icons.volumeOn,
+                                  widget.state.muted ? labels.unmute : labels.mute,
+                                  widget.onMuteToggle,
+                                ),
+                              if (widget.onFullscreenToggle != null)
+                                _button(
+                                  widget.state.fullscreen ? icons.exitFullscreen : icons.fullscreen,
+                                  widget.state.fullscreen ? labels.exitFullscreen : labels.fullscreen,
+                                  widget.onFullscreenToggle,
+                                ),
+                            ],
+                          ),
                         ),
                       ),
                     ),

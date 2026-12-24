@@ -19,6 +19,7 @@ import '../motion/layout_crossfade.dart';
 import '../motion/spring.dart';
 import '../overlays/dialogs.dart';
 import '../primitives/_inline_or_below.dart';
+import '../primitives/_size_reporter.dart';
 import '../primitives/icon.dart';
 import '../primitives/status_glyph.dart';
 import '../primitives/surface.dart';
@@ -957,7 +958,7 @@ class _StackedCardState extends State<_StackedCard> with SingleTickerProviderSta
           ),
           child: child,
         ),
-        child: _SizeReporter(
+        child: FrostSizeReporter(
           onSize: widget.onSize,
           child: _CardMarker(
             child: Focus(
@@ -1047,30 +1048,6 @@ class _ToastSurface extends StatelessWidget {
     reduceTransparency: true,
     child: FrostSurface(role: FrostSurfaceRole.overlay, borderRadius: borderRadius, child: child),
   );
-}
-
-class _SizeReporter extends SingleChildRenderObjectWidget {
-  const _SizeReporter({required this.onSize, required super.child});
-
-  final ValueChanged<Size> onSize;
-
-  @override
-  RenderObject createRenderObject(BuildContext context) => _RenderSizeReporter(onSize);
-
-  @override
-  void updateRenderObject(BuildContext context, _RenderSizeReporter renderObject) => renderObject.onSize = onSize;
-}
-
-class _RenderSizeReporter extends RenderProxyBox {
-  _RenderSizeReporter(this.onSize);
-
-  ValueChanged<Size> onSize;
-
-  @override
-  void performLayout() {
-    super.performLayout();
-    onSize(size);
-  }
 }
 
 // ---------------------------------------------------------------------------
