@@ -117,6 +117,27 @@ class FrostSliverDataWaterfallGrid<T> extends StatelessWidget {
   );
 }
 
+/// A first row of fewer, larger cards above the ordinary rows of a
+/// [FrostSliverDataGrid]. Its items are the first of the source: the ordinary
+/// rows go on with the next index, on the same outer edges and spacing.
+@immutable
+class FrostGridLeadRow<T> {
+  const FrostGridLeadRow({required this.columns, required this.tileHeight, required this.itemBuilder});
+
+  /// The row's tile count, from the count of the ordinary columns at the
+  /// grid's width. Zero shows no such row at that width. With fewer items than
+  /// the count the rest of the row stays empty.
+  final int Function(int columns) columns;
+
+  /// As [FrostSliverDataGrid.tileHeight], for this row's wider tiles.
+  final double Function(BuildContext context, double tileWidth) tileHeight;
+
+  /// Builds the row's items, with their index in the source. An item moves
+  /// between this row and the ordinary ones as the columns change, and keeps its
+  /// State when both builders return the same widget type and key for it.
+  final FrostLoadingItemBuilder<T> itemBuilder;
+}
+
 /// Equal-height cards in fixed rows; the footer always spans the whole row.
 class FrostSliverDataGrid<T> extends StatelessWidget {
   const FrostSliverDataGrid({
@@ -127,6 +148,7 @@ class FrostSliverDataGrid<T> extends StatelessWidget {
     required this.minTileWidth,
     required this.tileHeight,
     this.spacing = FrostGap.grid,
+    this.leadRow,
     super.key,
   });
   final FrostListSource<T> source;
@@ -138,11 +160,20 @@ class FrostSliverDataGrid<T> extends StatelessWidget {
   final Widget? empty;
   final double minTileWidth, spacing;
   final double Function(BuildContext context, double tileWidth) tileHeight;
-  static ({EdgeInsets padding, int columns, double tileWidth}) geometry(
+
+  /// A first row of fewer, larger cards. Null, the default, gives every item
+  /// the ordinary columns.
+  final FrostGridLeadRow<T>? leadRow;
+
+  /// What the grid lays out in [crossAxisExtent], for a loading skeleton of the
+  /// same shape. Pass the lead row's [FrostGridLeadRow.columns] as
+  /// [leadColumns]; without a lead row at this width both of its values are 0.
+  static ({EdgeInsets padding, int columns, double tileWidth, int leadColumns, double leadTileWidth}) geometry(
     BuildContext context,
     double crossAxisExtent, {
     required double minTileWidth,
     double spacing = FrostGap.grid,
+    int Function(int columns)? leadColumns,
   }) {
     final padding = frostBrowseGridPadding(context, crossAxisExtent);
     final width = crossAxisExtent - padding.horizontal;
@@ -152,7 +183,10 @@ class FrostSliverDataGrid<T> extends StatelessWidget {
       gap: spacing,
       textScale: MediaQuery.textScalerOf(context).scale(14) / 14,
     );
-    return (padding: padding, columns: count, tileWidth: (width - spacing * (count - 1)) / count);
+    double tileWidth(int columns) => (width - spacing * (columns - 1)) / columns;
+    final lead = leadColumns?.call(count) ?? 0;
+    assert(lead >= 0, 'A lead row takes a tile count of zero or more.');
+    return (padding: padding, columns: count, tileWidth: tileWidth(count), leadColumns: lead, leadTileWidth: lead == 0 ? 0 : tileWidth(lead));
   }
 
   @override
@@ -163,24 +197,79 @@ class FrostSliverDataGrid<T> extends StatelessWidget {
     autoLoadMore: true,
     contentBuilder: (_) => FrostCrossAxisSliverBuilder(
       builder: (context, crossAxisExtent) {
-        final layout = geometry(context, crossAxisExtent, minTileWidth: minTileWidth, spacing: spacing);
+        final leadRow = this.leadRow;
+        final layout = geometry(context, crossAxisExtent, minTileWidth: minTileWidth, spacing: spacing, leadColumns: leadRow?.columns);
+        SliverGridDelegateWithFixedCrossAxisCount rows(int columns, double height) =>
+            SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: columns, crossAxisSpacing: spacing, mainAxisSpacing: spacing, mainAxisExtent: height);
+        final ordinary = rows(layout.columns, tileHeight(context, layout.tileWidth));
+        final leads = layout.leadColumns;
         return _GridCacheExtent(
           sliver: SliverPadding(
             padding: layout.padding,
             sliver: SliverGrid(
-              gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: layout.columns,
-                crossAxisSpacing: spacing,
-                mainAxisSpacing: spacing,
-                mainAxisExtent: tileHeight(context, layout.tileWidth),
+              gridDelegate: leads == 0 ? ordinary : _LeadRowDelegate(lead: rows(leads, leadRow!.tileHeight(context, layout.leadTileWidth)), rows: ordinary),
+              // One child list for both kinds of row, so an item keeps its
+              // element when the columns change which row holds it.
+              delegate: SliverChildBuilderDelegate(
+                (context, index) => (index < leads ? leadRow!.itemBuilder : itemBuilder)(context, source.items[index], index),
+                childCount: source.items.length,
               ),
-              delegate: SliverChildBuilderDelegate((context, index) => itemBuilder(context, source.items[index], index), childCount: source.items.length),
             ),
           ),
         );
       },
     ),
   );
+}
+
+/// One row laid out by [lead], then the rest of the items by [rows].
+class _LeadRowDelegate extends SliverGridDelegate {
+  const _LeadRowDelegate({required this.lead, required this.rows});
+  final SliverGridDelegateWithFixedCrossAxisCount lead, rows;
+
+  @override
+  SliverGridLayout getLayout(SliverConstraints constraints) => _LeadRowLayout(
+    lead: lead.getLayout(constraints),
+    rows: rows.getLayout(constraints),
+    leadCount: lead.crossAxisCount,
+    rowsStart: lead.mainAxisExtent! + rows.mainAxisSpacing,
+  );
+
+  @override
+  bool shouldRelayout(_LeadRowDelegate oldDelegate) => lead.shouldRelayout(oldDelegate.lead) || rows.shouldRelayout(oldDelegate.rows);
+}
+
+class _LeadRowLayout extends SliverGridLayout {
+  const _LeadRowLayout({required this.lead, required this.rows, required this.leadCount, required this.rowsStart});
+  final SliverGridLayout lead, rows;
+  final int leadCount;
+
+  /// Where the ordinary rows begin.
+  final double rowsStart;
+
+  @override
+  int getMinChildIndexForScrollOffset(double scrollOffset) =>
+      scrollOffset < rowsStart ? 0 : leadCount + rows.getMinChildIndexForScrollOffset(scrollOffset - rowsStart);
+
+  @override
+  int getMaxChildIndexForScrollOffset(double scrollOffset) =>
+      scrollOffset <= rowsStart ? leadCount - 1 : leadCount + rows.getMaxChildIndexForScrollOffset(scrollOffset - rowsStart);
+
+  @override
+  SliverGridGeometry getGeometryForChildIndex(int index) {
+    if (index < leadCount) return lead.getGeometryForChildIndex(index);
+    final tile = rows.getGeometryForChildIndex(index - leadCount);
+    return SliverGridGeometry(
+      scrollOffset: rowsStart + tile.scrollOffset,
+      crossAxisOffset: tile.crossAxisOffset,
+      mainAxisExtent: tile.mainAxisExtent,
+      crossAxisExtent: tile.crossAxisExtent,
+    );
+  }
+
+  @override
+  double computeMaxScrollOffset(int childCount) =>
+      childCount <= leadCount ? lead.computeMaxScrollOffset(childCount) : rowsStart + rows.computeMaxScrollOffset(childCount - leadCount);
 }
 
 /// Reports all of a padded grid that lies in the scroll cache. [SliverGrid]
