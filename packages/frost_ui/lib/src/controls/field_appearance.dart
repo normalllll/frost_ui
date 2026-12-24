@@ -5,6 +5,7 @@ import '../foundation/control_scope.dart';
 import '../foundation/field_appearance.dart';
 import '../foundation/tokens.dart';
 import '../primitives/_on_media_chrome_scope.dart';
+import '../primitives/_surroundings.dart';
 
 export '../foundation/field_appearance.dart' show FrostFieldAppearance;
 
@@ -45,7 +46,7 @@ class FrostFieldScope extends StatelessWidget {
               media,
             ],
           ),
-          child: content,
+          child: FrostPageTheme(theme: FrostPageTheme.of(context), child: FrostSurroundings.repeat(content)),
         ),
       );
     } else if (FrostOnMediaChromeScope.inkOf(context) != null) {

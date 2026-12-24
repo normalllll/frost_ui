@@ -7,6 +7,7 @@ import '../controls/_form_submit.dart';
 import '../foundation/metrics.dart';
 import '../layout/_caption_search_scope.dart';
 import '../motion/_material_reveal.dart';
+import '../primitives/brightness_scope.dart';
 import '_anchored_panel_layout.dart';
 import '_menu_panel.dart';
 import '_menu_target.dart';
@@ -325,25 +326,27 @@ class _AppMenuAnchorState extends State<FrostMenuHost> with SingleTickerProvider
           await done;
           return true;
         },
-        child: _AnchoredMenu(
-          info: RawMenuOverlayInfo(
-            anchorRect: FrostMenuTarget.rectOf(context) ?? info.anchorRect,
-            overlaySize: info.overlaySize,
-            tapRegionGroupId: info.tapRegionGroupId,
-            position: info.position,
+        child: frostOverlaySurroundings(
+          _AnchoredMenu(
+            info: RawMenuOverlayInfo(
+              anchorRect: FrostMenuTarget.rectOf(context) ?? info.anchorRect,
+              overlaySize: info.overlaySize,
+              tapRegionGroupId: info.tapRegionGroupId,
+              position: info.position,
+            ),
+            offset: frostAnchoredPanelGap,
+            reveal: _reveal,
+            revealHandle: _glass,
+            host: this,
+            closing: () => _closing,
+            focusNode: _menuFocus,
+            onDismiss: _dismiss,
+            onClose: _controller.close,
+            entries: widget.entries,
+            triggerWidth: FrostMenuTarget.matchesWidthOf(context) ? (FrostMenuTarget.rectOf(context) ?? info.anchorRect).width : null,
+            panelBuilder: widget.panelBuilder,
+            side: _side,
           ),
-          offset: frostAnchoredPanelGap,
-          reveal: _reveal,
-          revealHandle: _glass,
-          host: this,
-          closing: () => _closing,
-          focusNode: _menuFocus,
-          onDismiss: _dismiss,
-          onClose: _controller.close,
-          entries: widget.entries,
-          triggerWidth: FrostMenuTarget.matchesWidthOf(context) ? (FrostMenuTarget.rectOf(context) ?? info.anchorRect).width : null,
-          panelBuilder: widget.panelBuilder,
-          side: _side,
         ),
       ),
       builder: (context, controller, _) {

@@ -9,6 +9,7 @@ import '../feedback/skeleton.dart';
 import '../layout/auto_scaffold.dart';
 import '../media/system_chrome.dart';
 import '../surface/_window_background.dart';
+import '_app_themes.dart';
 import 'appearance.dart';
 import 'density.dart';
 import 'input_feedback.dart';
@@ -105,55 +106,60 @@ class _FrostAppBodyState extends State<_FrostAppBody> {
       density: density,
       reducedMotion: reduced,
     ));
+    final light = theme(Brightness.light), dark = theme(Brightness.dark);
     return FrostScope(
       config: config,
       reduceTransparency: widget.reduceTransparency,
-      child: MaterialApp.router(
-        title: app.title,
-        routerConfig: app.routerConfig,
-        debugShowCheckedModeBanner: app.debugShowCheckedModeBanner,
-        theme: theme(Brightness.light),
-        darkTheme: theme(Brightness.dark),
-        themeMode: switch (selected.mode) {
-          FrostThemeMode.system => ThemeMode.system,
-          FrostThemeMode.light => ThemeMode.light,
-          FrostThemeMode.dark => ThemeMode.dark,
-        },
-        themeAnimationDuration: reduced ? Duration.zero : FrostMotion.layoutFade,
-        themeAnimationCurve: Curves.easeInOutCubic,
-        locale: locale,
-        supportedLocales: app.supportedLocales,
-        localizationsDelegates: [...?app.localizationsDelegates, ...GlobalMaterialLocalizations.delegates],
-        builder: (context, child) {
-          final data = MediaQuery.of(context);
-          final targetBrightness = switch (selected.mode) {
-            FrostThemeMode.light => Brightness.light,
-            FrostThemeMode.dark => Brightness.dark,
-            FrostThemeMode.system => data.platformBrightness,
-          };
-          return MediaQuery(
-            data: data.copyWith(disableAnimations: reduced, textScaler: inheritedMedia?.textScaler ?? data.textScaler),
-            child: AnnotatedRegion<SystemUiOverlayStyle>(
-              value: frostSystemOverlayStyle(FrostThemeTokens.of(context)),
-              child: SkeletonizerConfig(
-                data: frostSkeletonConfig(context),
-                child: FrostLayoutScope(
-                  // Above the toasts, whose buttons also take the touch-sized region.
-                  child: FrostInputFeedback(
-                    child: FrostToastHost(
-                      child: FrostAmbientThemeScope(
-                        tokens: config.palettes.palette(targetBrightness, selected.effectiveToneFor(targetBrightness), selected.accentFor(targetBrightness)),
-                        child: FrostMediaSystemChromeHost(
-                          child: Builder(builder: (context) => builder?.call(context, child) ?? child ?? const SizedBox.shrink()),
+      child: FrostAppThemes(
+        light: light,
+        dark: dark,
+        child: MaterialApp.router(
+          title: app.title,
+          routerConfig: app.routerConfig,
+          debugShowCheckedModeBanner: app.debugShowCheckedModeBanner,
+          theme: light,
+          darkTheme: dark,
+          themeMode: switch (selected.mode) {
+            FrostThemeMode.system => ThemeMode.system,
+            FrostThemeMode.light => ThemeMode.light,
+            FrostThemeMode.dark => ThemeMode.dark,
+          },
+          themeAnimationDuration: reduced ? Duration.zero : FrostMotion.layoutFade,
+          themeAnimationCurve: Curves.easeInOutCubic,
+          locale: locale,
+          supportedLocales: app.supportedLocales,
+          localizationsDelegates: [...?app.localizationsDelegates, ...GlobalMaterialLocalizations.delegates],
+          builder: (context, child) {
+            final data = MediaQuery.of(context);
+            final targetBrightness = switch (selected.mode) {
+              FrostThemeMode.light => Brightness.light,
+              FrostThemeMode.dark => Brightness.dark,
+              FrostThemeMode.system => data.platformBrightness,
+            };
+            return MediaQuery(
+              data: data.copyWith(disableAnimations: reduced, textScaler: inheritedMedia?.textScaler ?? data.textScaler),
+              child: AnnotatedRegion<SystemUiOverlayStyle>(
+                value: frostSystemOverlayStyle(FrostThemeTokens.of(context)),
+                child: SkeletonizerConfig(
+                  data: frostSkeletonConfig(context),
+                  child: FrostLayoutScope(
+                    // Above the toasts, whose buttons also take the touch-sized region.
+                    child: FrostInputFeedback(
+                      child: FrostToastHost(
+                        child: FrostAmbientThemeScope(
+                          tokens: config.palettes.palette(targetBrightness, selected.effectiveToneFor(targetBrightness), selected.accentFor(targetBrightness)),
+                          child: FrostMediaSystemChromeHost(
+                            child: Builder(builder: (context) => builder?.call(context, child) ?? child ?? const SizedBox.shrink()),
+                          ),
                         ),
                       ),
                     ),
                   ),
                 ),
               ),
-            ),
-          );
-        },
+            );
+          },
+        ),
       ),
     );
   }

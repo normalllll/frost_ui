@@ -4,6 +4,6 @@ import 'package:flutter/foundation.dart';
 FlutterError frostMissingThemeError(String what) => FlutterError.fromParts([
   ErrorSummary('No $what found: this widget needs a Frost theme above it.'),
   ErrorHint(
-    'Build the app with FrostApp.router or the theme with FrostTheme.build. A plain Theme(data: ...) inside the app hides the Frost theme from its subtree.',
+    'Build the app with FrostApp.router or the theme with FrostTheme.build. A plain Theme(data: ...) inside the app hides the Frost theme from its subtree; a part of a page with its own brightness uses FrostBrightnessScope.',
   ),
 ]);

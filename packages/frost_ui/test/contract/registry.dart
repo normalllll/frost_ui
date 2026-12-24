@@ -165,6 +165,7 @@ const _style = [
 
 const _scope = [
   // Environment components; they paint nothing of their own or need a native window
+  'FrostBrightnessScope',
   'FrostChromeActiveBody',
   'FrostAmbientBackdropHost',
   'FrostControlScope',

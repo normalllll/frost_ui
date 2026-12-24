@@ -21,6 +21,14 @@ class FrostWindowBackgroundScope extends InheritedWidget {
     this.fade,
     super.key,
   });
+
+  /// The values of [other], or those of a window without any scope.
+  FrostWindowBackgroundScope.copy(FrostWindowBackgroundScope? other, {required super.child, super.key})
+    : hasAmbient = other?.hasAmbient ?? false,
+      forceSolidBase = other?.forceSolidBase ?? false,
+      _background = other?._background,
+      _ambientWeight = other?._ambientWeight ?? 1,
+      fade = other?.fade;
   final bool hasAmbient;
   final bool forceSolidBase;
   final Color? _background;

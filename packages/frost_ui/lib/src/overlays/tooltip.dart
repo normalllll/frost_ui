@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+
 import 'package:flutter/widgets.dart';
 
 import '../foundation/metrics.dart';
@@ -6,6 +7,7 @@ import '../foundation/radius.dart';
 import '../foundation/scope.dart';
 import '../foundation/tokens.dart';
 import '../foundation/typography.dart';
+import '../primitives/brightness_scope.dart';
 import '../primitives/surface.dart';
 import '../primitives/text.dart';
 import '../surface/_window_background.dart';
@@ -51,45 +53,49 @@ class FrostTooltip extends StatelessWidget {
           (below + tooltip.height <= room.height ? below : above).clamp(0, math.max(0, room.height - tooltip.height)).toDouble(),
         );
       },
-      tooltipBuilder: (context, animation) {
-        final tokens = FrostThemeTokens.of(context);
-        final radius = BorderRadius.circular(FrostRadius.xs);
-        final side = BorderSide(color: tokens.edgeHairline, width: 1 / MediaQuery.devicePixelRatioOf(context));
-        final shape = FrostScope.configOf(context).continuousCorners
-            ? RoundedSuperellipseBorder(borderRadius: radius, side: side)
-            : RoundedRectangleBorder(borderRadius: radius, side: side);
-        return FadeTransition(
-          opacity: animation,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: _maximumWidth),
-            child: DecoratedBox(
-              decoration: ShapeDecoration(
-                shape: shape.copyWith(side: BorderSide.none),
-                // No soft shadow over a system material; see frostShowsSystemMaterial.
-                shadows: frostShowsSystemMaterial(context) ? null : [...tokens.shadowAmbient, ...tokens.shadowContact],
-              ),
-              child: DecoratedBox(
-                position: DecorationPosition.foreground,
-                decoration: ShapeDecoration(shape: shape),
-                child: FrostSurfaceScope(
-                  isGlass: false,
-                  background: tokens.surfaceRaised,
+      tooltipBuilder: (_, animation) => frostOverlaySurroundings(
+        Builder(
+          builder: (context) {
+            final tokens = FrostThemeTokens.of(context);
+            final radius = BorderRadius.circular(FrostRadius.xs);
+            final side = BorderSide(color: tokens.edgeHairline, width: 1 / MediaQuery.devicePixelRatioOf(context));
+            final shape = FrostScope.configOf(context).continuousCorners
+                ? RoundedSuperellipseBorder(borderRadius: radius, side: side)
+                : RoundedRectangleBorder(borderRadius: radius, side: side);
+            return FadeTransition(
+              opacity: animation,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: _maximumWidth),
+                child: DecoratedBox(
+                  decoration: ShapeDecoration(
+                    shape: shape.copyWith(side: BorderSide.none),
+                    // No soft shadow over a system material; see frostShowsSystemMaterial.
+                    shadows: frostShowsSystemMaterial(context) ? null : [...tokens.shadowAmbient, ...tokens.shadowContact],
+                  ),
                   child: DecoratedBox(
-                    decoration: ShapeDecoration(
-                      color: tokens.surfaceRaised,
-                      shape: shape.copyWith(side: BorderSide.none),
-                    ),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: _horizontalInset, vertical: _verticalInset),
-                      child: FrostText(message, role: FrostTextRole.footnote, tone: FrostTextTone.primary),
+                    position: DecorationPosition.foreground,
+                    decoration: ShapeDecoration(shape: shape),
+                    child: FrostSurfaceScope(
+                      isGlass: false,
+                      background: tokens.surfaceRaised,
+                      child: DecoratedBox(
+                        decoration: ShapeDecoration(
+                          color: tokens.surfaceRaised,
+                          shape: shape.copyWith(side: BorderSide.none),
+                        ),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: _horizontalInset, vertical: _verticalInset),
+                          child: FrostText(message, role: FrostTextRole.footnote, tone: FrostTextTone.primary),
+                        ),
+                      ),
                     ),
                   ),
                 ),
               ),
-            ),
-          ),
-        );
-      },
+            );
+          },
+        ),
+      ),
       child: child,
     );
   }

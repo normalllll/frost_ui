@@ -16,6 +16,7 @@ class	FrostBackIntent	navigation/back.dart	-	baseline-20261102
 class	FrostBadge	display/badge.dart	-	baseline-20261102
 class	FrostBleed	primitives/keyline.dart	-	baseline-20261102
 class	FrostBleedSnap	primitives/keyline.dart	-	baseline-20261102
+class	FrostBrightnessScope	primitives/brightness_scope.dart	-	reviewed:20261225:pass: minimal brightness scope provides local app themes while preserving state and surrounding overlay appearance, which existing public components cannot compose
 class	FrostButton	controls/buttons.dart	-	baseline-20261102
 class	FrostCaptionColors	foundation/tokens.dart	-	baseline-20261102
 class	FrostCaptionMetrics	navigation/window_caption.dart	-	baseline-20261102
@@ -290,6 +291,7 @@ ctor	FrostBackIntent.new	navigation/back.dart	-	baseline-20261102
 ctor	FrostBadge.new	display/badge.dart	icon,key,label,style,textRole,tone	baseline-20261102
 ctor	FrostBleed.new	primitives/keyline.dart	amount,child,key	baseline-20261102
 ctor	FrostBleedSnap.new	primitives/keyline.dart	end,start	baseline-20261102
+ctor	FrostBrightnessScope.new	primitives/brightness_scope.dart	brightness,child,key	reviewed:20261225:pass: minimal brightness scope provides local app themes while preserving state and surrounding overlay appearance, which existing public components cannot compose
 ctor	FrostButton.icon	controls/buttons.dart	edgeAlignment,icon,key,label,onPressed,role,selected,shape,size,state,tooltip	baseline-20261102
 ctor	FrostButton.iconFilled	controls/buttons.dart	icon,key,label,onPressed,role,selected,shape,size,state,tooltip	baseline-20261102
 ctor	FrostButton.iconOnMedia	controls/buttons.dart	icon,key,label,onPressed,role,selected,shape,size,state,tooltip	baseline-20261102

@@ -21,6 +21,7 @@ import '../overlays/_anchored_panel_layout.dart';
 import '../overlays/_popover_surface.dart';
 import '../overlays/adaptive_panel.dart';
 import '../primitives/_directional_icon.dart';
+import '../primitives/brightness_scope.dart';
 import '../primitives/keyline.dart';
 import '../primitives/presence.dart';
 import '_field_clear_button.dart';
@@ -806,7 +807,7 @@ class _SuggestingSearchInputState extends State<_SuggestingSearchInput> {
       child: OverlayPortal.overlayChildLayoutBuilder(
         controller: _overlay,
         overlayChildBuilder: (context, info) => switch (_placement) {
-          _Placement.overlay => _panel(context, info),
+          _Placement.overlay => frostOverlaySurroundings(Builder(builder: (context) => _panel(context, info))),
           _Placement.body => _bodyPanel(context, info),
           _Placement.inline => const SizedBox.shrink(),
         },

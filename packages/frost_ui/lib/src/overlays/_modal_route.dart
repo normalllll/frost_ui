@@ -8,9 +8,9 @@ import '../foundation/control_scope.dart';
 import '../foundation/metrics.dart';
 import '../foundation/scope.dart';
 import '../foundation/sizes.dart';
-import '../foundation/tokens.dart';
 import '../motion/_material_reveal.dart';
 import '../motion/spring.dart';
+import '../primitives/_surroundings.dart';
 import 'overlay_region.dart';
 import 'panel_action.dart';
 
@@ -75,7 +75,7 @@ Future<T?> pushFrostModal<T>({
       bottomSheet: bottomSheet,
       reducedMotion: sourceMedia.disableAnimations,
       barrierDismissible: barrierDismissible,
-      barrierColor: barrierColor ?? FrostThemeTokens.of(context).onMediaScrim,
+      barrierColor: barrierColor ?? FrostSurroundings.tokensOf(context).onMediaScrim,
       barrierLabel: FrostScope.labelsOf(context).dismiss,
       pageBuilder: (routeContext, _, _) => themes.wrap(
         FrostScope(

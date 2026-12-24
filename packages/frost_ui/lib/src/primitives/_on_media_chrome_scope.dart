@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart' show Theme, ThemeData;
 
 import '../foundation/field_appearance.dart';
 import '../foundation/tokens.dart';
+import '_surroundings.dart';
 
 /// Internal player-strip presentation. A media viewer may still intentionally
 /// use circular scrim controls; the player's continuous gradient owns contrast.
@@ -18,7 +19,9 @@ class FrostMediaControlsScope extends InheritedWidget {
 /// It adds no surface; use FrostSurface with the onMediaChrome role for a panel.
 class FrostOnMediaChromeScope extends InheritedWidget {
   const FrostOnMediaChromeScope({this.originalTheme, required super.child, super.key}) : _enabled = true;
-  const FrostOnMediaChromeScope._without({required super.child}) : _enabled = false, originalTheme = null;
+
+  /// Subtree in the palette of its own theme, with nothing to restore.
+  const FrostOnMediaChromeScope.none({required super.child, super.key}) : _enabled = false, originalTheme = null;
   final bool _enabled;
   final ThemeData? originalTheme;
   static ThemeData? originalThemeOf(BuildContext context) => context.dependOnInheritedWidgetOfExactType<FrostOnMediaChromeScope>()?.originalTheme;
@@ -56,9 +59,9 @@ Widget frostWithoutOnMediaChrome(Widget child) => Builder(
   builder: (context) {
     final original = context.dependOnInheritedWidgetOfExactType<FrostOnMediaChromeScope>()?.originalTheme;
     final appearance = context.dependOnInheritedWidgetOfExactType<FrostFieldAppearanceData>()?.appearance;
-    final restored = original == null ? child : Theme(data: original, child: child);
+    final restored = original == null ? child : Theme(data: original, child: FrostSurroundings.repeat(child));
     return FrostChromeOverMedia.none(
-      child: FrostOnMediaChromeScope._without(
+      child: FrostOnMediaChromeScope.none(
         // Only media restoration needs an appearance barrier. Ordinary surfaces
         // must preserve explicit scopes and allow search's own subtle default.
         child: original != null || appearance == FrostFieldAppearance.onMedia ? FrostFieldAppearanceData(appearance: null, child: restored) : restored,

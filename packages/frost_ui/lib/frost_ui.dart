@@ -146,6 +146,7 @@ export 'src/overlays/panel_bleed.dart' show FrostPanelBleed;
 export 'src/overlays/popover.dart' show FrostPopover;
 export 'src/overlays/sheet.dart' show FrostSheetDetent, FrostSheetPresentation, showFrostSheet;
 export 'src/overlays/tooltip.dart' hide FrostTooltipVisibility, FrostTooltipX;
+export 'src/primitives/brightness_scope.dart' show FrostBrightnessScope;
 export 'src/primitives/click_surface.dart';
 export 'src/primitives/divider.dart';
 export 'src/primitives/glyph.dart' show FrostLeading, FrostGlyph;
