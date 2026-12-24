@@ -156,6 +156,11 @@ class FrostShellSecondary {
   /// [FrostShell.selectedIndex]. While it is set the sidebar highlights no
   /// primary destination.
   final int? selectedIndex;
+
+  /// Called after the shell has removed every page and modal above the
+  /// [FrostShellDestination] page. Choosing [selectedIndex] again with
+  /// [FrostShell.atDestinationRoot] true keeps the page as it is and calls
+  /// nothing; a page pushed above it is left for its root as usual.
   final ValueChanged<int> onSelected;
 }
 
@@ -527,9 +532,14 @@ class _FrostShellState extends State<FrostShell> with SingleTickerProviderStateM
 
   void _selectSecondary(int index) {
     if (_confirming) return;
-    if (_contentTabInFront && index == widget.secondary?.selectedIndex) {
-      widget.tabs!.controller.activate(0);
-      return;
+    if (index == widget.secondary?.selectedIndex) {
+      if (_contentTabInFront) {
+        widget.tabs!.controller.activate(0);
+        return;
+      }
+      // Already there. Its page may itself lie above the destination page, so
+      // leaving for it would remove it and lose its scroll and edits.
+      if (widget.atDestinationRoot) return;
     }
     _leaveFor(() => widget.secondary?.destinations.elementAtOrNull(index)?.label, () => widget.secondary?.onSelected(index));
   }
