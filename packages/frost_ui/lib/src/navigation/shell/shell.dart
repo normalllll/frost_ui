@@ -47,6 +47,7 @@ import '../../overlays/overlay_region.dart';
 import '../../overlays/panel_action.dart';
 import '../../overlays/popover.dart';
 import '../../overlays/sheet.dart';
+import '../../overlays/tooltip.dart';
 import '../../primitives/_directional_icon.dart';
 import '../../primitives/_page_outline.dart';
 import '../../primitives/_scroll_edge_fade.dart';
@@ -59,6 +60,7 @@ import '../../primitives/text.dart';
 import '../../surface/_backdrop_veil.dart';
 import '../_destination_root.dart';
 import '../_destination_status.dart';
+import '../_labelled_navigation_tile.dart';
 import '../_navigation_tile.dart';
 import '../_shell_back_scope.dart';
 import '../_shell_page_title.dart';
@@ -72,6 +74,7 @@ part 'base_layer.dart';
 part 'caption_row.dart';
 part 'content_sheet.dart';
 part 'destination.dart';
+part 'labelled_rail.dart';
 part 'mobile_bar.dart';
 part 'sidebar.dart';
 part 'task_entry.dart';
@@ -143,8 +146,10 @@ const _expandableMinWidth = 1080.0;
 
 /// Destinations kept off the phone's bottom bar: the More menu while the
 /// sidebar is collapsed, a separate group below the destinations while it is
-/// expanded. The collapsed More button carries their counts together and
-/// announces them with their progress; its menu states each one in words.
+/// expanded, and named entries below the destinations in a
+/// [FrostShell.labelledRail]. The collapsed More button carries their counts
+/// together and announces them with their progress; its menu states each one
+/// in words.
 @immutable
 class FrostShellSecondary {
   const FrostShellSecondary({required this.destinations, required this.onSelected, this.selectedIndex});
@@ -208,7 +213,7 @@ class FrostShellBrand {
 /// beside the page, as wide as the longest destination label needs (with its
 /// icon and room for a two-digit count) or [FrostShellTaskEntry.sidebarLabel]
 /// asks for, between 176 and 240; longer labels end in an ellipsis. Counts and
-/// progress do not change the width.
+/// progress do not change the width. [labelledRail] replaces both forms.
 class FrostShell extends StatefulWidget {
   const FrostShell({
     required this.destinations,
@@ -219,6 +224,7 @@ class FrostShell extends StatefulWidget {
     this.confirmLeave,
     required this.canGoBack,
     required this.onBack,
+    this.backLabel,
     required this.showsMobileNavigation,
     required this.child,
     this.secondary,
@@ -232,6 +238,7 @@ class FrostShell extends StatefulWidget {
     this.tabs,
     this.navigationPlacement,
     this.sidebarAlignment = FrostSidebarAlignment.automatic,
+    this.labelledRail,
     this.routeDepth = 0,
     this.backToFirst,
     this.taskEntry,
@@ -298,13 +305,32 @@ class FrostShell extends StatefulWidget {
   /// callback runs.
   final FutureOr<bool> Function()? confirmLeave;
 
-  /// Destinations in the More menu (collapsed) or the secondary group
-  /// (expanded). Not shown on the phone's bottom bar.
+  /// Destinations in the More menu (collapsed), the secondary group (expanded)
+  /// or below the primary ones in a [labelledRail]. Not shown on the phone's
+  /// bottom bar.
   final FrostShellSecondary? secondary;
 
   /// Whether Back has somewhere to go: a pushed page or a parent location.
   final bool canGoBack;
   final VoidCallback onBack;
+
+  /// What Back leads to, such as the name of the page behind, or a general word
+  /// where the app cannot name it. Pass it on every page, root pages included:
+  /// it chooses the form of the title row, which must not change with the page.
+  ///
+  /// The row then starts with [FrostShellBrand.icon] on the sidebar's icon axis
+  /// and one slot after it, which shows [FrostShellBrand.expanded] where there
+  /// is nothing to go back to, and otherwise Back with these words. Neither
+  /// moves the title content. Words too long for the slot end in an ellipsis,
+  /// with the whole in a tooltip, and leave the glyph alone where there is no
+  /// room for them. Page headers draw their own titles, as the slot leaves the
+  /// row none to show. Beside native window controls and in a tablet's top bar,
+  /// which carry no brand, the slot is empty on a root page.
+  ///
+  /// Null, the default, keeps Back in its place on every page, disabled on a
+  /// root page, with the brand and the page's title beside it. A row of content
+  /// tabs keeps that form too, and Back announces these words.
+  final String? backLabel;
 
   /// Whether destination pages provide mobile navigation. Place one
   /// [FrostShellDestination] inside the content Navigator's retained root page.
@@ -352,6 +378,12 @@ class FrostShell extends StatefulWidget {
   final FrostShellTabs<Object>? tabs;
   final FrostNavigationPlacement? navigationPlacement;
   final FrostSidebarAlignment sidebarAlignment;
+
+  /// Shows the sidebar as a rail with every destination's name under its icon,
+  /// primary and secondary. [initiallyExpanded] and [onExpandedChanged] have no
+  /// effect with it. Null, the default, keeps the sidebar that collapses to
+  /// icons and expands to rows. The bottom bar is the same either way.
+  final FrostShellLabelledRail? labelledRail;
   final int routeDepth;
 
   /// Offered by page headers in bottom navigation from [routeDepth] 2.
@@ -686,14 +718,50 @@ class _FrostShellState extends State<FrostShell> with SingleTickerProviderStateM
     final entry = widget.taskEntry;
     final notice = widget.noticeEntry;
     final children = [
-      if (notice != null) _SidebarNoticeSlot(key: const ValueKey('frost-shell-notice'), notice: notice, progress: progress, gapBelow: entry != null || overview != null),
-      if (entry != null) _SidebarTaskSlot(key: const ValueKey('frost-shell-task-entry'), entry: entry, progress: progress, reservesRoom: bottomAligned, gapBelow: overview != null),
+      if (notice != null)
+        _SidebarNoticeSlot(key: const ValueKey('frost-shell-notice'), notice: notice, progress: progress, gapBelow: entry != null || overview != null),
+      if (entry != null)
+        _SidebarTaskSlot(
+          key: const ValueKey('frost-shell-task-entry'),
+          entry: entry,
+          progress: progress,
+          reservesRoom: bottomAligned,
+          gapBelow: overview != null,
+        ),
       ?overview,
     ];
     if (children.isEmpty) return null;
     // One column for any set, so a task entry keeps its State when a notice comes or goes.
     return Column(mainAxisSize: MainAxisSize.min, children: children);
   }
+
+  /// The touch tabs overview at the sidebar's foot.
+  Widget _tabsOverview(double progress) => Builder(
+    builder: (context) {
+      final tabs = widget.tabs!;
+      final label = (tabs.sidebarLabel ?? tabs.countLabel)(tabs.controller.length);
+      void open() => tabs.showOverview(context);
+      return Padding(
+        padding: const EdgeInsets.symmetric(horizontal: _SidebarNavigation._innerPadding),
+        child: Semantics(
+          key: const ValueKey('frost-shell-tabs-overview'),
+          button: true,
+          label: label,
+          onTap: open,
+          // This count is tabs, not the unread count announced
+          // by ordinary destination badges. Own its semantics.
+          excludeSemantics: true,
+          child: FrostDestinationStatus(
+            badge: progress < .5 ? tabs.controller.length : 0,
+            badgeTone: FrostCountBadgeTone.neutral,
+            statedInLabel: true,
+            progress: null,
+            child: FrostNavItem(label: label, icon: FrostIconSet.of(context).multiPage, selected: false, progress: progress, onPressed: open),
+          ),
+        ),
+      );
+    },
+  );
 
   Widget _buildShell(BuildContext context) {
     return FrostAutoScaffold(
@@ -704,7 +772,11 @@ class _FrostShellState extends State<FrostShell> with SingleTickerProviderStateM
         // its first frame.
         _layoutIdentity.update(useHorizontalLayout, viewport: layout.size);
         final hasNavigation = widget.destinations.isNotEmpty || (widget.secondary?.destinations.isNotEmpty ?? false);
-        final besidePage = hasNavigation && useHorizontalLayout && layout.width >= _expandableMinWidth;
+        final labelledRail = widget.labelledRail;
+        final collapsedWidth = labelledRail == null
+            ? _railWidth
+            : _LabelledRail.widthFor(context, widget.destinations, widget.secondary?.destinations ?? const []);
+        final besidePage = labelledRail == null && hasNavigation && useHorizontalLayout && layout.width >= _expandableMinWidth;
         _updateBesidePage(besidePage);
         final (expandedWidth, ellipsizesLabels) = _expandedWidth(context);
         // A page asking for the whole window has it beside a sidebar; the
@@ -721,7 +793,7 @@ class _FrostShellState extends State<FrostShell> with SingleTickerProviderStateM
           textScaler: MediaQuery.textScalerOf(context),
         ).height;
         final buttons = ((captionState?.leftButtons.length ?? 0) + (captionState?.rightButtons.length ?? 0)) * FrostCaptionMetrics.buttonWidth;
-        final titleRoom = layout.width - buttons - nativeControls.width - _railWidth - expandedWidth - FrostGap.section;
+        final titleRoom = layout.width - buttons - nativeControls.width - collapsedWidth - expandedWidth - FrostGap.section;
         final titleWidget = widget.titleBarSearch ?? widget.titleBarContent;
         // A row holding title content grows with its text-scaled field, with
         // tabs or without.
@@ -753,7 +825,8 @@ class _FrostShellState extends State<FrostShell> with SingleTickerProviderStateM
         // either; the tab strip keeps its brand.
         final captionBrand = captionState?.mode == FrostCaptionMode.nativeControls || syntheticCaption && widget.tabs == null ? null : widget.brand?.expanded;
         // The title row names the visible page; tabs name their own pages.
-        final showsPageTitle = (usesCaptionNavigation || syntheticCaption) && useHorizontalLayout && !wholeWindow && widget.tabs == null;
+        final showsPageTitle =
+            (usesCaptionNavigation || syntheticCaption) && useHorizontalLayout && !wholeWindow && widget.tabs == null && widget.backLabel == null;
         final showCaption = hasCaption || syntheticCaption;
         final captionInset = syntheticCaption ? MediaQuery.paddingOf(context).top : 0.0;
         final bottomAligned = widget.sidebarAlignment == FrostSidebarAlignment.bottom || widget.sidebarAlignment == FrostSidebarAlignment.automatic && touch;
@@ -816,12 +889,28 @@ class _FrostShellState extends State<FrostShell> with SingleTickerProviderStateM
                             animation: Listenable.merge([_sidebarProgress, ?widget.tabs?.controller]),
                             builder: (context, _) {
                               final progress = besidePage ? (_settledProgress ?? _sidebarProgress.value) : 0.0;
-                              final railWidth = lerpDouble(_railWidth, expandedWidth, progress)!;
+                              final railWidth = lerpDouble(collapsedWidth, expandedWidth, progress)!;
                               final frame = _frame(context);
                               final rtl = Directionality.of(context) == TextDirection.rtl;
                               // Native window controls stay above application
                               // navigation; the sidebar header shares its icon axis.
                               final sidebarTop = (showCaption ? captionHeight : 0.0) + math.max(frame.top, !hasCaption ? FrostGap.related : 0.0);
+                              final selectedIndex = _contentTabInFront || !widget.atDestinationRoot ? null : _currentPrimary;
+                              final sidebarFooter = _sidebarFooter(
+                                progress: progress,
+                                bottomAligned: bottomAligned,
+                                tabsOverview: touch && widget.tabs != null ? _tabsOverview(progress) : null,
+                              );
+                              final sidebarHeader = usesCaptionNavigation || syntheticCaption
+                                  ? null
+                                  : _SidebarHeader(
+                                      railWidth: collapsedWidth,
+                                      expandedWidth: expandedWidth,
+                                      progress: progress,
+                                      brand: widget.brand?.expanded,
+                                      onBack: canGoBack ? goBack : null,
+                                      backLabel: widget.backLabel,
+                                    );
                               // Only positioned layers: the Stack must take the body size.
                               return Stack(
                                 fit: StackFit.expand,
@@ -899,71 +988,39 @@ class _FrostShellState extends State<FrostShell> with SingleTickerProviderStateM
                                       // sidebar.
                                       child: DecoratedBox(
                                         decoration: const BoxDecoration(),
-                                        child: _SidebarNavigation(
-                                          destinations: widget.destinations,
-                                          selectedIndex: _contentTabInFront
-                                              ? null
-                                              : widget.atDestinationRoot
-                                              ? _currentPrimary
-                                              : null,
-                                          secondary: _sidebarSecondary(),
-                                          openerLabel: _openerLabel,
-                                          openerIndex: _currentPrimary,
-                                          secondaryOpenerIndex: widget.secondary?.selectedIndex,
-                                          expandedWidth: expandedWidth,
-                                          ellipsizesLabels: ellipsizesLabels,
-                                          progress: progress,
-                                          bottomAligned: bottomAligned,
-                                          footer: _sidebarFooter(
-                                            progress: progress,
-                                            bottomAligned: bottomAligned,
-                                            tabsOverview: touch && widget.tabs != null
-                                                ? Builder(
-                                                    builder: (context) {
-                                                      final tabs = widget.tabs!;
-                                                      final label = (tabs.sidebarLabel ?? tabs.countLabel)(tabs.controller.length);
-                                                      void open() => tabs.showOverview(context);
-                                                      return Padding(
-                                                        padding: const EdgeInsets.symmetric(horizontal: _SidebarNavigation._innerPadding),
-                                                        child: Semantics(
-                                                          key: const ValueKey('frost-shell-tabs-overview'),
-                                                          button: true,
-                                                          label: label,
-                                                          onTap: open,
-                                                          // This count is tabs, not the unread count announced
-                                                          // by ordinary destination badges. Own its semantics.
-                                                          excludeSemantics: true,
-                                                          child: FrostDestinationStatus(
-                                                            badge: progress < .5 ? tabs.controller.length : 0,
-                                                            badgeTone: FrostCountBadgeTone.neutral,
-                                                            statedInLabel: true,
-                                                            progress: null,
-                                                            child: FrostNavItem(
-                                                              label: label,
-                                                              icon: FrostIconSet.of(context).multiPage,
-                                                              selected: false,
-                                                              progress: progress,
-                                                              onPressed: open,
-                                                            ),
-                                                          ),
-                                                        ),
-                                                      );
-                                                    },
-                                                  )
-                                                : null,
-                                          ),
-                                          header: usesCaptionNavigation || syntheticCaption
-                                              ? null
-                                              : _SidebarHeader(
-                                                  expandedWidth: expandedWidth,
-                                                  progress: progress,
-                                                  brand: widget.brand?.expanded,
-                                                  onBack: canGoBack ? goBack : null,
-                                                ),
-                                          controls: _SidebarToggle(expanded: _expandedTarget, onToggle: besidePage ? _toggleExpansion : null),
-                                          onDestinationSelected: _selectIndex,
-                                          moreButtonFocus: _moreButtonFocus,
-                                        ),
+                                        child: labelledRail == null
+                                            ? _SidebarNavigation(
+                                                destinations: widget.destinations,
+                                                selectedIndex: selectedIndex,
+                                                secondary: _sidebarSecondary(),
+                                                openerLabel: _openerLabel,
+                                                openerIndex: _currentPrimary,
+                                                secondaryOpenerIndex: widget.secondary?.selectedIndex,
+                                                expandedWidth: expandedWidth,
+                                                ellipsizesLabels: ellipsizesLabels,
+                                                progress: progress,
+                                                bottomAligned: bottomAligned,
+                                                footer: sidebarFooter,
+                                                header: sidebarHeader,
+                                                controls: _SidebarToggle(expanded: _expandedTarget, onToggle: besidePage ? _toggleExpansion : null),
+                                                onDestinationSelected: _selectIndex,
+                                                moreButtonFocus: _moreButtonFocus,
+                                              )
+                                            : _LabelledRail(
+                                                destinations: widget.destinations,
+                                                selectedIndex: selectedIndex,
+                                                secondary: _sidebarSecondary(),
+                                                openerLabel: _openerLabel,
+                                                openerIndex: _currentPrimary,
+                                                secondaryOpenerIndex: widget.secondary?.selectedIndex,
+                                                fixesLast: labelledRail.fixesLast,
+                                                width: collapsedWidth,
+                                                expandedWidth: expandedWidth,
+                                                bottomAligned: bottomAligned,
+                                                footer: sidebarFooter,
+                                                header: sidebarHeader,
+                                                onDestinationSelected: _selectIndex,
+                                              ),
                                       ),
                                     ),
                                   if (showCaption)
@@ -979,10 +1036,11 @@ class _FrostShellState extends State<FrostShell> with SingleTickerProviderStateM
                                         expandsSearch: widget.titleBarSearch != null,
                                         searchAtEnd: widget.titleBarSearchPlacement == FrostCaptionSearchPlacement.end,
                                         brandLabel: _brandLabel(context),
-                                        iconAxis: (rtl ? frame.right : frame.left) + _railWidth / 2,
+                                        iconAxis: (rtl ? frame.right : frame.left) + collapsedWidth / 2,
                                         nativeCaption: hasCaption,
                                         showsBack: (usesCaptionNavigation || syntheticCaption) && useHorizontalLayout && !wholeWindow,
                                         onBack: canGoBack ? goBack : null,
+                                        backLabel: widget.backLabel,
                                         brand: (usesCaptionNavigation || syntheticCaption) && !wholeWindow ? captionBrand : null,
                                         pageTitle: showsPageTitle ? _pageTitle : null,
                                         actions: wholeWindow ? const [] : [if (!showSidebar) ?widget.noticeEntry, ...widget.titleBarActions],

@@ -10,6 +10,7 @@ class _CaptionRow extends StatelessWidget {
     required this.nativeCaption,
     required this.showsBack,
     required this.onBack,
+    this.backLabel,
     this.brand,
     this.titleContent,
     this.brandIcon,
@@ -32,7 +33,7 @@ class _CaptionRow extends StatelessWidget {
   final double iconAxis;
   final bool nativeCaption, showsBack, expandsSearch, searchAtEnd;
   final Widget? brand, titleContent, brandIcon;
-  final String? brandLabel;
+  final String? brandLabel, backLabel;
   final FrostShellTabs<Object>? tabs;
   final VoidCallback? onBack;
 
@@ -62,8 +63,20 @@ class _CaptionRow extends StatelessWidget {
     final native = state?.fullscreen == true ? Rect.zero : state?.nativeControls ?? Rect.zero;
     final buttonsLead = nativeCaption && (rtl ? rightButtons : leftButtons || !native.isEmpty);
     final hasTabs = tabs != null && tabs!.hasVisibleTabs;
+    // One slot for the brand or Back follows the brand icon, or starts with
+    // Back's glyph on the icon axis where the row carries no brand. After window
+    // buttons, which lie over that axis, the icon keeps a fixed width.
+    final words = showsBack && !hasTabs ? backLabel : null;
+    final slot = words == null ? null : _BackOrBrand(brand: brand, backLabel: words, onBack: onBack, nativeCaption: nativeCaption);
+    final showsMark = slot != null && brand != null && brandIcon != null;
     final backWidth = !showsBack
         ? 0.0
+        : slot != null
+        ? showsMark
+              ? (buttonsLead ? _shellCaptionHeight : iconAxis * 2)
+              : buttonsLead
+              ? 0.0
+              : math.max(0.0, iconAxis - _shellCaptionHeight / 2)
         : hasTabs
         ? 2 * FrostGap.related + math.max(40, FrostDensity.of(context).targetHeight)
         : buttonsLead
@@ -88,17 +101,31 @@ class _CaptionRow extends StatelessWidget {
                 ]
               : <Widget>[
                   if (leadInset > 0) SizedBox(width: leadInset, child: drag(const SizedBox.expand())),
-                  if (showsBack)
+                  if (slot != null)
+                    SizedBox(
+                      width: backWidth,
+                      child: drag(
+                        showsMark
+                            ? Semantics(
+                                // The brand beside it speaks for itself.
+                                label: onBack == null ? null : brandLabel,
+                                child: ExcludeSemantics(child: Center(child: brandIcon)),
+                              )
+                            : const SizedBox.expand(),
+                      ),
+                    )
+                  else if (showsBack)
                     hasTabs
                         ? Padding(
                             padding: const EdgeInsets.symmetric(horizontal: FrostGap.related),
-                            child: _ShellCaptionBack(width: math.max(40, FrostDensity.of(context).targetHeight), onBack: onBack),
+                            child: _ShellCaptionBack(width: math.max(40, FrostDensity.of(context).targetHeight), onBack: onBack, label: backLabel),
                           )
                         : _ShellCaptionBack(width: backWidth, onBack: onBack),
                   if (tabs != null || expandsSearch)
                     Expanded(
                       child: _TabbedCaptionContent(
                         tabs: tabs,
+                        slot: slot,
                         // The window centre, measured from the content's left edge.
                         searchCenter:
                             constraints.maxWidth / 2 -
@@ -124,7 +151,7 @@ class _CaptionRow extends StatelessWidget {
                     )
                   else ...[
                     Expanded(
-                      child: drag(_CaptionLead(brand: brand, pageTitle: pageTitle)),
+                      child: slot ?? drag(_CaptionLead(brand: brand, pageTitle: pageTitle)),
                     ),
                     if (titleContent != null) ...[
                       ConstrainedBox(
@@ -381,10 +408,11 @@ class _RenderCaptionBrand extends RenderShiftedBox {
 // expanded brand layout is clipped/revealed by the existing sidebar animation;
 // neither the Back target nor text reflows during expansion.
 class _SidebarHeader extends StatelessWidget {
-  const _SidebarHeader({required this.expandedWidth, required this.progress, required this.onBack, this.brand});
-  final double expandedWidth;
+  const _SidebarHeader({required this.railWidth, required this.expandedWidth, required this.progress, required this.onBack, this.backLabel, this.brand});
+  final double railWidth, expandedWidth;
   final double progress;
   final VoidCallback? onBack;
+  final String? backLabel;
   final Widget? brand;
 
   @override
@@ -405,15 +433,17 @@ class _SidebarHeader extends StatelessWidget {
           child: Row(
             children: [
               SizedBox(
-                width: _railWidth,
-                child: Center(
-                  child: FrostButton.icon(
-                    key: const ValueKey('frost-shell-back'),
-                    label: FrostScope.labelsOf(context).back,
-                    icon: frostBackIcon(context),
-                    onPressed: onBack,
-                  ),
-                ),
+                width: railWidth,
+                child: backLabel != null && onBack == null
+                    ? null
+                    : Center(
+                        child: FrostButton.icon(
+                          key: const ValueKey('frost-shell-back'),
+                          label: _spokenBack(context, backLabel),
+                          icon: frostBackIcon(context),
+                          onPressed: onBack,
+                        ),
+                      ),
               ),
               Expanded(
                 child: Padding(
@@ -463,25 +493,108 @@ class _SidebarToggle extends StatelessWidget {
   }
 }
 
+/// Back's name for assistive technology and tooltips, with what it leads to.
+String _spokenBack(BuildContext context, String? label) {
+  final back = FrostScope.labelsOf(context).back;
+  return label == null || label == back ? back : '$back, $label';
+}
+
+// The app's name where there is nothing to go back to, otherwise Back with its
+// words: never both, in the same slot. What the slot leaves empty drags.
+class _BackOrBrand extends StatelessWidget {
+  const _BackOrBrand({required this.brand, required this.backLabel, required this.onBack, required this.nativeCaption});
+  final Widget? brand;
+  final String backLabel;
+  final VoidCallback? onBack;
+  final bool nativeCaption;
+
+  @override
+  Widget build(BuildContext context) {
+    Widget drag(Widget child) => nativeCaption ? FrostCaptionRegion(kind: FrostHitKind.caption, child: child) : child;
+    if (onBack == null) return drag(_CaptionBrand(child: brand));
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        drag(const SizedBox.expand()),
+        LayoutBuilder(
+          builder: (context, constraints) => Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: FrostCaptionRegion(
+              kind: FrostHitKind.client,
+              child: _ShellCaptionBack(width: constraints.maxWidth, onBack: onBack, label: backLabel, showsLabel: true),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
 // Geometry-only override: feedback, colours and 140 ms transitions stay shared.
 class _ShellCaptionBack extends StatelessWidget {
-  const _ShellCaptionBack({required this.width, required this.onBack});
+  const _ShellCaptionBack({required this.width, required this.onBack, this.label, this.showsLabel = false});
+
+  /// The control's width, or with [showsLabel] the most it may take.
   final double width;
   final VoidCallback? onBack;
+
+  /// What Back leads to.
+  final String? label;
+
+  /// Puts [label] after the glyph where there is room for some of it.
+  final bool showsLabel;
+
+  static const _iconSize = 20.0;
+  // Words narrower than this are not worth showing.
+  static const _minimumWords = 24.0;
   @override
   Widget build(BuildContext context) {
     final look = FrostBackLook.of(context, kde: FrostWindowCaptionScope.stateOf(context)?.style == FrostCaptionStyle.breeze);
+    final words = showsLabel ? label : null;
+    if (words != null) {
+      final room = width - 2 * FrostGap.related - _iconSize - FrostGap.inline;
+      final painter = TextPainter(
+        text: TextSpan(text: words, style: FrostTypography.of(context).style(FrostTextRole.callout)),
+        textScaler: MediaQuery.textScalerOf(context),
+        textDirection: Directionality.of(context),
+        maxLines: 1,
+      )..layout();
+      final cut = painter.width > room;
+      painter.dispose();
+      if (!cut || room >= _minimumWords) {
+        final spoken = _spokenBack(context, label);
+        return FrostTooltipVisibility(
+          visible: cut,
+          child: FrostTooltip(
+            message: words,
+            excludeFromSemantics: true,
+            child: ConstrainedBox(
+              constraints: BoxConstraints(maxWidth: width),
+              child: _control(context, look, spoken: spoken, words: words),
+            ),
+          ),
+        );
+      }
+    }
+    return SizedBox(
+      width: showsLabel ? math.min(width, _shellCaptionHeight) : width,
+      child: _control(context, look, spoken: _spokenBack(context, label)),
+    );
+  }
+
+  Widget _control(BuildContext context, FrostBackLook look, {required String spoken, String? words}) {
     return FrostTouchTarget(
       // A pointer density gets the same target from the click surface.
       enabled: onBack != null && !FrostDensity.of(context).usesPointer,
       child: SizedBox(
-        width: width,
         height: _shellCaptionHeight,
         child: FrostButtonControl(
           key: const ValueKey('frost-shell-back'),
-          label: FrostScope.labelsOf(context).back,
+          label: spoken,
           icon: look.chevron ? frostStepChevron(context, previous: true) : frostBackIcon(context),
-          iconStyle: FrostIconButtonStyle.plain,
+          iconStyle: words == null ? FrostIconButtonStyle.plain : null,
+          variant: FrostButtonVariant.plain,
+          labelWidget: words == null ? null : FrostText(words, role: FrostTextRole.callout, maxLines: 1, overflow: TextOverflow.ellipsis),
           onPressed: onBack,
           geometry: FrostButtonGeometry(
             cornerRadius: switch (look) {
@@ -490,13 +603,14 @@ class _ShellCaptionBack extends StatelessWidget {
               FrostBackLook.windows => null,
             },
             // Navigation keeps ordinary rounded feedback; only native caption actions are square.
-            horizontalInset: 0,
+            horizontalInset: words == null ? 0 : FrostGap.related,
+            iconGap: FrostGap.inline,
             verticalInset: 0,
             minimumWidth: _shellCaptionHeight,
             alignment: MainAxisAlignment.center,
             visualHeight: _shellCaptionHeight,
             maximumHitHeight: _shellCaptionHeight,
-            iconSize: 20,
+            iconSize: _iconSize,
             edgeBleed: 0,
           ),
         ),
@@ -520,7 +634,12 @@ class _TabbedCaptionContent extends StatefulWidget {
     required this.searchCenter,
     this.brandLabel,
     this.pageTitle,
+    this.slot,
   });
+
+  /// Stands in the brand's place and folds itself. It always keeps room for
+  /// Back's glyph, and what it shows never enters the row's layout.
+  final Widget? slot;
   final FrostShellPageTitle? pageTitle;
   final FrostShellTabs<Object>? tabs;
   final Widget? brand, brandIcon, titleContent;
@@ -532,6 +651,8 @@ class _TabbedCaptionContent extends StatefulWidget {
 }
 
 class _TabbedCaptionContentState extends State<_TabbedCaptionContent> {
+  // Room for Back's glyph and a few words, before the search folds.
+  static const _slotWidth = 104.0;
   bool _searchExpanded = false;
   void _expandSearch(bool expanded) {
     if (mounted && expanded != _searchExpanded) setState(() => _searchExpanded = expanded);
@@ -557,7 +678,11 @@ class _TabbedCaptionContentState extends State<_TabbedCaptionContent> {
         )..layout();
         final countWidth = painter.width + 48;
         painter.dispose();
-        var brandWidth = baseWidth > 0
+        final slot = widget.slot;
+        final slotMinimum = slot == null ? 0.0 : _shellCaptionHeight;
+        var brandWidth = slot != null
+            ? _slotWidth * scale
+            : baseWidth > 0
             ? 0.0
             : hasTabs
             ? (brandIcon == null ? 0.0 : 24.0)
@@ -584,11 +709,15 @@ class _TabbedCaptionContentState extends State<_TabbedCaptionContent> {
         if (needed() > constraints.maxWidth && searchWidth > 0) searchWidth = math.max(44, FrostDensity.of(context).targetHeight);
         if (needed() > constraints.maxWidth && brandWidth > 0) {
           fullBrand = false;
-          brandWidth = brandIcon == null ? 0 : 28;
+          brandWidth = slot != null
+              ? slotMinimum
+              : brandIcon == null
+              ? 0
+              : 28;
         }
         // Below the usable caption minimum, native actions and Back still win.
         // The sidebar overview and keyboard shortcuts keep tabs reachable.
-        if (needed() > constraints.maxWidth) brandWidth = 0;
+        if (needed() > constraints.maxWidth) brandWidth = slotMinimum;
         if (needed() > constraints.maxWidth && hasTabs) tabWidth = math.min(tabWidth, math.max(0, constraints.maxWidth - searchWidth - gaps()));
         if (baseWidth > 0 && tabWidth < baseWidth + 44) {
           fullTabs = false;
@@ -596,7 +725,7 @@ class _TabbedCaptionContentState extends State<_TabbedCaptionContent> {
         } else if (tabWidth < 44) {
           tabWidth = 0;
         }
-        if (needed() > constraints.maxWidth) searchWidth = math.max(0, constraints.maxWidth - tabWidth - gaps());
+        if (needed() > constraints.maxWidth) searchWidth = math.max(0, constraints.maxWidth - brandWidth - tabWidth - gaps());
         if (fullTabs) {
           // Folding tests the minimum, but visible tabs consume spare room before
           // leaving a drag spacer. The strip itself caps each tab at its maximum.
@@ -617,24 +746,26 @@ class _TabbedCaptionContentState extends State<_TabbedCaptionContent> {
                   SizedBox(
                     // A full brand takes all the room beside the search; the drag
                     // region stays continuous.
-                    width: fullBrand && !hasTabs
+                    width: (fullBrand || slot != null) && !hasTabs
                         ? math.max(brandWidth, constraints.maxWidth - tabWidth - searchWidth - searchEnd - FrostGap.related)
                         : brandWidth,
-                    child: drag(
-                      fullBrand
-                          ? _CaptionLead(brand: brand, pageTitle: widget.pageTitle)
-                          : ClipRect(
-                              child: Align(
-                                alignment: AlignmentDirectional.centerStart,
-                                child: Semantics(
-                                  label: widget.brandLabel,
-                                  child: ExcludeSemantics(
-                                    child: SizedBox.square(dimension: 24, child: Center(child: brandIcon)),
+                    child:
+                        slot ??
+                        drag(
+                          fullBrand
+                              ? _CaptionLead(brand: brand, pageTitle: widget.pageTitle)
+                              : ClipRect(
+                                  child: Align(
+                                    alignment: AlignmentDirectional.centerStart,
+                                    child: Semantics(
+                                      label: widget.brandLabel,
+                                      child: ExcludeSemantics(
+                                        child: SizedBox.square(dimension: 24, child: Center(child: brandIcon)),
+                                      ),
+                                    ),
                                   ),
                                 ),
-                              ),
-                            ),
-                    ),
+                        ),
                   ),
                 if (brandWidth > 0) const SizedBox(width: FrostGap.related),
                 if (tabWidth > 0)

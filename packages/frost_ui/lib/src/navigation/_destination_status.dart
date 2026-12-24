@@ -116,9 +116,12 @@ class FrostDestinationStatus extends InheritedWidget {
 /// over the icon's top trailing corner and grows into the free room beside the
 /// item; only past [maxWidth] does it grow back along the icon's top edge.
 class FrostDestinationRailCount extends StatelessWidget {
-  const FrostDestinationRailCount({required this.status, required this.expansion, super.key});
+  const FrostDestinationRailCount({required this.status, required this.expansion, this.room = maxWidth, super.key});
   final FrostDestinationStatus status;
   final double expansion;
+
+  /// The room beside the count's start. A wider count grows back past it.
+  final double room;
 
   /// Where the count goes, from the icon's top start corner: its top is the
   /// item's own, clear of the item above, and its end stops short of the page
@@ -130,7 +133,7 @@ class FrostDestinationRailCount extends StatelessWidget {
     child: Opacity(
       opacity: (1 - expansion * 2).clamp(0.0, 1.0),
       child: ConstrainedBox(
-        constraints: const BoxConstraints(minWidth: maxWidth),
+        constraints: BoxConstraints(minWidth: room),
         child: Align(
           alignment: AlignmentDirectional.topStart,
           widthFactor: 1,

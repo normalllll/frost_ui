@@ -106,6 +106,7 @@ const _data = [
   'FrostShellBackToFirst',
   'FrostShellAction',
   'FrostShellBrand',
+  'FrostShellLabelledRail',
   'FrostShellSecondary',
   'FrostShellTabs',
   'FrostToneSpan',

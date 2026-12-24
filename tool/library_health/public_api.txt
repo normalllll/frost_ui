@@ -188,6 +188,7 @@ class	FrostShellAction	navigation/shell/shell.dart	-	reviewed:20261117:pass: a t
 class	FrostShellBackToFirst	navigation/shell_navigation_scope.dart	-	baseline-20261102
 class	FrostShellBrand	navigation/shell/shell.dart	-	baseline-20261102
 class	FrostShellDestination	navigation/shell/destination.dart	-	baseline-20261102
+class	FrostShellLabelledRail	navigation/shell/labelled_rail.dart	-	reviewed:20261225:pass: Existing components cannot name every destination under its icon, because the shell owns the sidebar's form, width and selection behavior.
 class	FrostShellNavigationScope	navigation/shell_navigation_scope.dart	-	baseline-20261102
 class	FrostShellSecondary	navigation/shell/shell.dart	-	baseline-20261102
 class	FrostShellTabs	navigation/shell_tabs.dart	-	baseline-20261102
@@ -491,11 +492,12 @@ ctor	FrostSettingsSections.new	layout/settings_sections.dart	compact,detail,head
 ctor	FrostSettingsSelectTile.new	layout/settings_select_tile.dart	enabled,icon,items,key,onChanged,subtitle,subtitleStatus,title,value	baseline-20261102
 ctor	FrostSettingsSelectTile.values	layout/settings_select_tile.dart	enabled,icon,key,label,onChanged,subtitle,subtitleStatus,title,value,values	baseline-20261102
 ctor	FrostShelf.new	layout/shelf.dart	action,height,inset,itemBuilder,itemCount,itemExtent,key,spacing,title	baseline-20261102
-ctor	FrostShell.new	navigation/shell/shell.dart	atDestinationRoot,backToFirst,brand,canGoBack,child,confirmLeave,destinations,initiallyExpanded,key,navigationPlacement,noticeEntry,onBack,onDestinationSelected,onExpandedChanged,openerLabel,routeDepth,secondary,selectedIndex,showsMobileNavigation,sidebarAlignment,tabs,taskEntry,titleBarActions,titleBarContent,titleBarSearch,titleBarSearchPlacement	reviewed:20261224:pass: The optional openerLabel lets callers supply localized origin wording that selection alone cannot convey, while the shell coordinates primary, secondary and collapsed More indicators without implying selection or changing behavior when omitted.
+ctor	FrostShell.new	navigation/shell/shell.dart	atDestinationRoot,backLabel,backToFirst,brand,canGoBack,child,confirmLeave,destinations,initiallyExpanded,key,labelledRail,navigationPlacement,noticeEntry,onBack,onDestinationSelected,onExpandedChanged,openerLabel,routeDepth,secondary,selectedIndex,showsMobileNavigation,sidebarAlignment,tabs,taskEntry,titleBarActions,titleBarContent,titleBarSearch,titleBarSearchPlacement	reviewed:20261225:pass: Both are optional and leave the default shell unchanged; the shell alone draws the sidebar and the title row's Back, so apps cannot compose either form.
 ctor	FrostShellAction.new	navigation/shell/shell.dart	icon,label,onPressed	reviewed:20261117:pass: a temporary title-row action is caption chrome an app may not draw, and the shell owns the title row's layout and drag regions
 ctor	FrostShellBackToFirst.new	navigation/shell_navigation_scope.dart	icon,label,onPressed	baseline-20261102
 ctor	FrostShellBrand.new	navigation/shell/shell.dart	expanded,icon,label	baseline-20261102
 ctor	FrostShellDestination.new	navigation/shell/destination.dart	child,key	baseline-20261102
+ctor	FrostShellLabelledRail.new	navigation/shell/labelled_rail.dart	fixesLast	reviewed:20261225:pass: Only the rail can keep a real destination fixed below its scrolling list, and the option exists only where that rail is used.
 ctor	FrostShellNavigationScope.new	navigation/shell_navigation_scope.dart	backToFirst,canGoBack,child,goBack,key,ownsBackControl,primaryReselection,routeDepth	baseline-20261102
 ctor	FrostShellSecondary.new	navigation/shell/shell.dart	destinations,onSelected,selectedIndex	baseline-20261102
 ctor	FrostShellTabs.new	navigation/shell_tabs.dart	closeTooltip,controller,countLabel,label,newTabTooltip,onNewTab,sidebarLabel	baseline-20261102

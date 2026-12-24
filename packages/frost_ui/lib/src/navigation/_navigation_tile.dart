@@ -56,9 +56,6 @@ class FrostNavigationTile extends StatelessWidget {
   static const _iconSize = 20.0;
   static const _iconLabelGap = 12.0;
   static const _labelEndInset = 8.0;
-  // The opener mark: a short bar on the start edge, clear of the icon, of a
-  // count over its trailing corner and of the status at the row's end.
-  static const _openerMarkSize = Size(3, 16);
 
   /// The expanded row width that fits [content] (a label and its status)
   /// beside an icon centred on [iconAxis], with the row's own insets.
@@ -146,20 +143,9 @@ class FrostNavigationTile extends StatelessWidget {
                                   // lies under a wide count.
                                   PositionedDirectional(
                                     start: -_contentOffset(constraints, amount),
-                                    top: (height - _openerMarkSize.height) / 2,
+                                    top: (height - FrostOpenerMark.size.height) / 2,
                                     child: IgnorePointer(
-                                      child: FrostPresence(
-                                        visible: status?.openerLabel != null,
-                                        child: SizedBox.fromSize(
-                                          size: _openerMarkSize,
-                                          child: DecoratedBox(
-                                            decoration: BoxDecoration(
-                                              color: tokens.textSecondary,
-                                              borderRadius: BorderRadius.circular(FrostRadius.full(_openerMarkSize.width)),
-                                            ),
-                                          ),
-                                        ),
-                                      ),
+                                      child: FrostPresence(visible: status?.openerLabel != null, child: const FrostOpenerMark()),
                                     ),
                                   ),
                                   if (icon case final graphic?)
@@ -242,6 +228,22 @@ class FrostNavigationTile extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Internal mark of the destination the current page was opened from: a short
+/// bar for the start edge of its sidebar item, clear of the icon, of a count
+/// over its trailing corner and of the status at the row's end.
+class FrostOpenerMark extends StatelessWidget {
+  const FrostOpenerMark({super.key});
+  static const size = Size(3, 16);
+
+  @override
+  Widget build(BuildContext context) => SizedBox.fromSize(
+    size: size,
+    child: DecoratedBox(
+      decoration: BoxDecoration(color: FrostThemeTokens.of(context).textSecondary, borderRadius: BorderRadius.circular(FrostRadius.full(size.width))),
+    ),
+  );
 }
 
 /// Internal shared viewport for fixed sidebar content. Settings tiles omit the

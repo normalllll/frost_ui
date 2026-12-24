@@ -228,8 +228,15 @@ class _MoreStatus extends StatelessWidget {
 /// Short-height windows scroll the navigation list without a scrollbar; the
 /// edges fade so clipped items read as more content rather than a cut.
 class _EdgeFadeScrollView extends StatefulWidget {
-  const _EdgeFadeScrollView({required this.children, this.padding = EdgeInsets.zero, this.bottomAligned = false});
+  const _EdgeFadeScrollView({required this.children, this.padding = EdgeInsets.zero, this.bottomAligned = false, this.buildsAll = false, this.below});
   final bool bottomAligned;
+
+  /// Keeps every child mounted, also those out of view.
+  final bool buildsAll;
+
+  /// Stays under the list. A hairline takes the place of the lower fade while
+  /// more of the list is hidden there.
+  final Widget? below;
 
   final List<Widget> children;
   final EdgeInsets padding;
@@ -263,7 +270,7 @@ class _EdgeFadeScrollViewState extends State<_EdgeFadeScrollView> {
         onNotification: (notification) => _update(notification.metrics),
         child: ScrollConfiguration(
           behavior: ScrollConfiguration.of(context).copyWith(scrollbars: false),
-          child: !widget.bottomAligned
+          child: !widget.bottomAligned && !widget.buildsAll
               ? ListView(primary: false, padding: widget.padding, children: widget.children)
               : LayoutBuilder(
                   builder: (context, constraints) => SingleChildScrollView(
@@ -271,8 +278,12 @@ class _EdgeFadeScrollViewState extends State<_EdgeFadeScrollView> {
                     child: ConstrainedBox(
                       constraints: BoxConstraints(minHeight: constraints.maxHeight),
                       child: Padding(
-                        padding: widget.padding.copyWith(bottom: FrostGap.related),
-                        child: Column(mainAxisAlignment: MainAxisAlignment.end, crossAxisAlignment: CrossAxisAlignment.stretch, children: widget.children),
+                        padding: widget.bottomAligned ? widget.padding.copyWith(bottom: FrostGap.related) : widget.padding,
+                        child: Column(
+                          mainAxisAlignment: widget.bottomAligned ? MainAxisAlignment.end : MainAxisAlignment.start,
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: widget.children,
+                        ),
                       ),
                     ),
                   ),
@@ -280,18 +291,30 @@ class _EdgeFadeScrollViewState extends State<_EdgeFadeScrollView> {
         ),
       ),
     );
-    return FrostEdgeFadeMask(
-      fades: _fadeTop || _fadeBottom,
+    final below = widget.below;
+    final fadesBottom = _fadeBottom && below == null;
+    final masked = FrostEdgeFadeMask(
+      fades: _fadeTop || fadesBottom,
       shader: (bounds) {
         final edge = (_fadeExtent / math.max(1.0, bounds.height)).clamp(0.0, .5);
         return LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: [_fadeTop ? frostClear : FrostMask.opaque, FrostMask.opaque, FrostMask.opaque, _fadeBottom ? frostClear : FrostMask.opaque],
+          colors: [_fadeTop ? frostClear : FrostMask.opaque, FrostMask.opaque, FrostMask.opaque, fadesBottom ? frostClear : FrostMask.opaque],
           stops: [0, edge, 1 - edge, 1],
         ).createShader(bounds);
       },
-      child: list,
+      // A group of its own: in Tab order the entries scrolled out of view come
+      // before what stays below the list.
+      child: below == null ? list : FocusTraversalGroup(child: list),
+    );
+    if (below == null) return masked;
+    return Column(
+      children: [
+        Expanded(child: masked),
+        Opacity(opacity: _fadeBottom ? 1 : 0, child: const FrostDivider()),
+        below,
+      ],
     );
   }
 }
