@@ -14,6 +14,9 @@ class FrostHeaderRowSpan {
   /// Physical x range of the free stretch in [box] coordinates.
   double start = 0, end = 0;
 
+  /// How far [box] reaches past the content edge at its reading start.
+  double startPastEdge = 0;
+
   /// Height of [box], read without reaching into another render object.
   double height = 0;
 
@@ -32,6 +35,7 @@ class FrostHeaderRowSpan {
     required bool full,
     required double start,
     required double end,
+    required double startPastEdge,
     required double height,
     required bool contentBefore,
     required bool contentAfter,
@@ -40,6 +44,7 @@ class FrostHeaderRowSpan {
         this.full == full &&
         this.start == start &&
         this.end == end &&
+        this.startPastEdge == startPastEdge &&
         this.height == height &&
         this.contentBefore == contentBefore &&
         this.contentAfter == contentAfter) {
@@ -49,6 +54,7 @@ class FrostHeaderRowSpan {
     this.full = full;
     this.start = start;
     this.end = end;
+    this.startPastEdge = startPastEdge;
     this.height = height;
     this.contentBefore = contentBefore;
     this.contentAfter = contentAfter;

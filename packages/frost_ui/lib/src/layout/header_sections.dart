@@ -37,7 +37,8 @@ class FrostHeaderSections extends StatefulWidget {
   final Widget tabs;
 
   /// A control that belongs to the selected section, for example a time-range
-  /// menu: right after the tabs in the header row, at the end of their own row.
+  /// menu: right after the tabs beside a title or another leading control, and
+  /// at the end of the row where the tabs start it, before the header's actions.
   final Widget? trailing;
 
   @override
@@ -281,10 +282,17 @@ class _RenderSectionedHeader extends RenderBox with SlottedContainerRenderObject
     return _tabsNatural.width + (trailing == null ? 0 : _trailingGap + trailing.size.width);
   }
 
+  /// How far the tab bar starts from this box's own start edge with nothing
+  /// before it. Its labels carry an inset of their own, which under a keyline
+  /// the tab bar already takes out.
+  double get _ownStart => math.max(0.0, _inset - frostTabInset);
+
   bool _fits() {
     final span = _span;
     if (span.box == null || !span.box!.attached || !span.full) return false;
-    final room = span.end - span.start - (span.contentBefore ? _clusterGap : 0) - (span.contentAfter ? _clusterGap : 0);
+    // With nothing before them the tabs start on the content edge, which the
+    // toolbar row may reach past.
+    final room = span.end - span.start - (span.contentBefore ? _clusterGap : span.startPastEdge) - (span.contentAfter ? _clusterGap : 0);
     return _sectionsWidth <= room + .5;
   }
 
@@ -309,7 +317,7 @@ class _RenderSectionedHeader extends RenderBox with SlottedContainerRenderObject
       size = constraints.constrain(Size(width, _headerHeight));
     } else {
       // The first label starts on the side inset; tab labels carry their own.
-      final start = math.max(0.0, _inset - frostTabInset);
+      final start = _ownStart;
       final end = trailing == null ? start : _inset + trailing.size.width + _trailingGap;
       tabs.layout(BoxConstraints(maxWidth: math.max(0, width - start - end), maxHeight: constraints.maxHeight), parentUsesSize: true);
       final row = math.max(tabs.size.height, trailing?.size.height ?? 0);
@@ -339,17 +347,29 @@ class _RenderSectionedHeader extends RenderBox with SlottedContainerRenderObject
     final center = origin.dy + _span.height / 2;
     final before = _span.contentBefore ? _clusterGap : 0.0;
     final width = _sectionsWidth;
-    // With nothing before them, the first label starts on the side inset, as
-    // in a row of their own. Under a keyline the tab bar finds that edge itself.
-    final own = !_span.contentBefore && _inset > 0;
-    final edge = math.max(0.0, _inset - frostTabInset);
+    // With nothing before them, the first label starts where it does in a row
+    // of their own, not where the toolbar row's hit inset begins.
+    final own = !_span.contentBefore, edge = _ownStart;
     final start = _direction == TextDirection.ltr
         ? (own ? edge : origin.dx + _span.start + before)
         : (own ? size.width - edge - width : origin.dx + _span.end - before - width);
     final tabsX = _direction == TextDirection.ltr ? start : start + width - tabs.size.width;
     final tabsOffset = Offset(tabsX, center - tabs.size.height / 2);
     if (trailing == null) return (tabsOffset, null);
-    final trailingX = _direction == TextDirection.ltr ? start + width - trailing.size.width : start;
+    // A row the tabs start is the sections' own, so the trailing control ends
+    // it: on the content edge, or before the header's actions.
+    final after = _clusterGap + trailing.size.width;
+    final trailingX = _direction == TextDirection.ltr
+        ? (!own
+              ? start + width - trailing.size.width
+              : _span.contentAfter
+              ? origin.dx + _span.end - after
+              : size.width - _inset - trailing.size.width)
+        : (!own
+              ? start
+              : _span.contentAfter
+              ? origin.dx + _span.start + _clusterGap
+              : _inset);
     return (tabsOffset, Offset(trailingX, center - trailing.size.height / 2));
   }
 

@@ -477,6 +477,7 @@ class _RenderToolbar extends RenderBox with ContainerRenderObjectMixin<RenderBox
       full: full,
       start: (ltr ? leadEdge : trailEdge) ?? 0,
       end: (ltr ? trailEdge : leadEdge) ?? size.width,
+      startPastEdge: config.startPlateRoom,
       height: size.height,
       contentBefore: leadEdge != null,
       contentAfter: trailEdge != null,
