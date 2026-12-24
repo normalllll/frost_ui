@@ -47,6 +47,8 @@ Future<void> frostDismissModal(BuildContext context, {bool closeControl = false,
 /// work to run first. It asks and changes nothing.
 bool frostModalCanDismiss(BuildContext context) => ModalRoute.of(context)?.popDisposition == RoutePopDisposition.pop;
 
+/// [onPushed] runs before this returns, once the route is in its navigator. A
+/// failure before that reaches the caller only through the returned future.
 Future<T?> pushFrostModal<T>({
   required BuildContext context,
   required WidgetBuilder builder,
@@ -54,6 +56,7 @@ Future<T?> pushFrostModal<T>({
   Color? barrierColor,
   bool useRootNavigator = true,
   bool bottomSheet = false,
+  VoidCallback? onPushed,
 }) async {
   final navigator = Navigator.of(context, rootNavigator: useRootNavigator);
   final themes = InheritedTheme.capture(from: context, to: navigator.context);
@@ -136,7 +139,9 @@ Future<T?> pushFrostModal<T>({
         ),
       ),
     );
-    return await navigator.push<T>(route);
+    final popped = navigator.push<T>(route);
+    onPushed?.call();
+    return await popped;
   } finally {
     if (origin != null && origin.context != null && origin.canRequestFocus) origin.requestFocus();
   }

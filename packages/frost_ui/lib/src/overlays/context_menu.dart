@@ -19,6 +19,8 @@ Future<void> showFrostContextMenu({required BuildContext context, required Offse
     entries.isEmpty ? Future.value() : _ContextMenuSession(context, globalPosition, entries, FocusManager.instance.primaryFocus).closed;
 
 abstract interface class _MenuSession {
+  /// Whether the menu is in the overlay or navigator, known once constructed.
+  bool get opened;
   Future<void> get closed;
   void close();
 }
@@ -65,6 +67,8 @@ class _ContextMenuSession implements _MenuSession {
     overlay.insert(_entry);
   }
   late final OverlayEntry _entry;
+  @override
+  bool get opened => true;
   final _completion = Completer<void>();
   @override
   Future<void> get closed => _completion.future;
@@ -81,10 +85,9 @@ class _ContextMenuSession implements _MenuSession {
 // keyboard context menus stay anchored even in a narrow desktop window.
 class _TouchMenuSession implements _MenuSession {
   _TouchMenuSession(BuildContext context, List<FrostMenuEntry> entries) {
-    closed = showFrostSheet<void>(
+    pushFrostMenuSheet(
       context: context,
-      detents: const [FrostSheetDetent.fitted],
-      showsCloseButton: false,
+      onPushed: () => opened = true,
       builder: (context) {
         _route = ModalRoute.of(context);
         if (_closing) {
@@ -99,17 +102,28 @@ class _TouchMenuSession implements _MenuSession {
           ),
         );
       },
-    );
+    ).whenComplete(_end);
   }
   ModalRoute<void>? _route;
   bool _closing = false;
   @override
-  late final Future<void> closed;
+  bool opened = false;
+  final _completion = Completer<void>();
+  @override
+  Future<void> get closed => _completion.future;
+  void _end() {
+    if (!_completion.isCompleted) _completion.complete();
+  }
+
   @override
   void close() {
     _closing = true;
     final route = _route;
-    if (route == null || !route.isActive) return;
+    if (route == null || !route.isActive) {
+      // A navigator removed before the sheet is built never pops its route.
+      _end();
+      return;
+    }
     final navigator = route.navigator!;
     if (route.isCurrent) {
       navigator.pop();
@@ -122,10 +136,19 @@ class _TouchMenuSession implements _MenuSession {
 /// Adds context-menu input without taking focus or changing the child's semantics.
 /// The child owns its press feedback and shape; this region paints no surface.
 class FrostContextMenuRegion extends StatefulWidget {
-  const FrostContextMenuRegion({required this.entries, required this.child, this.enabled = true, super.key});
+  const FrostContextMenuRegion({required this.entries, required this.child, this.enabled = true, this.onMenuOpened, super.key});
   final List<FrostMenuEntry> entries;
   final Widget child;
   final bool enabled;
+
+  /// Called from the input event that opens this region's menu, once the menu is
+  /// in the overlay; its panel paints from the next frame. Never called during a
+  /// build, nor for a press that opens no menu. `closed` completes once for that
+  /// menu, however it ends, including when this region is disabled or removed.
+  /// It completes asynchronously and may outlive the caller, so check `mounted`
+  /// before using a State. A menu still leaving can complete after another
+  /// region has opened its own.
+  final void Function(Future<void> closed)? onMenuOpened;
   @override
   State<FrostContextMenuRegion> createState() => _FrostContextMenuRegionState();
 }
@@ -180,6 +203,7 @@ class _FrostContextMenuRegionState extends State<FrostContextMenuRegion> {
     session.closed.then((_) {
       if (mounted && identical(_session, session)) _session = null;
     });
+    if (session.opened) widget.onMenuOpened?.call(session.closed);
   }
 
   /// The ContextMenu key and Shift+F10 open the menu below the focused control.

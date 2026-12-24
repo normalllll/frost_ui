@@ -320,7 +320,7 @@ ctor	FrostCompactMessage.new	feedback/compact_message.dart	actionLabel,details,i
 ctor	FrostConfig.new	foundation/scope.dart	continuousCorners,errors,fonts,icons,labels,palettes,predictiveBack,skeleton,systemConfirmsClipboardCopies	reviewed:20261204:clipboard-confirm hook moves from a toast static into FrostConfig
 ctor	FrostContentColumn.new	layout/content_viewport.dart	child,key,maxWidth	baseline-20261102
 ctor	FrostContentViewport.new	layout/content_viewport.dart	child,key,navigationReserve	baseline-20261102
-ctor	FrostContextMenuRegion.new	overlays/context_menu.dart	child,enabled,entries,key	baseline-20261102
+ctor	FrostContextMenuRegion.new	overlays/context_menu.dart	child,enabled,entries,key,onMenuOpened	reviewed:20261224:PASS: FrostContextMenuRegion.new exposes a session-specific close future only after overlay insertion or successful navigator push, without masking touch setup errors or exporting new helpers.
 ctor	FrostControlScope.new	foundation/control_scope.dart	child,enabled,key,size,toolbar	baseline-20261102
 ctor	FrostCopyable.new	display/copyable.dart	display,key,monospace,text	baseline-20261102
 ctor	FrostCountBadge.new	display/count_badge.dart	count,key,max,tone	baseline-20261102

@@ -87,6 +87,16 @@ Future<T?> showFrostSheet<T>({
   );
 }
 
+/// The fitted sheet of a touch menu. [onPushed] runs before this returns, and
+/// only when the sheet has been pushed.
+Future<void> pushFrostMenuSheet({required BuildContext context, required WidgetBuilder builder, required VoidCallback onPushed}) => pushFrostModal<void>(
+  context: context,
+  bottomSheet: true,
+  barrierDismissible: true,
+  onPushed: onPushed,
+  builder: (context) => _CompactSheet(builder: builder, title: null, detents: const [FrostSheetDetent.fitted], showsCloseButton: false, scrollable: true),
+);
+
 class _SheetFocus extends StatefulWidget {
   const _SheetFocus({required this.builder});
   final Widget Function(FocusScopeNode contentFocus) builder;
