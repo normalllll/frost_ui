@@ -15,6 +15,7 @@ import '../overlays/tooltip.dart';
 import '../primitives/_measured_layout_builder.dart';
 import '../primitives/click_surface.dart';
 import '../primitives/icon.dart';
+import '../primitives/presence.dart';
 import '_destination_status.dart';
 
 /// Internal tile shared by the shell rail and the settings section list.
@@ -55,6 +56,9 @@ class FrostNavigationTile extends StatelessWidget {
   static const _iconSize = 20.0;
   static const _iconLabelGap = 12.0;
   static const _labelEndInset = 8.0;
+  // The opener mark: a short bar on the start edge, clear of the icon, of a
+  // count over its trailing corner and of the status at the row's end.
+  static const _openerMarkSize = Size(3, 16);
 
   /// The expanded row width that fits [content] (a label and its status)
   /// beside an icon centred on [iconAxis], with the row's own insets.
@@ -126,6 +130,27 @@ class FrostNavigationTile extends StatelessWidget {
                           child: Stack(
                             clipBehavior: Clip.none,
                             children: [
+                              // Neutral ink and no fill: the accent and the
+                              // filled row belong to the current destination. First, so it
+                              // lies under a wide count.
+                              PositionedDirectional(
+                                start: expandedLayoutWidth == null ? 0 : (constraints.maxWidth - _width(constraints, amount)) / 2,
+                                top: (height - _openerMarkSize.height) / 2,
+                                child: IgnorePointer(
+                                  child: FrostPresence(
+                                    visible: FrostDestinationStatus.of(context)?.openerLabel != null,
+                                    child: SizedBox.fromSize(
+                                      size: _openerMarkSize,
+                                      child: DecoratedBox(
+                                        decoration: BoxDecoration(
+                                          color: tokens.textSecondary,
+                                          borderRadius: BorderRadius.circular(FrostRadius.full(_openerMarkSize.width)),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
                               if (icon case final graphic?)
                                 PositionedDirectional(
                                   start: _iconLeft(constraints, amount),

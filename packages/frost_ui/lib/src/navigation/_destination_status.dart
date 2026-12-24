@@ -24,6 +24,7 @@ class FrostDestinationStatus extends InheritedWidget {
     required this.progress,
     this.badgeTone = FrostCountBadgeTone.accent,
     this.dot = false,
+    this.openerLabel,
     required super.child,
     super.key,
   });
@@ -37,12 +38,16 @@ class FrostDestinationStatus extends InheritedWidget {
   final double? progress;
   final FrostCountBadgeTone badgeTone;
 
+  /// Marks the destination the current page was opened from, in the caller's
+  /// words for assistive technology. Never set on the current destination.
+  final String? openerLabel;
+
   static FrostDestinationStatus? of(BuildContext context) => context.dependOnInheritedWidgetOfExactType<FrostDestinationStatus>();
 
   static String labelOf(BuildContext context, String label) {
     final status = of(context);
-    final description = status == null ? null : describe(context, status.badge, status.progress);
-    return description == null ? label : '$label, $description';
+    if (status == null) return label;
+    return [label, ?describe(context, status.badge, status.progress), ?status.openerLabel].join(', ');
   }
 
   /// A count and progress in the caller's words; null when there is neither.
@@ -90,7 +95,11 @@ class FrostDestinationStatus extends InheritedWidget {
 
   @override
   bool updateShouldNotify(FrostDestinationStatus oldWidget) =>
-      badge != oldWidget.badge || progress != oldWidget.progress || badgeTone != oldWidget.badgeTone || dot != oldWidget.dot;
+      badge != oldWidget.badge ||
+      progress != oldWidget.progress ||
+      badgeTone != oldWidget.badgeTone ||
+      dot != oldWidget.dot ||
+      openerLabel != oldWidget.openerLabel;
 }
 
 /// Retains outgoing values until Presence finishes; digits never flash zero.

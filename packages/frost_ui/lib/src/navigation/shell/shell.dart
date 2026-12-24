@@ -110,8 +110,9 @@ class FrostNavDestination {
 }
 
 class _DestinationItem extends StatelessWidget {
-  const _DestinationItem({required this.destination, required this.child});
+  const _DestinationItem({required this.destination, this.openerLabel, required this.child});
   final FrostNavDestination destination;
+  final String? openerLabel;
   final Widget child;
   @override
   Widget build(BuildContext context) {
@@ -119,7 +120,13 @@ class _DestinationItem extends StatelessWidget {
     // bottom-aligned scroll view and the bottom bar alike.
     final item = Semantics(
       container: true,
-      child: FrostDestinationStatus(badge: destination.badge, badgeTone: destination.badgeTone, progress: destination.progress, child: child),
+      child: FrostDestinationStatus(
+        badge: destination.badge,
+        badgeTone: destination.badgeTone,
+        progress: destination.progress,
+        openerLabel: openerLabel,
+        child: child,
+      ),
     );
     return destination.builder?.call(context, item) ?? item;
   }
@@ -202,6 +209,7 @@ class FrostShell extends StatefulWidget {
     required this.destinations,
     required this.selectedIndex,
     required this.atDestinationRoot,
+    this.openerLabel,
     required this.onDestinationSelected,
     this.confirmLeave,
     required this.canGoBack,
@@ -249,6 +257,18 @@ class FrostShell extends StatefulWidget {
   /// refresh) instead of navigating. The sidebar highlights a destination only
   /// on its root page; the bottom bar keeps [selectedIndex] on every page.
   final bool atDestinationRoot;
+
+  /// Marks, in the sidebar, the destination the current page was opened from:
+  /// words such as "Opened from here", which assistive technology hears after
+  /// the destination's name. Null, the default, marks none.
+  ///
+  /// The mark is a short neutral bar without the current destination's fill, and
+  /// is never announced as selected. It goes to [FrostShellSecondary.selectedIndex]
+  /// (its More button on the rail) or, without one, to [selectedIndex], and only
+  /// with [atDestinationRoot] false. Pass null on a page whose opener is unknown
+  /// or not listed, whatever the selected index says. The bottom bar and content
+  /// tabs carry no mark.
+  final String? openerLabel;
 
   /// Called after the shell has removed, with no exit motion, every page and
   /// modal above the [FrostShellDestination] page. Change the selected index here.
@@ -555,6 +575,10 @@ class _FrostShellState extends State<FrostShell> with SingleTickerProviderStateM
       unawaited(answer.whenComplete(() => _confirming = false).then(answered));
     }
   }
+
+  /// [FrostShell.openerLabel] where the sidebar has an opener to mark: a page
+  /// above a destination's root, in the base tab.
+  String? get _openerLabel => widget.atDestinationRoot || _contentTabInFront ? null : widget.openerLabel;
 
   /// The secondary group as the sidebar shows it. Like a primary destination, it
   /// is current only with the base tab in front and selecting it brings that tab
@@ -873,6 +897,9 @@ class _FrostShellState extends State<FrostShell> with SingleTickerProviderStateM
                                               ? _currentPrimary
                                               : null,
                                           secondary: _sidebarSecondary(),
+                                          openerLabel: _openerLabel,
+                                          openerIndex: _currentPrimary,
+                                          secondaryOpenerIndex: widget.secondary?.selectedIndex,
                                           expandedWidth: expandedWidth,
                                           ellipsizesLabels: ellipsizesLabels,
                                           progress: progress,

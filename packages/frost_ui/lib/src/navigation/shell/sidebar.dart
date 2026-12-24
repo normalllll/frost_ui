@@ -5,6 +5,9 @@ class _SidebarNavigation extends StatelessWidget {
     required this.destinations,
     required this.selectedIndex,
     required this.secondary,
+    required this.openerLabel,
+    required this.openerIndex,
+    required this.secondaryOpenerIndex,
     required this.expandedWidth,
     required this.ellipsizesLabels,
     required this.progress,
@@ -20,6 +23,10 @@ class _SidebarNavigation extends StatelessWidget {
   final List<FrostNavDestination> destinations;
   final int? selectedIndex;
   final FrostShellSecondary? secondary;
+
+  /// Marks the destination at one of the opener indexes; null marks none.
+  final String? openerLabel;
+  final int? openerIndex, secondaryOpenerIndex;
   final double expandedWidth;
 
   /// Whether the expanded width was capped below the longest label.
@@ -44,6 +51,7 @@ class _SidebarNavigation extends StatelessWidget {
     final icons = FrostIconSet.of(context);
     final secondaryDestinations = secondary?.destinations ?? const <FrostNavDestination>[];
     final selectedSecondaryIndex = secondary?.selectedIndex;
+    String? openerLabelAt(int index) => index == secondaryOpenerIndex ? openerLabel : null;
     final Widget? secondaryGroup = secondaryDestinations.isEmpty
         ? null
         : Stack(
@@ -57,7 +65,8 @@ class _SidebarNavigation extends StatelessWidget {
                     opacity: (1 - progress * 4).clamp(0.0, 1.0),
                     child: Builder(
                       builder: (buttonContext) {
-                        void open() => _showMore(buttonContext, secondaryDestinations, selectedSecondaryIndex, secondary!.onSelected, moreButtonFocus);
+                        void open() =>
+                            _showMore(buttonContext, secondaryDestinations, selectedSecondaryIndex, openerLabelAt, secondary!.onSelected, moreButtonFocus);
                         return Actions(
                           actions: {ActivateIntent: CallbackAction<ActivateIntent>(onInvoke: (_) => open())},
                           child: Focus(
@@ -65,6 +74,7 @@ class _SidebarNavigation extends StatelessWidget {
                             skipTraversal: true,
                             child: _MoreStatus(
                               destinations: secondaryDestinations,
+                              openerLabel: secondaryOpenerIndex == null ? null : openerLabel,
                               child: FrostNavItem(
                                 label: labels.more,
                                 icon: icons.more,
@@ -107,6 +117,7 @@ class _SidebarNavigation extends StatelessWidget {
                             for (final (index, destination) in secondaryDestinations.indexed) ...[
                               _DestinationItem(
                                 destination: destination,
+                                openerLabel: openerLabelAt(index),
                                 child: FrostNavItem(
                                   label: destination.label,
                                   icon: destination.icon,
@@ -153,6 +164,7 @@ class _SidebarNavigation extends StatelessWidget {
                       if (index > 0) const SizedBox(height: 6),
                       _DestinationItem(
                         destination: destinations[index],
+                        openerLabel: index == openerIndex ? openerLabel : null,
                         child: FrostNavItem(
                           label: destinations[index].label,
                           icon: destinations[index].icon,
@@ -191,8 +203,9 @@ class _SidebarNavigation extends StatelessWidget {
 /// counts together, in the negative tone if any failure is among them, and their
 /// average progress.
 class _MoreStatus extends StatelessWidget {
-  const _MoreStatus({required this.destinations, required this.child});
+  const _MoreStatus({required this.destinations, required this.openerLabel, required this.child});
   final List<FrostNavDestination> destinations;
+  final String? openerLabel;
   final Widget child;
 
   @override
@@ -206,6 +219,7 @@ class _MoreStatus extends StatelessWidget {
           : FrostCountBadgeTone.accent,
       progress: progress.isEmpty ? null : progress.reduce((a, b) => a + b) / progress.length,
       dot: true,
+      openerLabel: openerLabel,
       child: child,
     );
   }
@@ -321,10 +335,17 @@ class FrostNavItem extends StatelessWidget {
   }
 }
 
+/// What the More menu says under a destination's name; null for nothing.
+String? _moreSubtitle(BuildContext context, FrostNavDestination destination, String? openerLabel) {
+  final parts = [?FrostDestinationStatus.describe(context, destination.badge, destination.progress), ?openerLabel];
+  return parts.isEmpty ? null : parts.join(', ');
+}
+
 Future<void> _showMore(
   BuildContext context,
   List<FrostNavDestination> destinations,
   int? selectedIndex,
+  String? Function(int index) openerLabelAt,
   ValueChanged<int> onSelected,
   FocusNode buttonFocus,
 ) async {
@@ -339,7 +360,7 @@ Future<void> _showMore(
           value: index,
           label: destination.label,
           leading: FrostGlyph.icon(destination.icon),
-          subtitle: FrostDestinationStatus.describe(context, destination.badge, destination.progress),
+          subtitle: _moreSubtitle(context, destination, openerLabelAt(index)),
         ),
     ],
     value: selectedIndex,
