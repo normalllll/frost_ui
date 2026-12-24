@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
@@ -54,8 +55,12 @@ class FrostMenuSection extends FrostMenuEntry {
 }
 
 class FrostMenuSubmenu extends FrostMenuEntry {
-  const FrostMenuSubmenu(this.label, {this.leading, required this.entries});
+  const FrostMenuSubmenu(this.label, {this.leading, this.detail, required this.entries});
   final String label;
+
+  /// The submenu's present value, before the chevron and read after [label].
+  /// It shortens before the label has to wrap.
+  final String? detail;
   final FrostGlyph? leading;
   final List<FrostMenuEntry> entries;
 }
@@ -162,8 +167,8 @@ List<Widget> _renderGroup(BuildContext context, List<FrostMenuEntry> entries, {S
               ),
             ),
           ],
-        FrostMenuSubmenu(:final label, :final leading, :final entries) => [
-          _MenuSubmenu(label: label, glyph: leading, entries: entries, columns: columns, autofocus: identical(entry, preferred)),
+        FrostMenuSubmenu(:final label, :final leading, :final detail, :final entries) => [
+          _MenuSubmenu(label: label, glyph: leading, detail: detail, entries: entries, columns: columns, autofocus: identical(entry, preferred)),
         ],
         FrostMenuSection(:final header, :final entries) => _renderGroup(context, entries, header: header, columns: columns),
         FrostMenuDivider() => [
@@ -186,9 +191,12 @@ class _ActionTooltip extends StatelessWidget {
 }
 
 class _MenuEntryRow extends StatelessWidget {
-  const _MenuEntryRow({required this.label, required this.columns, this.glyph, this.checked, this.destructive = false, this.shortcut, this.arrow, this.detail});
+  const _MenuEntryRow({required this.label, required this.columns, this.glyph, this.checked, this.destructive = false, this.shortcut, this.arrow, this.detail, this.value});
   final String label;
-  final String? detail;
+
+  /// A text in the panel's detail column, or one at the row's end that gives
+  /// way to [label].
+  final String? detail, value;
   final _MenuColumns columns;
   final FrostGlyph? glyph;
   final FrostIconData? arrow;
@@ -224,9 +232,19 @@ class _MenuEntryRow extends StatelessWidget {
               ),
             ),
           Expanded(
-            child: DefaultTextStyle(
-              style: TextStyle(color: ink),
-              child: FrostText(label, role: FrostTextRole.callout),
+            child: _LabelAndValue(
+              direction: Directionality.of(context),
+              children: [
+                DefaultTextStyle(
+                  style: TextStyle(color: ink),
+                  child: FrostText(label, role: FrostTextRole.callout),
+                ),
+                if (value case final value?)
+                  DefaultTextStyle(
+                    style: TextStyle(color: tokens.textSecondary),
+                    child: FrostText(value, role: FrostTextRole.callout, maxLines: 1, overflow: TextOverflow.ellipsis),
+                  ),
+              ],
             ),
           ),
           if (detail case final detail?) ...[
@@ -260,10 +278,89 @@ class _MenuEntryRow extends StatelessWidget {
   }
 }
 
+/// A row's label and, when there is one, a value at the row's end. The label
+/// takes the width of its one line first; the value takes what is left, and at
+/// least a third of the row beside a label that wraps even alone.
+class _LabelAndValue extends MultiChildRenderObjectWidget {
+  const _LabelAndValue({required this.direction, required super.children});
+  final TextDirection direction;
+  @override
+  RenderObject createRenderObject(BuildContext context) => _RenderLabelAndValue(direction);
+  @override
+  void updateRenderObject(BuildContext context, _RenderLabelAndValue renderObject) => renderObject.direction = direction;
+}
+
+class _LabelAndValueData extends ContainerBoxParentData<RenderBox> {}
+
+class _RenderLabelAndValue extends RenderBox
+    with ContainerRenderObjectMixin<RenderBox, _LabelAndValueData>, RenderBoxContainerDefaultsMixin<RenderBox, _LabelAndValueData> {
+  _RenderLabelAndValue(this._direction);
+  static const _gap = FrostGap.group;
+  TextDirection _direction;
+  set direction(TextDirection value) {
+    if (_direction == value) return;
+    _direction = value;
+    markNeedsLayout();
+  }
+
+  RenderBox? get _value => childCount > 1 ? lastChild : null;
+
+  @override
+  void setupParentData(RenderBox child) {
+    if (child.parentData is! _LabelAndValueData) child.parentData = _LabelAndValueData();
+  }
+
+  double _valueWidth(double width) {
+    final value = _value;
+    if (value == null) return 0;
+    final natural = value.getMaxIntrinsicWidth(double.infinity), label = firstChild!.getMaxIntrinsicWidth(double.infinity);
+    final room = label > width ? width / 3 : width - label - _gap;
+    return math.min(natural, math.max(0, room));
+  }
+
+  Size _measure(BoxConstraints limits, ChildLayouter layout) {
+    final width = limits.hasBoundedWidth ? limits.maxWidth : getMaxIntrinsicWidth(double.infinity);
+    final valueWidth = _valueWidth(width);
+    final taken = valueWidth == 0 ? 0.0 : valueWidth + _gap;
+    final label = layout(firstChild!, BoxConstraints(maxWidth: math.max(0, width - taken)));
+    final value = _value == null ? Size.zero : layout(_value!, BoxConstraints(maxWidth: valueWidth));
+    return limits.constrain(Size(width, math.max(label.height, valueWidth == 0 ? 0 : value.height)));
+  }
+
+  @override
+  void performLayout() {
+    size = _measure(constraints, ChildLayoutHelper.layoutChild);
+    final ltr = _direction == TextDirection.ltr;
+    void place(RenderBox child, {required bool left}) =>
+        (child.parentData! as _LabelAndValueData).offset = Offset(left ? 0 : size.width - child.size.width, (size.height - child.size.height) / 2);
+    place(firstChild!, left: ltr);
+    if (_value case final value?) place(value, left: !ltr);
+  }
+
+  @override
+  Size computeDryLayout(BoxConstraints constraints) => _measure(constraints, ChildLayoutHelper.dryLayoutChild);
+  @override
+  double computeMaxIntrinsicWidth(double height) =>
+      firstChild!.getMaxIntrinsicWidth(height) + (_value == null ? 0 : _gap + _value!.getMaxIntrinsicWidth(height));
+  @override
+  double computeMinIntrinsicWidth(double height) => firstChild!.getMinIntrinsicWidth(height);
+  @override
+  double computeMinIntrinsicHeight(double width) => getDryLayout(BoxConstraints(maxWidth: width)).height;
+  @override
+  double computeMaxIntrinsicHeight(double width) => computeMinIntrinsicHeight(width);
+  @override
+  double? computeDistanceToActualBaseline(TextBaseline baseline) => defaultComputeDistanceToFirstActualBaseline(baseline);
+  @override
+  void paint(PaintingContext context, Offset offset) => defaultPaint(context, offset);
+  @override
+  bool hitTestChildren(BoxHitTestResult result, {required Offset position}) => defaultHitTestChildren(result, position: position);
+}
+
 class _MenuSubmenu extends StatefulWidget {
-  const _MenuSubmenu({required this.label, required this.glyph, required this.entries, required this.columns, required this.autofocus});
+  const _MenuSubmenu({required this.label, required this.glyph, required this.detail, required this.entries, required this.columns, required this.autofocus});
   final String label;
   final FrostGlyph? glyph;
+  final String? detail;
   final List<FrostMenuEntry> entries;
   final _MenuColumns columns;
   final bool autofocus;
@@ -366,7 +463,7 @@ class _MenuSubmenuState extends State<_MenuSubmenu> with SingleTickerProviderSta
             onHover: (hover) {
               if (hover && widget.entries.isNotEmpty) _open();
             },
-            child: _MenuEntryRow(label: widget.label, glyph: widget.glyph, columns: widget.columns, arrow: frostTrailingChevron(context)),
+            child: _MenuEntryRow(label: widget.label, glyph: widget.glyph, value: widget.detail, columns: widget.columns, arrow: frostTrailingChevron(context)),
           ),
         ),
       ),

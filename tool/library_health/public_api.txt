@@ -432,7 +432,7 @@ ctor	FrostMenuAnchor.new	overlays/menu_anchor.dart	builder,entries,key	baseline-
 ctor	FrostMenuDivider.new	overlays/menu_entry.dart	-	baseline-20261102
 ctor	FrostMenuEntry.new	overlays/menu_entry.dart	-	baseline-20261102
 ctor	FrostMenuSection.new	overlays/menu_entry.dart	entries,header	baseline-20261102
-ctor	FrostMenuSubmenu.new	overlays/menu_entry.dart	entries,label,leading	baseline-20261102
+ctor	FrostMenuSubmenu.new	overlays/menu_entry.dart	detail,entries,label,leading	reviewed:20261225:pass: A submenu row is drawn inside the library, so its present value cannot be shown apart from the label, and FrostMenuAction already has the same detail.
 ctor	FrostMetaLine.new	display/meta_line.dart	items,key	baseline-20261102
 ctor	FrostMeter.new	display/meter.dart	dataColor,key,marks,max,min,semanticLabel,value	baseline-20261102
 ctor	FrostNavDestination.new	navigation/shell/shell.dart	badge,badgeTone,builder,icon,label,progress	baseline-20261102
