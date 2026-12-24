@@ -40,6 +40,7 @@ class _ToolbarSlot extends ParentDataWidget<_Data> {
     this.shrinkPriority = 1,
     this.icon = false,
     required super.child,
+    super.key,
   });
   final _Kind kind;
   final int index;

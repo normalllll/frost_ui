@@ -313,6 +313,8 @@ class _FrostToolbarState extends State<FrostToolbar> with TickerProviderStateMix
                           ],
                           if (middle != null)
                             _ToolbarSlot(
+                              // Actions before it come and go; a field here keeps its state and focus.
+                              key: const ValueKey(_Kind.middle),
                               kind: _Kind.middle,
                               child: LayoutBuilder(
                                 builder: (context, constraints) => switch ((constraints as _ToolbarConstraints).middle) {

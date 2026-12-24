@@ -284,10 +284,35 @@ class _SnapshotRenderBoundary extends RenderRepaintBoundary {
     onSize(size);
   }
 
+  @override
+  OffsetLayer updateCompositedLayer({required covariant _SnapshotLayer? oldLayer}) => oldLayer ?? _SnapshotLayer();
+
   ui.Image? captureLastFrame(double pixelRatio) => switch (layer) {
-    final OffsetLayer painted => painted.toImageSync(Offset.zero & size, pixelRatio: pixelRatio),
+    final _SnapshotLayer painted => painted.capture(size, pixelRatio),
     _ => null,
   };
+}
+
+/// A layer that can be captured while its render objects are being laid out.
+///
+/// [OffsetLayer.toImageSync] also runs the subtree's composition callbacks, as
+/// if the frame were being presented. A text field with an open input
+/// connection reads its size and position there for the input method, which is
+/// not allowed during layout. A capture presents nothing, so it leaves the
+/// callbacks to the frame that follows.
+class _SnapshotLayer extends OffsetLayer {
+  ui.Image capture(Size size, double pixelRatio) {
+    final transform = Matrix4.diagonal3Values(pixelRatio, pixelRatio, 1)..translateByDouble(-offset.dx, -offset.dy, 0, 1);
+    final builder = ui.SceneBuilder()..pushTransform(transform.storage);
+    updateSubtreeNeedsAddToScene();
+    addToScene(builder);
+    final scene = builder.build();
+    try {
+      return scene.toImageSync((pixelRatio * size.width).ceil(), (pixelRatio * size.height).ceil());
+    } finally {
+      scene.dispose();
+    }
+  }
 }
 
 /// [AnimatedSize] that resizes at once with reduced motion.
