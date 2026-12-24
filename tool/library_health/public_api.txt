@@ -797,6 +797,7 @@ member	FrostFeedbackRole.primary	foundation/feedback.dart	-	baseline-20261102
 member	FrostFeedbackRole.quiet	foundation/feedback.dart	-	baseline-20261102
 member	FrostFeedbackRole.secondary	foundation/feedback.dart	-	baseline-20261102
 member	FrostFieldAppearance.composer	foundation/field_appearance.dart	-	baseline-20261102
+member	FrostFieldAppearance.frameless	foundation/field_appearance.dart	-	reviewed:20261225:pass: Every existing appearance draws an edge on focus or error, so an input inside a surface that acts as the field cannot be made from them.
 member	FrostFieldAppearance.onMedia	foundation/field_appearance.dart	-	baseline-20261102
 member	FrostFieldAppearance.standard	foundation/field_appearance.dart	-	baseline-20261102
 member	FrostFieldAppearance.subtle	foundation/field_appearance.dart	-	baseline-20261102

@@ -127,6 +127,10 @@ void main() {
               expect(tester.widget<TextField>(find.byType(TextField)).style!.color, Colors.white);
               // Outside-the-editor labels also own a media-safe backing.
               expect(find.descendant(of: find.byType(FrostFieldScope), matching: find.byType(DecoratedBox)), findsWidgets);
+            } else if (appearance == FrostFieldAppearance.frameless) {
+              expect(chrome.fill.a, 0);
+              expect((chrome.edge.shape as OutlinedBorder).side.style, BorderStyle.none);
+              expect(tester.widget<TextField>(find.byType(TextField)).style!.color, t.textPrimary);
             } else {
               expect(chrome.fill.a, 1);
               expect((chrome.edge.shape as OutlinedBorder).side.width, 1);

@@ -61,6 +61,13 @@ class FrostFieldChrome {
         ? tokens.textPrimary.withValues(alpha: dark ? .22 : .26)
         : tokens.textPrimary.withValues(alpha: subtle ? 0 : (dark ? .11 : .13));
     final shape = FrostRadius.shape(context, touch ? 10 : 8) as OutlinedBorder;
+    if (appearance == FrostFieldAppearance.frameless) {
+      return FrostFieldChrome(
+        fill: tokens.fill.withValues(alpha: 0),
+        shape: shape,
+        edge: ShapeDecoration(shape: shape.copyWith(side: BorderSide.none)),
+      );
+    }
     return FrostFieldChrome(
       fill: media
           ? tokens.onMediaScrim.withValues(
