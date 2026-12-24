@@ -107,10 +107,14 @@ class FrostToolbarControl extends StatelessWidget {
     this.semanticLabel,
     this.focusNode,
     this.truncates = false,
+    this.activity = FrostButtonActivity.idle,
     super.key,
   });
   final String label;
   final VoidCallback? onPressed;
+
+  /// The operation the control started, shown in the place of [icon].
+  final FrostButtonActivity activity;
   final FrostIconData? icon;
   final bool showsLabel, chevron, truncates;
   final FrostTextRole role;
@@ -133,6 +137,8 @@ class FrostToolbarControl extends StatelessWidget {
         semanticLabel: semanticLabel,
         onPressed: onPressed,
         icon: icon,
+        activity: activity,
+        activityInIcon: true,
         showsLabel: showsLabel,
         chevron: chevron ? FrostButtonChevron.down : FrostButtonChevron.none,
         variant: FrostButtonVariant.plain,

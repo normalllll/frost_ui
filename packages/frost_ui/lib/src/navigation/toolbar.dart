@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../controls/_action_activity.dart';
 import '../controls/_toolbar_geometry.dart';
 import '../controls/action_state.dart';
 import '../controls/buttons.dart' show FrostButton;
@@ -277,7 +278,7 @@ class _FrostToolbarState extends State<FrostToolbar> with TickerProviderStateMix
                                 index: index,
                                 child: ExcludeFocus(
                                   child: ExcludeSemantics(
-                                    child: item is _Custom ? SizedBox(width: item.minWidth, height: hit) : item._build(context, compact),
+                                    child: item is _Custom ? SizedBox(width: item.minWidth, height: hit) : item._measured(context, compact),
                                   ),
                                 ),
                               ),

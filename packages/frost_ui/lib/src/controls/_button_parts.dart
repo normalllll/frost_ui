@@ -551,6 +551,7 @@ class FrostButtonFrame extends StatelessWidget {
     this.disabled = false,
     this.onLongPress,
     this.focusNode,
+    this.holdsFocus = false,
     super.key,
   });
   final FrostButtonFrameStyle style;
@@ -561,6 +562,9 @@ class FrostButtonFrame extends StatelessWidget {
   final TextStyle labelStyle;
   final VoidCallback? onPressed, onLongPress;
   final FocusNode? focusNode;
+
+  /// Keeps keyboard focus, and its ring, while the button takes no presses.
+  final bool holdsFocus;
 
   /// Dims the content; a disabled frame still paints its resting fill.
   final bool disabled;
@@ -595,7 +599,7 @@ class FrostButtonFrame extends StatelessWidget {
     // The fill is one shape and the edge one inset stroke, neither clipped, so
     // neither squares the other's antialiased coverage. Only the content is clipped.
     return CustomPaint(
-      foregroundPainter: paint.focusRing && interactive && frostShowsFocus(interaction.states)
+      foregroundPainter: paint.focusRing && (interactive || holdsFocus) && frostShowsFocus(interaction.states)
           ? FrostFocusOutlinePainter(
               shape,
               media.media ? tokens.onMediaInk : media.ink ?? tokens.focus,
@@ -606,7 +610,13 @@ class FrostButtonFrame extends StatelessWidget {
       child: FrostClickSurfaceVisuals(
         child: FrostClickSurface(
           focusNode: focusNode,
-          onPressed: interactive ? onPressed : null,
+          // A surface without a press gives up its focus.
+          onPressed: interactive
+              ? onPressed
+              : holdsFocus
+              ? () {}
+              : null,
+          mouseCursor: holdsFocus && !interactive ? SystemMouseCursors.basic : null,
           onLongPress: interactive ? onLongPress : null,
           onHover: (value) => interaction.hover(value),
           onPressedChange: (value) => interaction.press(value),

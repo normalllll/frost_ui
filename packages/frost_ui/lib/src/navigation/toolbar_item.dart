@@ -9,11 +9,17 @@ sealed class FrostToolbarItem {
   /// Pass [disabledReason] with a null [onPressed] to say why the action is
   /// unavailable. It shows in the tooltip (below the label for an icon-only
   /// action), is the semantics hint, and shows on the overflow menu item.
+  ///
+  /// [state] shows a running operation and its result as on [FrostButton], in
+  /// the place of [icon]: the label stays, the slot keeps its width and the
+  /// action its keyboard focus. The overflow menu item is unavailable while it
+  /// runs, or cancels a run that can be cancelled.
   factory FrostToolbarItem.action({
     required FrostIconData icon,
     required String label,
     VoidCallback? onPressed,
     String? disabledReason,
+    FrostActionState state,
     FrostToolbarPriority priority,
     bool showsLabel,
   }) = _Action;
@@ -100,6 +106,9 @@ sealed class FrostToolbarItem {
   bool get _isOverflowGroup => false;
   bool get _isPicker => false;
   Widget _build(BuildContext context, bool compact);
+
+  /// The unseen copy whose width the row reads.
+  Widget _measured(BuildContext context, bool compact) => _build(context, compact);
   FrostMenuEntry _overflow(BuildContext context);
 }
 
@@ -109,6 +118,7 @@ class _Action extends FrostToolbarItem {
     required this.label,
     this.onPressed,
     this.disabledReason,
+    this.state = FrostActionState.idle,
     FrostToolbarPriority priority = FrostToolbarPriority.normal,
     this.showsLabel = false,
   }) : super(priority);
@@ -116,20 +126,30 @@ class _Action extends FrostToolbarItem {
   final String label;
   final VoidCallback? onPressed;
   final String? disabledReason;
+  final FrostActionState state;
   final bool showsLabel;
   @override
   bool get _canCompact => showsLabel;
   @override
   bool _iconOnly(bool compact) => !showsLabel || compact;
   @override
-  Widget _build(BuildContext context, bool compact) {
-    final reason = onPressed == null ? disabledReason : null;
+  Widget _build(BuildContext context, bool compact) => _control(compact, state);
+
+  // As wide as the running control, without its animation.
+  @override
+  Widget _measured(BuildContext context, bool compact) => _control(compact, FrostActionState.idle);
+
+  Widget _control(bool compact, FrostActionState state) {
+    // A run that can be cancelled takes presses whatever [onPressed] is.
+    final cancels = state is FrostActionRunning && state.onCancel != null;
+    final reason = onPressed == null && !cancels ? disabledReason : null;
     final iconOnly = _iconOnly(compact);
-    final control = FrostToolbarControl(
+    final control = _ActionControl(
       label: label,
       icon: icon,
       showsLabel: showsLabel && !compact,
       onPressed: onPressed,
+      state: state,
       tooltip: reason != null && !iconOnly ? reason : null,
     );
     if (reason == null || !iconOnly) return control;
@@ -149,9 +169,53 @@ class _Action extends FrostToolbarItem {
   }
 
   @override
-  // The menu item has no secondary-text slot; its tooltip carries the reason.
-  FrostMenuEntry _overflow(BuildContext context) =>
-      FrostMenuAction(label, leading: FrostGlyph.icon(icon), onSelected: onPressed, tooltip: onPressed == null ? disabledReason : null);
+  // The entry's detail names the action that Cancel stops. Why an entry is
+  // unavailable is a sentence, so it goes in the tooltip.
+  FrostMenuEntry _overflow(BuildContext context) => switch (state) {
+    FrostActionRunning(:final onCancel?) => FrostMenuAction(FrostScope.labelsOf(context).cancel, leading: FrostGlyph.icon(icon), onSelected: onCancel, detail: label),
+    FrostActionRunning() => FrostMenuAction(label, leading: FrostGlyph.icon(icon), tooltip: FrostScope.labelsOf(context).loading),
+    _ => FrostMenuAction(label, leading: FrostGlyph.icon(icon), onSelected: onPressed, tooltip: onPressed == null ? disabledReason : null),
+  };
+}
+
+class _ActionControl extends StatefulWidget {
+  const _ActionControl({
+    required this.label,
+    required this.icon,
+    required this.showsLabel,
+    required this.onPressed,
+    required this.state,
+    required this.tooltip,
+  });
+  final String label;
+  final FrostIconData icon;
+  final bool showsLabel;
+  final VoidCallback? onPressed;
+  final FrostActionState state;
+  final String? tooltip;
+  @override
+  State<_ActionControl> createState() => _ActionControlState();
+}
+
+class _ActionControlState extends State<_ActionControl> with FrostActionActivityState<_ActionControl> {
+  @override
+  FrostActionState get actionState => widget.state;
+
+  @override
+  Widget build(BuildContext context) {
+    final action = resolveAction(label: widget.label, onPressed: widget.onPressed, size: FrostControlSize.compact);
+    return FrostToolbarControl(
+      // Without a visible label this names the tooltip, which says what a press
+      // does now. A visible label keeps its words and width.
+      label: widget.showsLabel ? widget.label : action.label,
+      semanticLabel: action.label,
+      icon: widget.icon,
+      showsLabel: widget.showsLabel,
+      onPressed: action.onPressed,
+      activity: action.activity,
+      tooltip: widget.tooltip,
+    );
+  }
 }
 
 class _Picker<T> extends FrostToolbarItem {

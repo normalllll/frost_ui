@@ -1,12 +1,12 @@
 import 'package:flutter/widgets.dart';
 
 import '../foundation/control_scope.dart';
-import '../foundation/icon_data.dart';
 import '../foundation/scope.dart';
 import '../foundation/sizes.dart';
 import '../foundation/tokens.dart';
 import '../foundation/typography.dart';
 import '../overlays/tooltip.dart';
+import '../primitives/icon.dart';
 import '../primitives/text.dart';
 import '_button_parts.dart';
 import '_button_types.dart';
@@ -44,6 +44,7 @@ class FrostButtonControl extends StatefulWidget {
     this.selected,
     this.shape = FrostButtonShape.rounded,
     this.activity = FrostButtonActivity.idle,
+    this.activityInIcon = false,
     this.tooltip,
     this.edgeAlignment,
     this.focusNode,
@@ -74,6 +75,10 @@ class FrostButtonControl extends StatefulWidget {
 
   /// Spinner, cancel and result state of the action.
   final FrostButtonActivity activity;
+
+  /// Shows [activity] in the place of [icon] beside a label that stays, and
+  /// keeps the keyboard focus on the control while it takes no presses.
+  final bool activityInIcon;
   final String? tooltip;
   final FrostButtonEdgeAlignment? edgeAlignment;
   final FocusNode? focusNode;
@@ -122,6 +127,7 @@ class _FrostButtonControlState extends State<FrostButtonControl> with FrostButto
     };
     final prominent = variant == FrostButtonVariant.prominent;
     final activity = widget.activity;
+    final inIcon = widget.activityInIcon && widget.icon != null;
     final labelStyle = frostTextStyle(context, widget.textRole, null).copyWith(fontWeight: prominent ? FontWeight.w600 : null);
     final control = FrostButtonHitArea(
       metrics: metrics,
@@ -149,18 +155,17 @@ class _FrostButtonControlState extends State<FrostButtonControl> with FrostButto
         onPressed: widget.onPressed,
         onLongPress: widget.onLongPress,
         focusNode: widget.focusNode,
-        builder: (context, foreground) => FrostActionStateLayer(
-          activity: activity,
-          size: size,
-          color: foreground,
-          child: FrostButtonContent(
+        holdsFocus: inIcon && scopeEnabled && (activity.loading || activity.busy),
+        builder: (context, foreground) {
+          Widget layer(Widget child) => FrostActionStateLayer(activity: activity, size: size, color: foreground, child: child);
+          final content = FrostButtonContent(
             label: activity.contentLabel ?? widget.label,
             metrics: metrics,
             labelStyle: labelStyle,
             alignment: media.media ? MainAxisAlignment.center : metrics.alignment,
             labelWidget: widget.labelWidget,
             icon: widget.icon,
-            iconWidget: widget.iconWidget,
+            iconWidget: inIcon ? layer(FrostIcon(widget.icon!, size: metrics.iconSize, color: foreground)) : widget.iconWidget,
             glyphColor: foreground,
             showsLabel: widget.showsLabel && !iconOnly,
             chevron: widget.chevron,
@@ -169,8 +174,9 @@ class _FrostButtonControlState extends State<FrostButtonControl> with FrostButto
             wrapsLabel: widget.wrapsLabel,
             truncates: widget.truncates,
             wrapsEnlargedText: widget.presentation == FrostButtonPresentation.action,
-          ),
-        ),
+          );
+          return inIcon ? content : layer(content);
+        },
       ),
     );
     final help = widget.tooltip ?? (iconOnly || !widget.showsLabel ? widget.label : null);

@@ -1,14 +1,10 @@
-import 'dart:async';
-
 import 'package:flutter/widgets.dart';
 
-import '../foundation/_motion_timing.dart';
 import '../foundation/control_scope.dart';
 import '../foundation/icon_data.dart';
-import '../foundation/scope.dart';
 import '../foundation/sizes.dart';
 import '../foundation/typography.dart';
-import '../primitives/status_glyph.dart';
+import '_action_activity.dart';
 import '_button_control.dart';
 import '_button_types.dart';
 import 'action_state.dart';
@@ -16,11 +12,6 @@ import 'action_state.dart';
 export '_button_types.dart' show FrostButtonChevron, FrostButtonEdgeAlignment, FrostButtonRole, FrostButtonShape;
 export 'action_state.dart';
 export 'switch.dart';
-
-// Hold begins after the result stroke is complete, not when its Future ends.
-const _buttonResultHold = frostResultHold;
-// Longer than the slowest double click a platform allows.
-const _cancelArmDelay = Duration(milliseconds: 500);
 
 /// A text or icon button. The default constructor is the standard button;
 /// named constructors are the other kinds, each with only its own arguments.
@@ -311,118 +302,25 @@ class FrostButton extends StatefulWidget {
   State<FrostButton> createState() => _FrostButtonState();
 }
 
-class _FrostButtonState extends State<FrostButton> {
-  FrostStatusGlyphKind? _result;
-  Object? _shown;
-  Timer? _hold, _arming;
-  int _operation = 0;
-
-  // Nothing was pressed to start a run the button mounts with.
-  bool _cancelArmed = true;
-
+class _FrostButtonState extends State<FrostButton> with FrostActionActivityState<FrostButton> {
   @override
-  void initState() {
-    super.initState();
-    _show(widget.state);
-  }
-
-  static VoidCallback? _cancelOf(FrostActionState state) => state is FrostActionRunning ? state.onCancel : null;
-
-  /// A run that just started does not take presses yet, so the press that
-  /// started it and the rest of a double click do not cancel it.
-  void _armCancel(FrostActionState previous) {
-    if (_cancelOf(widget.state) == null) {
-      _arming?.cancel();
-      _arming = null;
-    } else if (_cancelOf(previous) == null) {
-      _cancelArmed = false;
-      _arming?.cancel();
-      _arming = Timer(_cancelArmDelay, () {
-        if (mounted) setState(() => _cancelArmed = true);
-      });
-    }
-  }
-
-  void _ignorePress() {}
-
-  @override
-  void didUpdateWidget(FrostButton oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (widget.state == FrostActionState.idle && _result != null) {
-      _operation++;
-      _hold?.cancel();
-      _hold = null;
-      _result = null;
-    }
-    _show(widget.state);
-    _armCancel(oldWidget.state);
-  }
-
-  // Draws each finished operation once.
-  void _show(FrostActionState state) {
-    if (state is! FrostActionResult || identical(state.operation, _shown)) return;
-    _shown = state.operation;
-    _operation++;
-    _hold?.cancel();
-    _hold = null;
-    _result = state is FrostActionSucceeded ? FrostStatusGlyphKind.success : FrostStatusGlyphKind.failure;
-  }
-
-  void _resultDrawn(int operation) {
-    if (!mounted || operation != _operation || _hold != null) return;
-    _hold = Timer(_buttonResultHold, () {
-      if (!mounted || operation != _operation) return;
-      _hold = null;
-      setState(() => _result = null);
-    });
-  }
-
-  @override
-  void dispose() {
-    _operation++;
-    _hold?.cancel();
-    _arming?.cancel();
-    super.dispose();
-  }
+  FrostActionState get actionState => widget.state;
 
   @override
   Widget build(BuildContext context) {
-    final labels = FrostScope.labelsOf(context);
-    final size = widget.size ?? FrostControlScope.sizeOf(context);
-    final operation = _operation;
-    final state = widget.state;
-    final running = state is FrostActionRunning;
-    final onCancel = _cancelOf(state);
-    final cancels = onCancel != null && _cancelArmed;
+    final action = resolveAction(label: widget.label, onPressed: widget.onPressed, size: widget.size ?? FrostControlScope.sizeOf(context));
     return FrostButtonControl(
       presentation: widget._presentation,
       textRole: FrostTextRole.callout,
-      label: cancels ? labels.cancel : widget.label,
-      onPressed: onCancel == null ? widget.onPressed : (cancels ? onCancel : _ignorePress),
+      label: action.label,
+      onPressed: action.onPressed,
       icon: widget.icon,
       labelWidget: widget.labelWidget,
       variant: widget._variant,
       role: widget.role,
       size: widget.size,
       chevron: widget.chevron,
-      activity: FrostButtonActivity(
-        loading: running,
-        cancellable: onCancel != null,
-        contentLabel: onCancel == null ? null : widget.label,
-        result: _result == null
-            ? null
-            : FrostProgressResult(
-                key: ValueKey(operation),
-                result: _result,
-                size: size == FrostControlSize.compact ? 16 : 20,
-                onResultDrawn: () => _resultDrawn(operation),
-              ),
-        resultLabel: _result == null
-            ? null
-            : _result == FrostStatusGlyphKind.success
-            ? labels.actionSucceeded
-            : labels.actionFailed,
-      ),
+      activity: action.activity,
       tooltip: widget.tooltip,
       edgeAlignment: widget.edgeAlignment,
       fillsWidth: widget.fillsWidth,
