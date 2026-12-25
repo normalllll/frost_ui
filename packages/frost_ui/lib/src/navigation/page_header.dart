@@ -417,8 +417,8 @@ class _PageHeaderState extends State<FrostPageHeader> with SingleTickerProviderS
               // Traversal, not ExcludeFocus: the field is still in this subtree
               // when the row is first covered, and excluding focus here would
               // drop its focus before it moves to the search layer.
-              child: FocusTraversalGroup(
-                descendantsAreTraversable: !covered,
+              child: _RowTraversal(
+                traversable: !covered,
                 child: IgnorePointer(
                   ignoring: covered,
                   child: TickerMode(
@@ -600,4 +600,17 @@ class FrostInlinePageHeading extends StatelessWidget {
       ),
     ),
   );
+}
+
+/// The header row in Tab order: a group of its own, or, where section tabs can
+/// sit in the row, a part of the group that orders them together.
+class _RowTraversal extends StatelessWidget {
+  const _RowTraversal({required this.traversable, required this.child});
+  final bool traversable;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => FrostHeaderRowSpanScope.maybeOf(context) == null
+      ? FocusTraversalGroup(descendantsAreTraversable: traversable, child: child)
+      : Focus(canRequestFocus: false, skipTraversal: true, includeSemantics: false, descendantsAreTraversable: traversable, child: child);
 }

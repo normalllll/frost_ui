@@ -24,6 +24,9 @@ import '_header_search_body.dart';
 /// pointer or touch choice, such as a picked date, does not. The choice follows
 /// the width the header actually has, not the platform or input.
 ///
+/// Tab follows what is seen: in one row the header's leading content, the tabs
+/// with [trailing], then the rest of the header; in two the header row first.
+///
 /// A row of its own keeps the page's side inset: the first tab label starts on
 /// it, like the content below, and [trailing] ends on it.
 class FrostHeaderSections extends StatefulWidget {
@@ -48,6 +51,8 @@ class FrostHeaderSections extends StatefulWidget {
 class _HeaderSectionsState extends State<FrostHeaderSections> {
   final _span = FrostHeaderRowSpan();
   final _row = FocusNode(canRequestFocus: false, skipTraversal: true, debugLabel: 'header row');
+
+  late final _traversal = _SectionsTraversalPolicy(_span, merged: () => (context.findRenderObject()! as _RenderSectionedHeader)._merged);
 
   /// Whether focus in the header row holds it shown.
   var _focused = false;
@@ -92,23 +97,47 @@ class _HeaderSectionsState extends State<FrostHeaderSections> {
             builder: (context, child) => ExcludeFocus(excluding: search.showing, child: child!),
             child: child,
           );
-    return _SectionedHeaderLayout(
-      search: search,
-      span: _span,
-      away: FrostChromeScrollAwayScope.maybeOf(context),
-      focused: _focused,
-      direction: Directionality.of(context),
-      // A content column's keyline already puts the header and the tab bar's
-      // first label on the content edge; without one the header pads itself.
-      inset: keyline == null || keyline.insideContainer ? FrostGap.of(context).page : 0,
-      header: FrostHeaderRowSpanScope(
+    return FocusTraversalGroup(
+      policy: _traversal,
+      child: _SectionedHeaderLayout(
+        search: search,
         span: _span,
-        // Passive: only reports whether focus is anywhere in the header row.
-        child: Focus(focusNode: _row, onFocusChange: (_) => _update(), child: widget.header),
+        away: FrostChromeScrollAwayScope.maybeOf(context),
+        focused: _focused,
+        direction: Directionality.of(context),
+        // A content column's keyline already puts the header and the tab bar's
+        // first label on the content edge; without one the header pads itself.
+        inset: keyline == null || keyline.insideContainer ? FrostGap.of(context).page : 0,
+        header: FrostHeaderRowSpanScope(
+          span: _span,
+          // Passive: only reports whether focus is anywhere in the header row.
+          child: Focus(focusNode: _row, onFocusChange: (_) => _update(), child: widget.header),
+        ),
+        tabs: concealed(widget.tabs),
+        trailing: widget.trailing == null ? null : concealed(widget.trailing!),
       ),
-      tabs: concealed(widget.tabs),
-      trailing: widget.trailing == null ? null : concealed(widget.trailing!),
     );
+  }
+}
+
+/// Reading order within the header and within the sections, with the sections
+/// after the header, or between its two ends when they sit in its row.
+class _SectionsTraversalPolicy extends ReadingOrderTraversalPolicy {
+  _SectionsTraversalPolicy(this.span, {required this.merged});
+  final FrostHeaderRowSpan span;
+  final bool Function() merged;
+
+  @override
+  Iterable<FocusNode> sortDescendants(Iterable<FocusNode> descendants, FocusNode currentNode) {
+    final header = <FocusNode>[], sections = <FocusNode>[];
+    for (final node in super.sortDescendants(descendants, currentNode)) {
+      final context = node.context;
+      (context != null && identical(FrostHeaderRowSpanScope.read(context), span) ? header : sections).add(node);
+    }
+    if (sections.isEmpty || !merged()) return [...header, ...sections];
+    final start = sections.first, ltr = Directionality.of(start.context!) == TextDirection.ltr;
+    bool leads(FocusNode node) => ltr ? node.rect.center.dx < start.rect.center.dx : node.rect.center.dx > start.rect.center.dx;
+    return [...header.where(leads), ...sections, ...header.where((node) => !leads(node))];
   }
 }
 

@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:frost_ui/frost_ui.dart';
 import 'package:material_ui/material_ui.dart';
@@ -131,5 +132,127 @@ void main() {
     expect(tester.getRect(find.text(_tabs.first)).left, closeTo(inset, 1));
     await open(tester, 280, column: false);
     expect(tester.getRect(find.text(_tabs.first)).left, closeTo(FrostGap.of(tester.element(_bar)).page, 1));
+  });
+
+  for (final rtl in [false, true]) {
+    for (final width in [1300.0, 320.0]) {
+      for (final title in [null, 'Home']) {
+        testWidgets('Tab follows the rows as seen, rtl=$rtl title=$title width=$width', (tester) async {
+          tester.view
+            ..devicePixelRatio = 1
+            ..physicalSize = Size(width, 800);
+          addTearDown(tester.view.reset);
+          final before = FocusNode(), after = FocusNode();
+          addTearDown(before.dispose);
+          addTearDown(after.dispose);
+          final slots = {
+            for (final name in ['back', 'trailing', 'body']) name: FocusNode(),
+          };
+          addTearDown(() {
+            for (final node in slots.values) {
+              node.dispose();
+            }
+          });
+          Widget stop(FocusNode node) => Focus(focusNode: node, child: const SizedBox(width: 28, height: 28));
+          await tester.pumpWidget(
+            frostTestApp(
+              Directionality(
+                textDirection: rtl ? TextDirection.rtl : TextDirection.ltr,
+                child: FrostDefaultTabController(
+                  length: _tabs.length,
+                  child: Column(
+                    children: [
+                      stop(before),
+                      Expanded(
+                        child: FrostPinnedChrome(
+                          chrome: FrostHeaderSections(
+                            header: FrostPageHeader(
+                              leading: [stop(slots['back']!)],
+                              title: title == null ? null : FrostText(title),
+                              actions: [
+                                for (var i = 0; i < 2; i++)
+                                  FrostToolbarItem.action(icon: testIcons.filter, label: 'Action $i', showsLabel: true, onPressed: () {}),
+                              ],
+                            ),
+                            trailing: stop(slots['trailing']!),
+                            tabs: FrostTabBar(scrollable: true, tabs: [for (final tab in _tabs) FrostTab(label: tab)]),
+                          ),
+                          body: ListView(primary: false, children: [const SizedBox(height: 120), stop(slots['body']!)]),
+                        ),
+                      ),
+                      stop(after),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          );
+          await tester.pumpAndSettle();
+          String focused() {
+            final node = FocusManager.instance.primaryFocus!;
+            if (node == before) return 'before';
+            if (node == after) return 'after';
+            for (final MapEntry(:key, :value) in slots.entries) {
+              if (value == node) return key;
+            }
+            final rect = node.rect;
+            for (final tab in _tabs) {
+              if (rect.contains(tester.getCenter(find.text(tab)))) return tab;
+            }
+            return rect.center.dy < 90 ? 'action' : '?$rect';
+          }
+
+          final joined = merged(tester);
+          expect(joined, width == 1300);
+          before.requestFocus();
+          await tester.pump();
+          final seen = <String>[], rects = <Rect>[];
+          while (seen.length < 14 && focused() != 'after') {
+            await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+            await tester.pumpAndSettle();
+            seen.add(focused());
+            rects.add(FocusManager.instance.primaryFocus!.rect);
+          }
+          final actions = [
+            for (final name in seen)
+              if (name == 'action') name,
+          ];
+          expect(actions, isNotEmpty);
+          final sections = [..._tabs, 'trailing'];
+          expect(seen, joined ? ['back', ...sections, ...actions, 'body', 'after'] : ['back', ...actions, ...sections, 'body', 'after']);
+          if (joined) {
+            for (var i = 1; i < seen.length - 2; i++) {
+              final from = rects[i - 1].center.dx, to = rects[i].center.dx;
+              expect(rtl ? from - to : to - from, greaterThan(0), reason: '${seen[i - 1]} to ${seen[i]}');
+            }
+          }
+          final back = <String>[];
+          await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+          while (back.length < 14 && focused() != 'before') {
+            await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+            await tester.pumpAndSettle();
+            back.add(focused());
+          }
+          await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+          expect(back, [...seen.reversed.skip(1), 'before']);
+        });
+      }
+    }
+  }
+
+  testWidgets('without a pinned chrome the tabs come before the action beside them', (tester) async {
+    for (final width in [1280.0, 700.0]) {
+      await open(tester, width);
+      expect(merged(tester), isTrue);
+      final lefts = <double>[];
+      for (var i = 0; i < 4; i++) {
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+        await tester.pump();
+        lefts.add(FocusManager.instance.primaryFocus!.rect.left);
+      }
+      expect(lefts, [...lefts]..sort());
+      expect(lefts.last, greaterThan(tester.getRect(find.text(_tabs.last)).right));
+      await tester.pumpWidget(const SizedBox());
+    }
   });
 }
