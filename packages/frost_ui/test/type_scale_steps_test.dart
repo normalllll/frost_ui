@@ -25,6 +25,7 @@ void main() {
         FrostTextRole.title1: 28,
         FrostTextRole.title2: 18,
         FrostTextRole.headline: 16,
+        FrostTextRole.reading: 15,
         FrostTextRole.body: 13,
         FrostTextRole.callout: 14,
         FrostTextRole.subheadline: 13.5,

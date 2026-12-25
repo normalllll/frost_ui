@@ -162,6 +162,8 @@ void main() {
       expect(type.style(FrostTextRole.hero).fontSize, wide ? 48 : 40);
       expect(type.style(FrostTextRole.hero).height, 1.1);
       expect(type.style(FrostTextRole.value).fontSize, 28);
+      final reading = type.style(FrostTextRole.reading);
+      expect((reading.fontSize, reading.height! * reading.fontSize!, reading.fontWeight), (15, 24, FontWeight.w400));
       expect(type.style(FrostTextRole.value).height, 1.15);
       expect(type.style(FrostTextRole.title1).fontSize, 28);
       expect(type.style(FrostTextRole.title1).height, 1.25);

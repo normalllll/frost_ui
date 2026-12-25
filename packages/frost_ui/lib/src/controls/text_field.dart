@@ -46,6 +46,7 @@ class FrostTextField extends StatefulWidget {
     this.autofocus = false,
     this.minLines = 1,
     this.maxLines = 1,
+    this.textRole = FrostTextRole.body,
     this.keyboardType,
     this.textInputAction,
     this.onChanged,
@@ -56,7 +57,8 @@ class FrostTextField extends StatefulWidget {
     this.scrollController,
     super.key,
   }) : _secure = false,
-       assert(minLines > 0 && maxLines >= minLines);
+       assert(minLines > 0 && maxLines >= minLines),
+       assert(textRole == FrostTextRole.body || (textRole == FrostTextRole.reading && maxLines > 1), 'Only several lines are written at reading size.');
 
   /// A single-line password field with a visibility toggle. The keyboard type
   /// is always visiblePassword; autocorrection and suggestions are disabled.
@@ -89,6 +91,7 @@ class FrostTextField extends StatefulWidget {
        monospace = false,
        minLines = 1,
        maxLines = 1,
+       textRole = FrostTextRole.body,
        keyboardType = TextInputType.visiblePassword;
   final bool _secure;
   final TextEditingController? controller;
@@ -102,6 +105,10 @@ class FrostTextField extends StatefulWidget {
   final FrostControlSize? size;
   final FrostFieldAppearance? appearance;
   final int minLines, maxLines;
+
+  /// [FrostTextRole.body] for a value, or [FrostTextRole.reading] for a field of
+  /// several lines whose words are written at the size they are read at.
+  final FrostTextRole textRole;
   final TextInputType? keyboardType;
   final TextInputAction? textInputAction;
   final ValueChanged<String>? onChanged, onSubmitted;
@@ -185,7 +192,7 @@ class _FrostTextFieldState extends State<FrostTextField> {
       final size = widget.size ?? FrostControlScope.sizeOf(context);
       final geometry = frostControlGeometry(context, size);
       final style = FrostTypography.of(context)
-          .style(FrostTextRole.body, monospace: widget.monospace, tabular: options?.numeric ?? false)
+          .style(widget.textRole, monospace: widget.monospace, tabular: options?.numeric ?? false)
           .copyWith(color: tokens.textPrimary, fontSize: FrostCaptionFieldScope.of(context) ? 12.5 : null);
       final multiLine = widget.maxLines > 1;
       // Large text needs a minimum 44px editing area. Borrow that space from

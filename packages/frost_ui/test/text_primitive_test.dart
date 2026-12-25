@@ -72,12 +72,14 @@ void main() {
         Builder(
           builder: (context) => MediaQuery(
             data: MediaQuery.of(context).copyWith(textScaler: const TextScaler.linear(2)),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                for (final role in FrostTextRole.values)
-                  FrostText(role.name, role: role, numeric: true, maxLines: 1, overflow: TextOverflow.ellipsis, textAlign: TextAlign.end),
-              ],
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  for (final role in FrostTextRole.values)
+                    FrostText(role.name, role: role, numeric: true, maxLines: 1, overflow: TextOverflow.ellipsis, textAlign: TextAlign.end),
+                ],
+              ),
             ),
           ),
         ),
