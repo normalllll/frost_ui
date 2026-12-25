@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
@@ -80,6 +81,10 @@ class FrostPicker<T> extends StatefulWidget {
     : style = FrostPickerStyle.menu,
       trailingSwatch = null,
       _iconOnly = false;
+
+  /// The options side by side on one track, as wide as their labels need. In
+  /// less room a label wraps to a second line between words; where that is not
+  /// enough the options stand one under the other on the same track.
   const FrostPicker.segmented({
     required this.options,
     required this.value,

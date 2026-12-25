@@ -25,17 +25,15 @@ Future<void> _pump(WidgetTester tester, {required Brightness brightness, require
   await tester.pumpAndSettle();
 }
 
-// The segmented thumb: the sliding box one segment wide.
-ShapeDecoration _segmentThumb(WidgetTester tester) =>
-    tester
-            .widget<DecoratedBox>(
-              find.descendant(
-                of: find.descendant(of: find.byType(FrostPicker<String>), matching: find.byType(FractionallySizedBox)),
-                matching: find.byType(DecoratedBox),
-              ).first,
-            )
-            .decoration
-        as ShapeDecoration;
+// The segmented thumb: over the track, the first box about one segment wide.
+ShapeDecoration _segmentThumb(WidgetTester tester) {
+  final picker = find.byType(FrostPicker<String>);
+  final boxes = find.descendant(of: picker, matching: find.byWidgetPredicate((widget) => widget is DecoratedBox && widget.decoration is ShapeDecoration));
+  final track = tester.getSize(boxes.first).width;
+  final thumb = boxes.evaluate().firstWhere((element) => element.size!.width < track / 2);
+  expect(tester.getRect(find.byWidget(thumb.widget)).center.dx, closeTo(tester.getCenter(find.text('Mica')).dx, 1));
+  return (thumb.widget as DecoratedBox).decoration as ShapeDecoration;
+}
 
 List<BoxShadow>? _switchThumbShadow(WidgetTester tester) => tester
     .widgetList<DecoratedBox>(find.descendant(of: find.byType(FrostSwitch), matching: find.byType(DecoratedBox)))
