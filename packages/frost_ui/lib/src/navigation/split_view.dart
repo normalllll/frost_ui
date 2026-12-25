@@ -19,8 +19,6 @@ import 'shell_navigation_scope.dart';
 // Requested widths persist independently of temporary local constraints.
 const _minimumPrimaryWidth = frostPaneMinWidth;
 const _maximumPrimaryWidth = 480.0;
-// Reserve the same minimum for the detail pane when local space permits.
-const _minimumSecondaryWidth = _minimumPrimaryWidth;
 const _resizeHitWidth = 8.0;
 const _keyboardWidthStep = 16.0;
 
@@ -39,8 +37,11 @@ class FrostSplitView extends StatefulWidget {
     this.initialPrimaryWidth = 320,
     this.onPrimaryWidthChanged,
     this.resizable = true,
+    this.showsDivider = true,
+    this.minimumSecondaryWidth = _minimumPrimaryWidth,
     super.key,
-  }) : assert(initialPrimaryWidth > 0 && initialPrimaryWidth < double.infinity);
+  }) : assert(initialPrimaryWidth > 0 && initialPrimaryWidth < double.infinity),
+       assert(minimumSecondaryWidth > 0 && minimumSecondaryWidth < double.infinity);
 
   final Widget primary;
   final Widget? secondary;
@@ -58,6 +59,15 @@ class FrostSplitView extends StatefulWidget {
   final ValueChanged<double>? onPrimaryWidthChanged;
   final bool resizable;
 
+  /// Whether a line stands between the panes. Without it they touch, for a
+  /// secondary that reads as one surface with a row of the primary; the resize
+  /// handle stays over the seam.
+  final bool showsDivider;
+
+  /// The least width of the secondary beside the primary, which gives way down
+  /// to its own minimum. Where both do not fit, the view is one pane.
+  final double minimumSecondaryWidth;
+
   @override
   State<FrostSplitView> createState() => _FrostSplitViewState();
 }
@@ -66,12 +76,14 @@ class _FrostSplitViewState extends State<FrostSplitView> with SingleTickerProvid
   final _primaryKey = GlobalKey();
   final _headerKey = GlobalKey();
   final _secondaryKey = GlobalKey();
+  final _primaryFocus = _paneFocus(), _headerFocus = _paneFocus(), _secondaryFocus = _paneFocus();
   final _navigatorKey = GlobalKey<NavigatorState>();
   final _reselection = ValueNotifier<({int index, int sequence})>((index: -1, sequence: 0));
   late double _requestedWidth = widget.initialPrimaryWidth.clamp(_minimumPrimaryWidth, _maximumPrimaryWidth);
   late final _width = AnimationController.unbounded(vsync: this, value: _requestedWidth);
   bool _restored = false;
   bool _closeRequested = false;
+  bool? _compact;
   late double _committedWidth = _requestedWidth;
 
   @override
@@ -92,6 +104,11 @@ class _FrostSplitViewState extends State<FrostSplitView> with SingleTickerProvid
     super.didUpdateWidget(oldWidget);
     if (widget.secondary == null || widget.secondary != oldWidget.secondary) _closeRequested = false;
   }
+
+  // Tells whether the focus is inside a pane; it never takes it.
+  static FocusNode _paneFocus() => FocusNode(canRequestFocus: false, skipTraversal: true);
+
+  Widget _pane(GlobalKey key, FocusNode focus, Widget child) => Focus(key: key, focusNode: focus, includeSemantics: false, child: child);
 
   void _close() {
     if (widget.secondary == null || widget.onCloseSecondary == null || _closeRequested) return;
@@ -117,16 +134,36 @@ class _FrostSplitViewState extends State<FrostSplitView> with SingleTickerProvid
 
   @override
   void dispose() {
+    _primaryFocus.dispose();
+    _headerFocus.dispose();
+    _secondaryFocus.dispose();
     _width.dispose();
     _reselection.dispose();
     super.dispose();
   }
 
   @override
-  Widget build(BuildContext context) =>
-      LayoutBuilder(builder: (context, constraints) => _build(context, constraints.maxWidth < FrostSizeClass.medium.minimumWidth));
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) => _build(context, constraints.maxWidth < math.max(FrostSizeClass.medium.minimumWidth, _bothMinimums(context))),
+  );
+
+  double _bothMinimums(BuildContext context) =>
+      _minimumPrimaryWidth + (widget.showsDivider ? 1 / MediaQuery.devicePixelRatioOf(context) : 0) + widget.minimumSecondaryWidth;
+
+  // The host a pane leaves gives up the focus inside it, although the pane goes
+  // on in the other. It is given back unless the detail now covers that pane.
+  void _keepFocus(bool compact) {
+    final covered = compact && widget.secondary != null;
+    if (!_secondaryFocus.hasFocus && (covered || !_primaryFocus.hasFocus && !_headerFocus.hasFocus)) return;
+    final focused = FocusManager.instance.primaryFocus!;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && (focused.context?.mounted ?? false)) focused.requestFocus();
+    });
+  }
 
   Widget _build(BuildContext context, bool compact) {
+    if (_compact != null && _compact != compact) _keepFocus(compact);
+    _compact = compact;
     final outer = FrostShellNavigationScope.maybeOf(context);
     final hasDetail = compact && widget.secondary != null;
     return FrostShellBackTarget(
@@ -134,14 +171,16 @@ class _FrostSplitViewState extends State<FrostSplitView> with SingleTickerProvid
       onBack: _close,
       child: _SplitEnvironment(
         compact: compact,
-        header: widget.header == null ? null : KeyedSubtree(key: _headerKey, child: widget.header!),
-        primary: KeyedSubtree(key: _primaryKey, child: widget.primary),
-        secondary: widget.secondary == null ? null : KeyedSubtree(key: _secondaryKey, child: widget.secondary!),
+        header: widget.header == null ? null : _pane(_headerKey, _headerFocus, widget.header!),
+        primary: _pane(_primaryKey, _primaryFocus, widget.primary),
+        secondary: widget.secondary == null ? null : _pane(_secondaryKey, _secondaryFocus, widget.secondary!),
         width: _width,
         requestedWidth: () => _requestedWidth,
         resize: _resize,
         commitResize: _commitResize,
         resizable: widget.resizable,
+        showsDivider: widget.showsDivider,
+        minimumSecondaryWidth: widget.minimumSecondaryWidth,
         close: widget.onCloseSecondary == null ? null : _close,
         reselection: outer?.primaryReselection ?? _reselection,
         // Escape closes an open detail. It is bound here, above the compact
@@ -210,6 +249,8 @@ class _SplitEnvironment extends InheritedWidget {
     required this.resize,
     required this.commitResize,
     required this.resizable,
+    required this.showsDivider,
+    required this.minimumSecondaryWidth,
     required this.close,
     required this.reselection,
     required super.child,
@@ -222,7 +263,8 @@ class _SplitEnvironment extends InheritedWidget {
   final double Function() requestedWidth;
   final _Resize resize;
   final VoidCallback commitResize;
-  final bool resizable;
+  final bool resizable, showsDivider;
+  final double minimumSecondaryWidth;
   final VoidCallback? close;
   final ValueListenable<({int index, int sequence})> reselection;
   static _SplitEnvironment of(BuildContext context) => context.dependOnInheritedWidgetOfExactType<_SplitEnvironment>()!;
@@ -278,17 +320,20 @@ class _WideSplit extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final rtl = Directionality.of(context) == TextDirection.rtl;
-    final line = 1 / MediaQuery.devicePixelRatioOf(context);
+    final pixel = 1 / MediaQuery.devicePixelRatioOf(context), line = view.showsDivider ? pixel : 0.0;
     return LayoutBuilder(
       builder: (context, constraints) => AnimatedBuilder(
         animation: view.width,
         builder: (context, _) {
-          final width = math.min(view.width.value, math.max(0.0, constraints.maxWidth - line - _minimumSecondaryWidth));
+          final room = math.max(0.0, constraints.maxWidth - line - view.minimumSecondaryWidth);
+          final fitted = math.min(view.width.value, room);
+          // Panes that touch meet on a physical pixel: two edges blended over
+          // the same one would let the background through as a faint line.
+          final width = view.showsDivider ? fitted : (fitted / pixel + .001).floor() * pixel;
           // One step moves what the user sees. While the pane is held below its
           // requested width there is no room to grow: the request stays as it is.
           double stepped(double delta) {
             final requested = view.requestedWidth();
-            final room = math.max(0.0, constraints.maxWidth - line - _minimumSecondaryWidth);
             if (delta > 0 && requested >= room) return requested;
             return (math.min(requested, room) + delta).clamp(_minimumPrimaryWidth, _maximumPrimaryWidth);
           }
@@ -299,7 +344,7 @@ class _WideSplit extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   SizedBox(width: width, child: view.primary),
-                  const FrostDivider.pane(),
+                  if (view.showsDivider) const FrostDivider.pane(),
                   Expanded(child: view.secondary ?? const SizedBox.shrink()),
                 ],
               ),
