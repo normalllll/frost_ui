@@ -193,6 +193,7 @@ class	FrostShellBrand	navigation/shell/shell.dart	-	baseline-20261102
 class	FrostShellDestination	navigation/shell/destination.dart	-	baseline-20261102
 class	FrostShellLabelledRail	navigation/shell/labelled_rail.dart	-	reviewed:20261225:pass: Existing components cannot name every destination under its icon, because the shell owns the sidebar's form, width and selection behavior.
 class	FrostShellNavigationScope	navigation/shell_navigation_scope.dart	-	baseline-20261102
+class	FrostShellPageEntry	navigation/shell/labelled_rail.dart	-	reviewed:20261225:pass: Neither FrostNavDestination nor FrostShellAction can say that an entry is the current page or its opener, so the rail's page entry needs its own small data class.
 class	FrostShellSecondary	navigation/shell/shell.dart	-	baseline-20261102
 class	FrostShellTabs	navigation/shell_tabs.dart	-	baseline-20261102
 class	FrostShellTaskButton	navigation/shell/task_entry.dart	-	baseline-20261102
@@ -503,8 +504,9 @@ ctor	FrostShellAction.new	navigation/shell/shell.dart	icon,label,onPressed	revie
 ctor	FrostShellBackToFirst.new	navigation/shell_navigation_scope.dart	icon,label,onPressed	baseline-20261102
 ctor	FrostShellBrand.new	navigation/shell/shell.dart	expanded,icon,label	baseline-20261102
 ctor	FrostShellDestination.new	navigation/shell/destination.dart	child,key	baseline-20261102
-ctor	FrostShellLabelledRail.new	navigation/shell/labelled_rail.dart	fixesLast	reviewed:20261225:pass: Only the rail can keep a real destination fixed below its scrolling list, and the option exists only where that rail is used.
+ctor	FrostShellLabelledRail.new	navigation/shell/labelled_rail.dart	fixesLast,pageEntry	reviewed:20261225:pass: Choosing a destination removes the pages above it, and the rail's fixed end is private, so an entry that opens a page over the current one needs its own slot; null leaves the rail as it was.
 ctor	FrostShellNavigationScope.new	navigation/shell_navigation_scope.dart	backToFirst,canGoBack,child,goBack,key,ownsBackControl,primaryReselection,routeDepth	baseline-20261102
+ctor	FrostShellPageEntry.new	navigation/shell/labelled_rail.dart	icon,isOpener,label,onPressed,selected	reviewed:20261225:pass: The shell does not know the app's page, so the app must state whether it is current or the opener; both default to false and cannot be set together.
 ctor	FrostShellSecondary.new	navigation/shell/shell.dart	destinations,onSelected,selectedIndex	baseline-20261102
 ctor	FrostShellTabs.new	navigation/shell_tabs.dart	closeTooltip,controller,countLabel,label,newTabTooltip,onNewTab,sidebarLabel	baseline-20261102
 ctor	FrostShellTaskButton.new	navigation/shell/task_entry.dart	badge,badgeTone,icon,key,label,onPressed,progress	baseline-20261102

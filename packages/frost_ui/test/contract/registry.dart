@@ -107,6 +107,7 @@ const _data = [
   'FrostShellAction',
   'FrostShellBrand',
   'FrostShellLabelledRail',
+  'FrostShellPageEntry',
   'FrostShellSecondary',
   'FrostShellTabs',
   'FrostToneSpan',

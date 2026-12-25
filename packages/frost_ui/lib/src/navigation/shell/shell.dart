@@ -632,14 +632,10 @@ class _FrostShellState extends State<FrostShell> with SingleTickerProviderStateM
   /// The secondary group as the sidebar shows it. Like a primary destination, it
   /// is current only with the base tab in front and selecting it brings that tab
   /// forward; returning to the same one preserves the base tab's route stack.
-  FrostShellSecondary? _sidebarSecondary() {
+  FrostShellSecondary? _sidebarSecondary({required bool highlights}) {
     final secondary = widget.secondary;
     if (secondary == null) return null;
-    return FrostShellSecondary(
-      destinations: secondary.destinations,
-      selectedIndex: _contentTabInFront || !widget.atDestinationRoot ? null : secondary.selectedIndex,
-      onSelected: _selectSecondary,
-    );
+    return FrostShellSecondary(destinations: secondary.destinations, selectedIndex: highlights ? secondary.selectedIndex : null, onSelected: _selectSecondary);
   }
 
   @override
@@ -782,7 +778,7 @@ class _FrostShellState extends State<FrostShell> with SingleTickerProviderStateM
         final labelledRail = widget.labelledRail;
         final collapsedWidth = labelledRail == null
             ? _railWidth
-            : _LabelledRail.widthFor(context, widget.destinations, widget.secondary?.destinations ?? const []);
+            : _LabelledRail.widthFor(context, widget.destinations, widget.secondary?.destinations ?? const [], labelledRail.pageEntry);
         final besidePage = labelledRail == null && hasNavigation && useHorizontalLayout && layout.width >= _expandableMinWidth;
         _updateBesidePage(besidePage);
         final (expandedWidth, ellipsizesLabels) = _expandedWidth(context);
@@ -902,7 +898,11 @@ class _FrostShellState extends State<FrostShell> with SingleTickerProviderStateM
                               // Native window controls stay above application
                               // navigation; the sidebar header shares its icon axis.
                               final sidebarTop = (showCaption ? captionHeight : 0.0) + math.max(frame.top, !hasCaption ? FrostGap.related : 0.0);
-                              final selectedIndex = _contentTabInFront || !widget.atDestinationRoot ? null : _currentPrimary;
+                              final pageEntry = labelledRail?.pageEntry;
+                              final pageSelected = (pageEntry?.selected ?? false) && !_contentTabInFront;
+                              final highlights = !_contentTabInFront && widget.atDestinationRoot && !pageSelected;
+                              final selectedIndex = highlights ? _currentPrimary : null;
+                              final marksPage = pageEntry?.isOpener ?? false;
                               final sidebarFooter = _sidebarFooter(
                                 progress: progress,
                                 bottomAligned: bottomAligned,
@@ -999,7 +999,7 @@ class _FrostShellState extends State<FrostShell> with SingleTickerProviderStateM
                                             ? _SidebarNavigation(
                                                 destinations: widget.destinations,
                                                 selectedIndex: selectedIndex,
-                                                secondary: _sidebarSecondary(),
+                                                secondary: _sidebarSecondary(highlights: highlights),
                                                 openerLabel: _openerLabel,
                                                 openerIndex: _currentPrimary,
                                                 secondaryOpenerIndex: widget.secondary?.selectedIndex,
@@ -1016,11 +1016,13 @@ class _FrostShellState extends State<FrostShell> with SingleTickerProviderStateM
                                             : _LabelledRail(
                                                 destinations: widget.destinations,
                                                 selectedIndex: selectedIndex,
-                                                secondary: _sidebarSecondary(),
+                                                secondary: _sidebarSecondary(highlights: highlights),
                                                 openerLabel: _openerLabel,
-                                                openerIndex: _currentPrimary,
-                                                secondaryOpenerIndex: widget.secondary?.selectedIndex,
+                                                openerIndex: marksPage ? null : _currentPrimary,
+                                                secondaryOpenerIndex: marksPage ? null : widget.secondary?.selectedIndex,
                                                 fixesLast: labelledRail.fixesLast,
+                                                pageEntry: pageEntry,
+                                                pageSelected: pageSelected,
                                                 width: collapsedWidth,
                                                 expandedWidth: expandedWidth,
                                                 bottomAligned: bottomAligned,

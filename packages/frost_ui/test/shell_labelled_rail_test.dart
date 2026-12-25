@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:ui' show Tristate;
 
 import 'package:flutter/rendering.dart';
@@ -46,6 +47,9 @@ void main() {
     FrostShellAction? notice,
     ValueChanged<int>? onPrimary,
     ValueChanged<int>? onSecondary,
+    FrostShellPageEntry? entry,
+    FutureOr<bool> Function()? confirmLeave,
+    Widget page = const FrostShellDestination(child: _Page()),
   }) async {
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = size;
@@ -69,16 +73,17 @@ void main() {
                     selectedIndex: selectedSecondary,
                     onSelected: onSecondary ?? (_) {},
                   ),
-                  labelledRail: rail ? FrostShellLabelledRail(fixesLast: fixesLast) : null,
+                  labelledRail: rail ? FrostShellLabelledRail(fixesLast: fixesLast, pageEntry: entry) : null,
                   selectedIndex: selected,
                   atDestinationRoot: root,
                   openerLabel: root ? null : _opened,
                   onDestinationSelected: onPrimary ?? (_) {},
+                  confirmLeave: confirmLeave,
                   canGoBack: false,
                   onBack: () {},
                   showsMobileNavigation: true,
                   noticeEntry: notice,
-                  child: const FrostShellDestination(child: _Page()),
+                  child: page,
                 ),
               ),
             ),
@@ -250,6 +255,132 @@ void main() {
     final notice = tester.getRect(find.byWidgetPredicate((widget) => widget is FrostNavItem && widget.label == 'Update'));
     expect(notice.bottom, lessThanOrEqualTo(rect(tester, '我的').top));
     expect(notice.center.dx, railWidth(tester) / 2);
+  });
+
+  FrostShellPageEntry settings({bool selected = false, bool isOpener = false, VoidCallback? onPressed}) =>
+      FrostShellPageEntry(icon: _icon, label: '设置', selected: selected, isOpener: isOpener, onPressed: onPressed ?? () {});
+
+  for (final (size, scale, dark) in const [(Size(1000, 480), 1.0, false), (Size(1280, 800), 1.3, true), (Size(1449, 896), 1.0, true)]) {
+    testWidgets('the page entry stands fixed above the last destination at $size, text $scale', (tester) async {
+      await pump(tester, size: size, textScale: scale, dark: dark);
+      final last = rect(tester, '我的');
+      await pump(
+        tester,
+        size: size,
+        textScale: scale,
+        dark: dark,
+        entry: settings(),
+        notice: FrostShellAction(label: 'Update', icon: _icon, onPressed: () {}),
+      );
+      expect(rect(tester, '我的'), last);
+      final entry = rect(tester, '设置');
+      expect(entry.size, last.size);
+      expect(entry.bottom, last.top - FrostGap.inline);
+      expect(tester.getRect(find.byWidgetPredicate((widget) => widget is FrostNavItem && widget.label == 'Update')).bottom, lessThanOrEqualTo(entry.top));
+      await tester.drag(tile('动态'), const Offset(0, -900));
+      await tester.pumpAndSettle();
+      expect(rect(tester, '设置'), entry);
+      expect(rect(tester, '我的'), last);
+      expect(rect(tester, '离线缓存').bottom, lessThanOrEqualTo(entry.top));
+
+      // Where no destination is fixed it is the last thing in the rail.
+      await pump(tester, size: size, textScale: scale, fixesLast: false, entry: settings());
+      expect(rect(tester, '设置').bottom, size.height - FrostGap.related);
+    });
+  }
+
+  testWidgets('the rest scrolls under a hairline above the page entry, and Tab follows the visual order', (tester) async {
+    await pump(tester, size: const Size(1000, 480), entry: settings());
+    final line = find.ancestor(of: find.byType(FrostDivider), matching: find.byType(Opacity)).last;
+    expect(tester.widget<Opacity>(line).opacity, 1);
+    final order = <String>[];
+    for (var step = 0; step < 13; step++) {
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pumpAndSettle();
+      final focused = FocusManager.instance.primaryFocus!.context!.findAncestorWidgetOfExactType<FrostLabelledNavigationTile>();
+      if (focused == null) continue;
+      order.add(focused.label);
+      if (focused.label != '设置' && focused.label != '我的') expect(rect(tester, focused.label).bottom, lessThanOrEqualTo(rect(tester, '设置').top));
+    }
+    expect(order, ['首页', '动态', '消息', '资料库', '历史记录', '稍后再看', '收藏', '离线缓存', '设置', '我的']);
+  });
+
+  testWidgets('the name of the page entry counts in the width of the rail', (tester) async {
+    await pump(tester, names: (const ['A'], const ['B']));
+    expect(railWidth(tester), 76);
+    await pump(
+      tester,
+      names: (const ['A'], const ['B']),
+      entry: FrostShellPageEntry(icon: _icon, label: 'Seven77', onPressed: () {}),
+    );
+    expect(railWidth(tester), greaterThan(76));
+  });
+
+  testWidgets('a current page entry is the only one selected, and as the opener it takes the mark', (tester) async {
+    final semantics = tester.ensureSemantics();
+    final mark = find.byWidgetPredicate((widget) => widget is SizedBox && widget.width == 3 && widget.height == 16);
+    // The page is pushed over a primary or a secondary destination.
+    for (final secondary in [null, 1]) {
+      await pump(tester, root: false, selectedSecondary: secondary, entry: settings(selected: true));
+      for (final name in [..._chinese.$1, ..._chinese.$2, '设置']) {
+        final node = tester.getSemantics(find.bySemanticsLabel(RegExp('^$name')));
+        expect(node.flagsCollection.isSelected, name == '设置' ? Tristate.isTrue : Tristate.isFalse, reason: name);
+      }
+      expect(find.descendant(of: tile('设置'), matching: mark), findsNothing);
+    }
+    await pump(tester, root: false, selectedSecondary: 1, entry: settings(isOpener: true));
+    expect(mark, findsOneWidget);
+    expect(find.descendant(of: tile('设置'), matching: mark), findsOneWidget);
+    expect(tester.getSemantics(find.bySemanticsLabel('设置, $_opened')).flagsCollection.isSelected, Tristate.isFalse);
+    semantics.dispose();
+  });
+
+  testWidgets('pressing the page entry only calls the app and keeps a page pushed over the root', (tester) async {
+    final navigator = GlobalKey<NavigatorState>();
+    var pressed = 0, asked = 0, chosen = 0;
+    Future<void> show({required bool selected}) => pump(
+      tester,
+      root: false,
+      entry: settings(selected: selected, onPressed: () => pressed++),
+      onPrimary: (_) => chosen++,
+      onSecondary: (_) => chosen++,
+      confirmLeave: () {
+        asked++;
+        return true;
+      },
+      page: Navigator(
+        key: navigator,
+        onGenerateRoute: (_) => MaterialPageRoute<void>(builder: (_) => const FrostShellDestination(child: _Page())),
+      ),
+    );
+    await show(selected: false);
+    unawaited(navigator.currentState!.push(MaterialPageRoute<void>(builder: (_) => const Text('Pushed'))));
+    await tester.pumpAndSettle();
+    await tester.tap(tile('设置'));
+    await tester.pumpAndSettle();
+    expect((pressed, asked, chosen), (1, 0, 0));
+    expect(find.text('Pushed'), findsOneWidget);
+    await show(selected: true);
+    await tester.tap(tile('设置'));
+    await tester.pumpAndSettle();
+    expect((pressed, asked, chosen), (2, 0, 0));
+    expect(find.text('Pushed'), findsOneWidget);
+    await tester.tap(tile('动态'));
+    await tester.pumpAndSettle();
+    expect((pressed, asked, chosen), (2, 1, 1));
+    expect(find.text('Pushed'), findsNothing);
+  });
+
+  testWidgets('the bottom bar leaves the page entry out and the page keeps its State', (tester) async {
+    await pump(tester, entry: settings());
+    final page = tester.state(find.byType(_Page));
+    await pump(tester, size: const Size(420, 800), entry: settings());
+    expect(find.text('设置'), findsNothing);
+    expect(find.text('我的'), findsOneWidget);
+    expect(tester.state(find.byType(_Page)), same(page));
+    await pump(tester, entry: settings());
+    expect(tile('设置'), findsOneWidget);
+    expect(tester.state(find.byType(_Page)), same(page));
   });
 
   testWidgets('switching to the bottom bar and back keeps the page', (tester) async {

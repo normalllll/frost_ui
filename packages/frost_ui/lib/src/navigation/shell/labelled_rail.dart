@@ -15,11 +15,42 @@ const _labelledRailMaxWidth = 112.0;
 /// the destinations scroll.
 @immutable
 class FrostShellLabelledRail {
-  const FrostShellLabelledRail({this.fixesLast = false});
+  const FrostShellLabelledRail({this.fixesLast = false, this.pageEntry});
 
   /// Keeps the last of [FrostShell.destinations] at the bottom of the rail,
   /// where it stays while the others scroll.
   final bool fixesLast;
+
+  /// A page of its own, such as Settings, at the bottom of the rail: directly
+  /// above the last destination where [fixesLast] keeps one there. The bottom
+  /// bar never shows it.
+  final FrostShellPageEntry? pageEntry;
+}
+
+/// An entry of a [FrostShell.labelledRail] for a page that is not a
+/// destination: one the app pushes over whatever is in front, so that Back
+/// returns there. It looks like the primary destinations.
+@immutable
+class FrostShellPageEntry {
+  const FrostShellPageEntry({required this.icon, required this.label, required this.onPressed, this.selected = false, this.isOpener = false})
+    : assert(!selected || !isOpener, 'The current page is not opened from itself.');
+
+  final FrostIconData icon;
+  final String label;
+
+  /// Called on every press, also while [selected]. The shell removes no page,
+  /// asks no [FrostShell.confirmLeave] and changes no selection.
+  final VoidCallback onPressed;
+
+  /// Whether the page in front is this one. No destination is then highlighted.
+  /// The page is pushed, so [FrostShell.atDestinationRoot] is false while it is
+  /// in front: choosing the destination below it then leaves it, rather than
+  /// signalling a reselection. A content tab in front clears the highlight.
+  final bool selected;
+
+  /// Whether the page in front was opened from this one. The mark and words of
+  /// [FrostShell.openerLabel] then go here instead of to a destination.
+  final bool isOpener;
 }
 
 class _LabelledRail extends StatelessWidget {
@@ -31,6 +62,8 @@ class _LabelledRail extends StatelessWidget {
     required this.openerIndex,
     required this.secondaryOpenerIndex,
     required this.fixesLast,
+    required this.pageEntry,
+    required this.pageSelected,
     required this.width,
     required this.expandedWidth,
     required this.bottomAligned,
@@ -42,7 +75,8 @@ class _LabelledRail extends StatelessWidget {
   final int? selectedIndex, openerIndex, secondaryOpenerIndex;
   final FrostShellSecondary? secondary;
   final String? openerLabel;
-  final bool fixesLast, bottomAligned;
+  final bool fixesLast, pageSelected, bottomAligned;
+  final FrostShellPageEntry? pageEntry;
   final double width;
 
   /// The layout width the footer's icon rows are built for.
@@ -53,10 +87,13 @@ class _LabelledRail extends StatelessWidget {
   static const _tileInsets = EdgeInsets.symmetric(horizontal: _SidebarNavigation._innerPadding);
 
   /// The rail width for these names.
-  static double widthFor(BuildContext context, List<FrostNavDestination> destinations, List<FrostNavDestination> secondary) {
-    double widest(List<FrostNavDestination> entries, {required bool secondary}) =>
-        entries.map((entry) => FrostLabelledNavigationTile.widthFor(context, entry.label, secondary: secondary)).fold(0.0, math.max);
-    final tile = math.max(widest(destinations, secondary: false), widest(secondary, secondary: true));
+  static double widthFor(BuildContext context, List<FrostNavDestination> destinations, List<FrostNavDestination> secondary, FrostShellPageEntry? pageEntry) {
+    double widest(Iterable<String> names, {required bool secondary}) =>
+        names.map((name) => FrostLabelledNavigationTile.widthFor(context, name, secondary: secondary)).fold(0.0, math.max);
+    final tile = math.max(
+      widest([for (final entry in destinations) entry.label, ?pageEntry?.label], secondary: false),
+      widest(secondary.map((entry) => entry.label), secondary: true),
+    );
     return (tile + _tileInsets.horizontal).ceilToDouble().clamp(_labelledRailMinWidth, _labelledRailMaxWidth);
   }
 
@@ -79,7 +116,18 @@ class _LabelledRail extends StatelessWidget {
       for (final (index, destination) in destinations.indexed)
         entry(destination, selected: index == selectedIndex, opener: index == openerIndex, onTap: () => onDestinationSelected(index)),
     ];
-    final fixed = fixesLast && primaries.isNotEmpty ? primaries.removeLast() : null;
+    final page = pageEntry;
+    final last = fixesLast && primaries.isNotEmpty ? primaries.removeLast() : null;
+    final fixed = [
+      if (page != null)
+        entry(
+          FrostNavDestination(icon: page.icon, label: page.label),
+          selected: pageSelected,
+          opener: page.isOpener,
+          onTap: page.onPressed,
+        ),
+      ?last,
+    ];
     final group = secondary;
     final secondaries = [
       if (group != null)
@@ -92,7 +140,7 @@ class _LabelledRail extends StatelessWidget {
             secondary: true,
           ),
     ];
-    // Entries scrolled under the fixed one must not come after it in Tab order,
+    // Entries scrolled under the fixed ones must not come after it in Tab order,
     // and the whole rail comes before the page beside it.
     return FocusTraversalGroup(
       child: _SidebarIconAxis(
@@ -116,15 +164,18 @@ class _LabelledRail extends StatelessWidget {
                     // Every entry is built, so Tab reaches the ones out of view.
                     buildsAll: true,
                     // The gap above the first entry is inside the clip, for its focus ring.
-                    padding: _tileInsets.copyWith(top: FrostGap.inline, bottom: fixed == null ? FrostGap.section : FrostGap.inline),
-                    below: fixed == null
+                    padding: _tileInsets.copyWith(top: FrostGap.inline, bottom: fixed.isEmpty ? FrostGap.section : FrostGap.inline),
+                    below: fixed.isEmpty
                         ? null
                         : Column(
                             mainAxisSize: MainAxisSize.min,
                             children: [
                               const SizedBox(height: FrostGap.inline),
                               if (footer case final footer?) ...[footer, const SizedBox(height: FrostGap.inline)],
-                              Padding(padding: _tileInsets, child: fixed),
+                              for (final (index, tile) in fixed.indexed) ...[
+                                if (index > 0) const SizedBox(height: FrostGap.inline),
+                                Padding(padding: _tileInsets, child: tile),
+                              ],
                             ],
                           ),
                     children: [
@@ -140,7 +191,7 @@ class _LabelledRail extends StatelessWidget {
                     ],
                   ),
                 ),
-                if (fixed == null) ?footer,
+                if (fixed.isEmpty) ?footer,
               ],
             ),
           ),
