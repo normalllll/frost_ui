@@ -27,3 +27,10 @@ class FrostDestinationRoot extends InheritedWidget {
   @override
   bool updateShouldNotify(FrostDestinationRoot oldWidget) => route != oldWidget.route || secondary != oldWidget.secondary;
 }
+
+/// The route of a page that can host every secondary destination in turn.
+abstract interface class FrostSharedDestinationRoute {
+  /// Whether this is such a page and lies directly on [destination]'s. One
+  /// opened from another page belongs to that page and goes with it.
+  bool sharedAbove(Route<Object?> destination);
+}

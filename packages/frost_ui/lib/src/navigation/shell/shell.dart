@@ -163,7 +163,8 @@ class FrostShellSecondary {
   final int? selectedIndex;
 
   /// Called after the shell has removed every page and modal above the
-  /// [FrostShellDestination] page. Choosing [selectedIndex] again with
+  /// [FrostShellDestination] page; with [selectedIndex] set, a
+  /// [FrostDetailPage.shared] page there stays. Choosing [selectedIndex] again with
   /// [FrostShell.atDestinationRoot] true keeps the page as it is and calls
   /// nothing; a page pushed above it is left for its root as usual.
   final ValueChanged<int> onSelected;
@@ -573,21 +574,26 @@ class _FrostShellState extends State<FrostShell> with SingleTickerProviderStateM
       // leaving for it would remove it and lose its scroll and edits.
       if (widget.atDestinationRoot) return;
     }
-    _leaveFor(() => widget.secondary?.destinations.elementAtOrNull(index)?.label, () => widget.secondary?.onSelected(index));
+    _leaveFor(
+      () => widget.secondary?.destinations.elementAtOrNull(index)?.label,
+      () => widget.secondary?.onSelected(index),
+      keepsShared: widget.secondary?.selectedIndex != null,
+    );
   }
 
   /// Brings the base tab forward, removes the pages above the destination page
   /// and runs [select], once the app agrees to leave its pages. [target] names
-  /// the chosen destination as the shell lists it now.
-  void _leaveFor(String? Function() target, VoidCallback select) {
+  /// the chosen destination as the shell lists it now. [keepsShared] is for the
+  /// way from one secondary destination to another.
+  void _leaveFor(String? Function() target, VoidCallback select, {bool keepsShared = false}) {
     void leave() {
       if (_contentTabInFront) widget.tabs!.controller.activate(0);
-      _destinationRoute.clearPagesAbove();
+      _destinationRoute.clearPagesAbove(keepsShared: keepsShared);
       select();
     }
 
     final confirm = widget.confirmLeave;
-    final covering = _destinationRoute.coveringPages;
+    final covering = _destinationRoute.coveringPages(keepsShared: keepsShared);
     if (confirm == null || covering.isEmpty && widget.atDestinationRoot) {
       leave();
       return;
@@ -598,7 +604,7 @@ class _FrostShellState extends State<FrostShell> with SingleTickerProviderStateM
       if (!agreed || !mounted || place() != asked) return;
       // The answer covers only the pages that were there when it was asked.
       if (widget.routeDepth > depth) return;
-      if (_destinationRoute.coveringPages.every(covering.contains)) leave();
+      if (_destinationRoute.coveringPages(keepsShared: keepsShared).every(covering.contains)) leave();
     }
 
     _confirming = true;

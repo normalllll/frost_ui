@@ -22,14 +22,16 @@ import '_destination_root.dart';
 class FrostDetailPage<T> extends Page<T> {
   const FrostDetailPage({required this.child, this.opaque = true, super.key, super.name, super.arguments, super.restorationId})
     : _media = false,
-      _secondaryDestination = false;
+      _secondaryDestination = false,
+      shared = false;
 
   /// Stationary Hero-compatible content timing, with native route progress.
   /// Android gestures drive route progress directly and commit through normal
   /// Navigator.pop, so the in-flight Hero never restarts at full size.
   const FrostDetailPage.media({required this.child, this.opaque = true, super.key, super.name, super.arguments, super.restorationId})
     : _media = true,
-      _secondaryDestination = false;
+      _secondaryDestination = false,
+      shared = false;
 
   /// The root page of a [FrostShellSecondary] destination. In the sidebar
   /// layout, where the secondary destinations sit beside the primary ones,
@@ -37,12 +39,23 @@ class FrostDetailPage<T> extends Page<T> {
   /// a primary destination does, and covers it from its first frame. With the
   /// bottom bar, where the page is opened from another one, it is pushed and
   /// goes back as an ordinary detail page. Pages pushed above it move as usual.
-  const FrostDetailPage.secondaryDestination({required this.child, super.key, super.name, super.arguments, super.restorationId})
+  const FrostDetailPage.secondaryDestination({required this.child, this.shared = false, super.key, super.name, super.arguments, super.restorationId})
     : _media = false,
       opaque = true,
       _secondaryDestination = true;
 
   final bool _media, _secondaryDestination;
+
+  /// Whether this one page hosts every secondary destination in turn. From one
+  /// to another the shell then keeps the page and its State, and removes only
+  /// what lies above it before [FrostShellSecondary.onSelected] runs, where the
+  /// app changes what the page shows. It must lie directly on the
+  /// [FrostShellDestination] page, and keep its [key] while the app rebuilds it.
+  /// To and from a primary destination it opens and goes like any other.
+  ///
+  /// [FrostShell.confirmLeave] is asked only about what lies above the page:
+  /// the app keeps, or asks about, a draft in what the page showed.
+  final bool shared;
 
   final Widget child;
 
@@ -55,7 +68,7 @@ class FrostDetailPage<T> extends Page<T> {
   Route<T> createRoute(BuildContext context) => _FrostDetailRoute<T>(page: this, context: context);
 }
 
-class _FrostDetailRoute<T> extends PageRoute<T> {
+class _FrostDetailRoute<T> extends PageRoute<T> implements FrostSharedDestinationRoute {
   _FrostDetailRoute({required FrostDetailPage<T> page, required BuildContext context})
     : _switches = _switchesIn(page, context),
       _duration = _durationFor(page, context, forward: true),
@@ -78,6 +91,16 @@ class _FrostDetailRoute<T> extends PageRoute<T> {
     // Cupertino owns its edge recognizer, including media Hero progress.
     return !page._media || builder is CupertinoPageTransitionsBuilder ? builder : null;
   }
+
+  Route<Object?>? _below;
+  @override
+  void didChangePrevious(Route<dynamic>? previousRoute) {
+    super.didChangePrevious(previousRoute);
+    _below = previousRoute;
+  }
+
+  @override
+  bool sharedAbove(Route<Object?> destination) => _page.shared && identical(_below, destination);
 
   final bool _switches;
   final _glass = FrostRevealHandle();

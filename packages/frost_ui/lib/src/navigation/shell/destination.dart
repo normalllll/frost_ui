@@ -108,15 +108,24 @@ class _FrostDestinationNavigation extends InheritedWidget {
 class _DestinationRoute {
   ModalRoute<Object?>? value;
 
+  /// Whether nothing on [page]'s Navigator is to be removed: it is on top, or,
+  /// with [keepsShared], the page that the secondary destinations share is.
+  static bool _isClear(ModalRoute<Object?> page, NavigatorState navigator, {required bool keepsShared}) {
+    if (page.isCurrent) return true;
+    if (!keepsShared) return false;
+    final top = _topOf(navigator);
+    return top is FrostSharedDestinationRoute && (top as FrostSharedDestinationRoute).sharedAbove(page);
+  }
+
   /// The top page or modal on each Navigator where one covers the destination
   /// page; empty when [clearPagesAbove] would remove nothing.
-  List<Route<Object?>> get coveringPages {
+  List<Route<Object?>> coveringPages({required bool keepsShared}) {
     final covering = <Route<Object?>>[];
     var anchor = value;
     while (anchor != null) {
       final navigator = anchor.navigator;
       if (navigator == null || !anchor.isActive) break;
-      if (!anchor.isCurrent) covering.add(_topOf(navigator));
+      if (!_isClear(anchor, navigator, keepsShared: keepsShared)) covering.add(_topOf(navigator));
       anchor = ModalRoute.of(navigator.context);
     }
     return covering;
@@ -134,13 +143,14 @@ class _DestinationRoute {
 
   /// Removes every page and modal above the destination page, with no exit
   /// motion, including those on the Navigators around it: Frost modals open on
-  /// the root Navigator.
-  void clearPagesAbove() {
+  /// the root Navigator. With [keepsShared] the page that the secondary
+  /// destinations share stays.
+  void clearPagesAbove({required bool keepsShared}) {
     var anchor = value;
     while (anchor != null) {
       final navigator = anchor.navigator;
       if (navigator == null || !anchor.isActive) return;
-      while (!anchor.isCurrent) {
+      while (!_isClear(anchor, navigator, keepsShared: keepsShared)) {
         navigator.removeRoute(_topOf(navigator));
       }
       anchor = ModalRoute.of(navigator.context);

@@ -335,7 +335,7 @@ ctor	FrostDataDot.new	display/data_dot.dart	index,key	baseline-20261102
 ctor	FrostDatePicker.new	controls/date_picker.dart	clearable,error,firstDate,help,key,label,lastDate,onChanged,placeholder,showsYear,size,value	reviewed:20261109:pass: an app cannot rewrite the date text inside the field and could only work around it with help; a boolean parameter named as on the range picker is the smallest consistent interface
 ctor	FrostDateRangePicker.new	controls/date_range_picker.dart	error,firstDate,help,key,label,lastDate,onChanged,placeholder,showsYear,size,value	reviewed:20261109:pass: the field text is generated inside the control, and the parameter has the same name and meaning as on the single date picker
 ctor	FrostDetailPage.media	navigation/detail_page.dart	arguments,child,key,name,opaque,restorationId	baseline-20261102
-ctor	FrostDetailPage.secondaryDestination	navigation/detail_page.dart	arguments,child,key,name,restorationId	reviewed:20261108:shell cannot tell secondary roots apart; marker ctor needed
+ctor	FrostDetailPage.secondaryDestination	navigation/detail_page.dart	arguments,child,key,name,restorationId,shared	reviewed:20261225:pass: The shell removes the pages above a destination before it calls the app, so only a mark on the page can tell it to keep the one page that all secondary destinations share; the default keeps the old removal.
 ctor	FrostDetailPage.new	navigation/detail_page.dart	arguments,child,key,name,opaque,restorationId	baseline-20261102
 ctor	FrostDialog.new	overlays/dialogs.dart	actions,content,key,leadingAction,scrollable,showsCloseButton,size,title	baseline-20261102
 ctor	FrostDialogAction.new	overlays/dialogs.dart	enabled,isDefault,label,onPressed,role,value	baseline-20261102
