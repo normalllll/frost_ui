@@ -365,4 +365,78 @@ void main() {
       await tester.pumpWidget(const SizedBox());
     });
   });
+
+  for (final actions in [false, true]) {
+    for (final direction in TextDirection.values) {
+      testWidgets('a lone Back leaves the rest of the top strip to the picture, a bar with actions does not, actions=$actions, $direction', (tester) async {
+        var pictures = 0, backs = 0, edits = 0;
+        bool? shown;
+        await tester.pumpWidget(
+          frostTestApp(
+            Directionality(
+              textDirection: direction,
+              child: Center(
+                child: SizedBox(
+                  width: 800,
+                  height: 400,
+                  child: FrostVideoFrame(
+                    video: GestureDetector(behavior: HitTestBehavior.opaque, onTap: () => pictures++, child: const SizedBox.expand()),
+                    state: _playing,
+                    onPlayPause: () {},
+                    onSeek: (_) {},
+                    onControlsChanged: (report) => shown = report.shown,
+                    topLeading: FrostMediaButton.icon(icon: testIcons.back, label: 'Leave', onPressed: () => backs++),
+                    actions: [if (actions) FrostToolbarItem.action(icon: testIcons.filter, label: 'Edit', onPressed: () => edits++)],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        final frame = tester.getRect(find.byType(FrostVideoFrame)), back = tester.getRect(find.byType(FrostMediaButton).first);
+        final ltr = direction == TextDirection.ltr;
+        final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+        await mouse.addPointer(location: frame.center);
+        Future<void> press(Offset at) async {
+          await mouse.moveTo(at);
+          await mouse.down(at);
+          await mouse.up();
+          await tester.pump();
+        }
+
+        expect(ltr ? back.left : back.right, closeTo(ltr ? frame.left : frame.right, 10));
+        for (final x in [ltr ? back.right + 12 : back.left - 12, frame.center.dx]) {
+          for (final y in [frame.top + 2, back.center.dy, back.bottom - 1]) {
+            pictures = 0;
+            await press(Offset(x, y));
+            expect(pictures, actions ? 0 : 1, reason: '$x, $y');
+          }
+        }
+        pictures = 0;
+        await press(back.center);
+        expect(backs, 1);
+        if (actions) {
+          await press(tester.getCenter(find.bySemanticsLabel('Edit').first));
+          expect(edits, 1);
+        }
+        // The corner beside Back is not the picture's.
+        await press(ltr ? frame.topLeft + const Offset(1, 1) : frame.topRight + const Offset(-1, 1));
+        expect(pictures, 0);
+
+        await mouse.moveTo(back.center);
+        await tester.pump();
+        await tester.pump(_idle);
+        await tester.pump(_idle);
+        expect(shown, isTrue, reason: 'held by the pointer on Back');
+        await mouse.moveTo(actions ? frame.center : Offset(frame.center.dx, back.center.dy));
+        await tester.pump();
+        await tester.pump(_idle);
+        await tester.pump(_idle);
+        expect(shown, isFalse);
+        await mouse.removePointer();
+        await tester.pumpWidget(const SizedBox());
+      });
+    }
+  }
 }

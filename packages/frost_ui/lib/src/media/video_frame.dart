@@ -301,6 +301,7 @@ class _VideoFrameState extends State<FrostVideoFrame> {
     final labels = FrostScope.labelsOf(context), icons = FrostIconSet.of(context), tokens = FrostThemeTokens.of(context);
     final current = _preview ?? _position;
     final safe = MediaQuery.paddingOf(context);
+    final bare = widget.actions.isEmpty && widget.moreActions.isEmpty;
     if (_preview != null) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted || _preview == null) return;
@@ -381,51 +382,57 @@ class _VideoFrameState extends State<FrostVideoFrame> {
                     child: FocusScope(
                       node: _topFocus,
                       onFocusChange: (_) => _activity(),
-                      child: MouseRegion(
-                        onEnter: (_) {
-                          setState(() => _barHover = true);
-                          _activity();
-                        },
-                        onExit: (_) {
-                          setState(() => _barHover = false);
-                          _schedule();
-                        },
-                        child: _VideoTopChrome(
-                          gradient: widget.actions.isNotEmpty || widget.moreActions.isNotEmpty,
-                          child: Padding(
-                            padding:
-                                (widget.actions.isEmpty && widget.moreActions.isEmpty
-                                    ? const EdgeInsets.symmetric(horizontal: 3, vertical: 1)
-                                    : const EdgeInsets.symmetric(horizontal: 8, vertical: 4)) +
-                                EdgeInsets.only(left: safe.left, right: safe.right, top: safe.top),
-                            child: FrostMediaControlsScope(
-                              child: FrostOnMediaChromeScope(
-                                child: LayoutBuilder(
-                                  builder: (context, constraints) {
-                                    final narrow = constraints.maxWidth < 600;
-                                    final more = [if (narrow) ...frostToolbarOverflowEntries(context, widget.actions), ...widget.moreActions];
-                                    return Row(
-                                      children: [
-                                        ?widget.topLeading,
-                                        if ((!narrow && widget.actions.isNotEmpty) || more.isNotEmpty)
-                                          Expanded(
-                                            child: Align(
-                                              alignment: AlignmentDirectional.centerEnd,
-                                              child: SizedBox(
-                                                width: narrow ? FrostDensity.of(context).targetHeight : constraints.maxWidth,
-                                                child: FrostToolbar(
-                                                  trailing: [
-                                                    if (!narrow) ...widget.actions,
-                                                    if (more.isNotEmpty)
-                                                      FrostToolbarItem.menu(label: labels.more, icon: icons.more, showsLabel: false, entries: more),
-                                                  ],
+                      // A lone Back takes the pointer with its margins, up to the
+                      // corner, and the picture has the rest of the strip. With
+                      // actions the strip is a bar across the whole picture.
+                      child: Align(
+                        alignment: AlignmentDirectional.topStart,
+                        heightFactor: 1,
+                        child: MouseRegion(
+                          onEnter: (_) {
+                            setState(() => _barHover = true);
+                            _activity();
+                          },
+                          onExit: (_) {
+                            setState(() => _barHover = false);
+                            _schedule();
+                          },
+                          child: _VideoTopChrome(
+                            gradient: !bare,
+                            child: Padding(
+                              padding:
+                                  (bare ? const EdgeInsets.symmetric(horizontal: 3, vertical: 1) : const EdgeInsets.symmetric(horizontal: 8, vertical: 4)) +
+                                  EdgeInsets.only(left: safe.left, right: safe.right, top: safe.top),
+                              child: FrostMediaControlsScope(
+                                child: FrostOnMediaChromeScope(
+                                  child: LayoutBuilder(
+                                    builder: (context, constraints) {
+                                      final narrow = constraints.maxWidth < 600;
+                                      final more = [if (narrow) ...frostToolbarOverflowEntries(context, widget.actions), ...widget.moreActions];
+                                      return Row(
+                                        mainAxisSize: bare ? MainAxisSize.min : MainAxisSize.max,
+                                        children: [
+                                          ?widget.topLeading,
+                                          if ((!narrow && widget.actions.isNotEmpty) || more.isNotEmpty)
+                                            Expanded(
+                                              child: Align(
+                                                alignment: AlignmentDirectional.centerEnd,
+                                                child: SizedBox(
+                                                  width: narrow ? FrostDensity.of(context).targetHeight : constraints.maxWidth,
+                                                  child: FrostToolbar(
+                                                    trailing: [
+                                                      if (!narrow) ...widget.actions,
+                                                      if (more.isNotEmpty)
+                                                        FrostToolbarItem.menu(label: labels.more, icon: icons.more, showsLabel: false, entries: more),
+                                                    ],
+                                                  ),
                                                 ),
                                               ),
                                             ),
-                                          ),
-                                      ],
-                                    );
-                                  },
+                                        ],
+                                      );
+                                    },
+                                  ),
                                 ),
                               ),
                             ),
