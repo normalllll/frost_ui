@@ -126,6 +126,7 @@ export 'src/navigation/back.dart';
 export 'src/navigation/detail_page.dart';
 export 'src/navigation/dialog_sections.dart';
 export 'src/navigation/page_header.dart' hide frostPageHeaderHeight;
+export 'src/navigation/section_list.dart' show FrostSectionList, FrostSectionListGroup;
 export 'src/navigation/shell/shell.dart';
 export 'src/navigation/shell_navigation_scope.dart';
 export 'src/navigation/shell_tabs.dart' hide showFrostContentTabs;

@@ -173,6 +173,8 @@ class	FrostSearchSection	controls/search_suggestion.dart	-	reviewed:20261107:pas
 class	FrostSearchStatus	controls/search_suggestion.dart	-	reviewed:20261107:pass: the search dropdown now takes any content from the app, and FrostSearchOption is the only entry in app content that arrow keys can highlight; suggestion rows, group titles and status rows depend on private option kinds and spacing that an app cannot compose itself, and six apps move their old suggestion rows to them
 class	FrostSearchSuggestionRow	controls/search_suggestion.dart	-	reviewed:20261107:pass: the search dropdown now takes any content from the app, and FrostSearchOption is the only entry in app content that arrow keys can highlight; suggestion rows, group titles and status rows depend on private option kinds and spacing that an app cannot compose itself, and six apps move their old suggestion rows to them
 class	FrostSectionHeader	display/section_header.dart	-	baseline-20261102
+class	FrostSectionList	navigation/section_list.dart	-	reviewed:20261225:pass: Existing rows can copy the look, but not one Tab stop with keys that choose, nor a column that follows a selection made by scrolling the page.
+class	FrostSectionListGroup	navigation/section_list.dart	-	reviewed:20261225:pass: The list must know its groups to draw the dividers and headings itself, and a flat list of names cannot say where they go.
 class	FrostSectionsCompact	layout/settings_sections.dart	-	baseline-20261102
 class	FrostSectionsDetail	layout/settings_sections.dart	-	baseline-20261102
 class	FrostSelectableItem	lists/selection.dart	-	baseline-20261102
@@ -483,6 +485,8 @@ ctor	FrostSearchStatus.new	controls/search_suggestion.dart	key,loading,message	r
 ctor	FrostSearchSuggestionRow.new	controls/search_suggestion.dart	dataColor,detail,icon,inlineDetail,keepsOpen,key,label,onRemove,onSelected,value	reviewed:20261107:pass: the search dropdown now takes any content from the app, and FrostSearchOption is the only entry in app content that arrow keys can highlight; suggestion rows, group titles and status rows depend on private option kinds and spacing that an app cannot compose itself, and six apps move their old suggestion rows to them
 ctor	FrostSectionHeader.collapsible	display/section_header.dart	child,expanded,key,onExpansionChanged,pathTitle,title,trailing	baseline-20261102
 ctor	FrostSectionHeader.new	display/section_header.dart	actionLabel,key,onAction,pathTitle,title,trailing	baseline-20261102
+ctor	FrostSectionList.new	navigation/section_list.dart	groups,key,onSelected,selectedIndex	reviewed:20261225:pass: The three parameters are the least a controlled list needs, and scrolling the page stays with the app.
+ctor	FrostSectionListGroup.new	navigation/section_list.dart	caption,labels	reviewed:20261225:pass: It takes only the names and an optional heading, with nothing added for uses that do not exist yet.
 ctor	FrostSectionsCompact.new	layout/settings_sections.dart	navigationBuilder,onClose,onNavigate,section	baseline-20261102
 ctor	FrostSectionsDetail.new	layout/settings_sections.dart	child,onClose	baseline-20261102
 ctor	FrostSelectableItem.new	lists/selection.dart	child,item,key	baseline-20261102

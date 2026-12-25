@@ -33,6 +33,7 @@ class FrostNavigationTile extends StatelessWidget {
     this.physicalIconAxis = false,
     this.expandedLayoutWidth,
     this.labelOverflow = TextOverflow.fade,
+    this.tooltipWhenCut = false,
     super.key,
   });
   final String label;
@@ -49,6 +50,9 @@ class FrostNavigationTile extends StatelessWidget {
   /// How a label too long for its row ends.
   final TextOverflow labelOverflow;
 
+  /// A label too long for its row, without an icon, shows in a tooltip.
+  final bool tooltipWhenCut;
+
   // Preserve the shell's icon axis and its collapsed square during expansion.
   static const _collapsedExtent = 40.0;
   static const _collapsedIconStart = 10.0;
@@ -61,6 +65,9 @@ class FrostNavigationTile extends StatelessWidget {
   /// beside an icon centred on [iconAxis], with the row's own insets.
   static double expandedWidthFor({required double iconAxis, required double content}) =>
       iconAxis - _iconSize / 2 + _iconSize + _iconLabelGap + content + _labelEndInset;
+
+  /// Where the name of a row without an icon starts, on the default axis.
+  static const labelStart = 24 - _iconSize / 2;
 
   double _width(BoxConstraints constraints, double progress) => lerpDouble(_collapsedExtent, expandedLayoutWidth ?? constraints.maxWidth, progress)!;
   double _iconLeft(BoxConstraints constraints, double progress) {
@@ -107,7 +114,10 @@ class FrostNavigationTile extends StatelessWidget {
             width: _width(constraints, amount),
             height: height,
             child: FrostTooltipVisibility(
-              visible: !showsLabel || amount < .5,
+              visible:
+                  !showsLabel ||
+                  amount < .5 ||
+                  tooltipWhenCut && _expandedIconStart + frostTextLineSize(context, label, style).width + _labelEndInset > constraints.maxWidth,
               child: FrostTooltip(
                 // The rail shows a count without its label, and past 99 not in
                 // full; the tooltip says both.

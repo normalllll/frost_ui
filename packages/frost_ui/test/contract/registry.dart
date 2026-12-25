@@ -125,6 +125,7 @@ const _data = [
   'FrostThreadItem',
   'FrostTokenRule',
   'FrostInputCapability',
+  'FrostSectionListGroup',
   'FrostToolbarItem',
   'FrostVideoState',
 ];

@@ -152,6 +152,18 @@ final _cases = <DisplayCase>[
     skip: const {'intrinsic': 'a page layout of section list and panes that fills what it is given'},
   ),
   DisplayCase(
+    'FrostSectionList.new',
+    FrostSectionList,
+    (_) => FrostSectionList(
+      groups: const [
+        FrostSectionListGroup(caption: longLabel, labels: ['One', longLabel]),
+        FrostSectionListGroup(labels: ['Two']),
+      ],
+      selectedIndex: 0,
+      onSelected: (_) {},
+    ),
+  ),
+  DisplayCase(
     'FrostDialogSections.new',
     FrostDialogSections,
     (_) => hosted(
