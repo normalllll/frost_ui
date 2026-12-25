@@ -242,6 +242,7 @@ class FrostConfig {
     required this.errors,
     this.continuousCorners = true,
     this.predictiveBack = true,
+    this.centersPageStates = false,
     this.skeleton,
     this.systemConfirmsClipboardCopies,
   });
@@ -252,6 +253,12 @@ class FrostConfig {
   /// False keeps the page still during the system gesture, then uses the normal
   /// pop transition. This does not control Android's app-to-home animation.
   final bool predictiveBack;
+
+  /// Places the summary of every empty and error state in the middle of the
+  /// height it has, less what a bar over the bottom edge covers. False starts it
+  /// a quarter down. Either way expanded details grow below a summary that does
+  /// not move, and one taller than the height starts at the top and scrolls.
+  final bool centersPageStates;
   final FrostSkeletonStyle? skeleton;
 
   /// Palettes, default accent and accent presets; start from
@@ -277,6 +284,7 @@ class FrostConfig {
     FrostErrorPresenter? errors,
     bool? continuousCorners,
     bool? predictiveBack,
+    bool? centersPageStates,
     FrostSkeletonStyle? skeleton,
     Future<bool> Function()? systemConfirmsClipboardCopies,
   }) => FrostConfig(
@@ -287,6 +295,7 @@ class FrostConfig {
     errors: errors ?? this.errors,
     continuousCorners: continuousCorners ?? this.continuousCorners,
     predictiveBack: predictiveBack ?? this.predictiveBack,
+    centersPageStates: centersPageStates ?? this.centersPageStates,
     skeleton: skeleton ?? this.skeleton,
     systemConfirmsClipboardCopies: systemConfirmsClipboardCopies ?? this.systemConfirmsClipboardCopies,
   );

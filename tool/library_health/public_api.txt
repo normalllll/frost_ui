@@ -325,7 +325,7 @@ ctor	FrostColumnPlacement.new	layout/column_placement.dart	alignment,child,key,m
 ctor	FrostCompactBackButton.new	navigation/page_header.dart	key,onPressed	baseline-20261102
 ctor	FrostCompactMessage.error	feedback/compact_message.dart	actionLabel,error,key,onAction	baseline-20261102
 ctor	FrostCompactMessage.new	feedback/compact_message.dart	actionLabel,details,icon,key,message,onAction	baseline-20261102
-ctor	FrostConfig.new	foundation/scope.dart	continuousCorners,errors,fonts,icons,labels,palettes,predictiveBack,skeleton,systemConfirmsClipboardCopies	reviewed:20261204:clipboard-confirm hook moves from a toast static into FrostConfig
+ctor	FrostConfig.new	foundation/scope.dart	centersPageStates,continuousCorners,errors,fonts,icons,labels,palettes,predictiveBack,skeleton,systemConfirmsClipboardCopies	reviewed:20261225:pass: Every empty and error state shares one hidden layout, including those the paged lists build themselves, so only one app-wide choice can centre them all; false keeps the old position.
 ctor	FrostContentColumn.new	layout/content_viewport.dart	child,key,maxWidth	baseline-20261102
 ctor	FrostContentViewport.new	layout/content_viewport.dart	child,key,navigationReserve	baseline-20261102
 ctor	FrostContextMenuRegion.new	overlays/context_menu.dart	child,enabled,entries,key,onMenuOpened	reviewed:20261224:PASS: FrostContextMenuRegion.new exposes a session-specific close future only after overlay insertion or successful navigator push, without masking touch setup errors or exporting new helpers.

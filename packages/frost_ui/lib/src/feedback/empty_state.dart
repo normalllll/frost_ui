@@ -18,7 +18,8 @@ const _emptyActionGap = 16.0;
 // Anchor summaries in the upper quarter, independently of their details.
 const _stateTopFraction = .25;
 
-/// Page-owned empty content. The summary starts a quarter down finite height;
+/// Page-owned empty content. The summary starts a quarter down finite height,
+/// or stands in its middle with [FrostConfig.centersPageStates];
 /// details expand below it without moving the summary. All content can scroll
 /// when it needs more room, starting at the top in a short viewport.
 class FrostEmptyState extends StatelessWidget {
@@ -60,6 +61,7 @@ class FrostStateContent extends StatelessWidget {
       constraints: const BoxConstraints(maxWidth: _emptyMaximumWidth),
       child: _EmptyBody(
         layout: layout,
+        centered: FrostScope.configOf(context).centersPageStates,
         summary: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -176,12 +178,15 @@ class _RenderCenteredScroll extends RenderShiftedBox {
 }
 
 class _EmptyBody extends MultiChildRenderObjectWidget {
-  _EmptyBody({required this.layout, required Widget summary, required Widget details}) : super(children: [summary, details]);
+  _EmptyBody({required this.layout, required this.centered, required Widget summary, required Widget details}) : super(children: [summary, details]);
   final _EmptyLayout layout;
+  final bool centered;
   @override
-  RenderObject createRenderObject(BuildContext context) => _RenderEmptyBody(layout);
+  RenderObject createRenderObject(BuildContext context) => _RenderEmptyBody(layout, centered);
   @override
-  void updateRenderObject(BuildContext context, _RenderEmptyBody renderObject) => renderObject.anchorLayout = layout;
+  void updateRenderObject(BuildContext context, _RenderEmptyBody renderObject) => renderObject
+    ..anchorLayout = layout
+    ..centered = centered;
 }
 
 class _EmptyParentData extends ContainerBoxParentData<RenderBox> {}
@@ -190,9 +195,16 @@ class _RenderEmptyBody extends RenderBox
     with
         ContainerRenderObjectMixin<RenderBox, ContainerBoxParentData<RenderBox>>,
         RenderBoxContainerDefaultsMixin<RenderBox, ContainerBoxParentData<RenderBox>> {
-  _RenderEmptyBody(this._layout) {
+  _RenderEmptyBody(this._layout, this._centered) {
     _layout.body = this;
   }
+  bool _centered;
+  set centered(bool value) {
+    if (value == _centered) return;
+    _centered = value;
+    markNeedsLayout();
+  }
+
   _EmptyLayout _layout;
   RenderBox get summary => firstChild!;
   set anchorLayout(_EmptyLayout value) {
@@ -214,7 +226,11 @@ class _RenderEmptyBody extends RenderBox
   double computeMinIntrinsicHeight(double width) => summary.getMinIntrinsicHeight(width) + lastChild!.getMinIntrinsicHeight(width);
   @override
   double computeMaxIntrinsicHeight(double width) => summary.getMaxIntrinsicHeight(width) + lastChild!.getMaxIntrinsicHeight(width);
-  double _top(double summaryHeight) => math.min(_layout.viewportHeight * _stateTopFraction, math.max(0, _layout.viewportHeight - summaryHeight));
+  double _top(double summaryHeight) {
+    final spare = math.max(0.0, _layout.viewportHeight - summaryHeight);
+    return _centered ? spare / 2 : math.min(_layout.viewportHeight * _stateTopFraction, spare);
+  }
+
   @override
   void performLayout() {
     final loose = BoxConstraints(maxWidth: constraints.maxWidth);
