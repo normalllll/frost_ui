@@ -58,12 +58,9 @@ class FrostSliverSectionsHeader extends StatelessWidget {
         children: [
           FrostContentColumn(maxWidth: maxWidth, child: lead),
           if (band == null)
-            const FrostPinnedChromeGlass._(opacity: 1, hiddenExtent: 0, corners: FrostPinnedChromeCorners.bottom)
+            const FrostPinnedChromeGlass(opacity: 1, corners: FrostPinnedChromeCorners.bottom)
           else
-            ListenableBuilder(
-              listenable: band,
-              builder: (context, _) => FrostPinnedChromeGlass._(opacity: band.reveal ?? 0, hiddenExtent: 0, animate: false),
-            ),
+            _CoverLayout(cover: band.cover, builder: (context, cover) => FrostPinnedChromeGlass._(cover)),
           FrostContentColumn(
             maxWidth: maxWidth,
             // One parent whether or not the section has controls, so the tabs
@@ -248,7 +245,6 @@ class _RenderSectionsHeader extends RenderSliver with ContainerRenderObjectMixin
     markNeedsLayout();
   }
 
-  bool _reportScheduled = false;
   double? _reveal;
   double _shrink = 0;
   final _fade = LayerHandle<ShaderMaskLayer>();
@@ -267,25 +263,11 @@ class _RenderSectionsHeader extends RenderSliver with ContainerRenderObjectMixin
     if (child.parentData is! _SectionsHeaderData) child.parentData = _SectionsHeaderData();
   }
 
-  // The chrome is built before the body lays out, so the change waits a frame.
-  void _report() {
-    if (_reportScheduled) return;
-    _reportScheduled = true;
-    SchedulerBinding.instance.addPostFrameCallback((_) {
-      _reportScheduled = false;
-      if (attached) _band?.report(_reveal);
-    });
-    SchedulerBinding.instance.ensureVisualUpdate();
-  }
-
   @override
   void detach() {
-    final band = _band;
-    if (band != null) {
-      _reveal = null;
-      SchedulerBinding.instance.addPostFrameCallback((_) => band.report(null));
-    }
     super.detach();
+    _reveal = null;
+    _band?.report(null);
   }
 
   @override
@@ -305,6 +287,10 @@ class _RenderSectionsHeader extends RenderSliver with ContainerRenderObjectMixin
     _shrink = math.min(offset, travel);
     final reach = math.min(_FpPinnedChromeState._revealDistance, travel);
     final reveal = reach == 0 ? 1.0 : clampDouble((offset - (travel - reach)) / reach, 0, 1);
+    if (reveal != _reveal) {
+      _reveal = reveal;
+      if (_band case final band?) invokeLayoutCallback((_) => band.report(reveal));
+    }
     _glass.layout(BoxConstraints.tightFor(width: constraints.crossAxisExtent, height: _band == null ? tabs : _tabsTop + tabs));
     final shown = math.max(pinned, whole - offset);
     final room = math.max(0.0, constraints.remainingPaintExtent - constraints.overlap);
@@ -319,10 +305,6 @@ class _RenderSectionsHeader extends RenderSliver with ContainerRenderObjectMixin
       cacheExtent: layoutExtent > 0 ? -constraints.cacheOrigin + layoutExtent : layoutExtent,
       hasVisualOverflow: true,
     );
-    if (reveal != _reveal) {
-      _reveal = reveal;
-      _report();
-    }
   }
 
   @override
@@ -369,23 +351,37 @@ class _RenderSectionsHeader extends RenderSliver with ContainerRenderObjectMixin
   }
 }
 
-/// What a sections sliver tells the chrome above it. Reported a frame late, by
+/// What a sections sliver tells the chrome above it, while it is laid out. The
+/// glass of both takes it at once; listeners hear of it after the frame, by
 /// which time the chrome may be gone.
 class _SectionsBand extends ChangeNotifier {
-  bool _disposed = false;
+  _SectionsBand(this._chromeCovered);
+  final VoidCallback _chromeCovered;
+  bool _disposed = false, _scheduled = false;
 
   /// How much of the shared glass shows; null without a sections sliver.
   double? reveal;
 
+  late final cover = _GlassCover(() => (opacity: reveal ?? 0, bodies: null));
+
   void report(double? reveal) {
     if (_disposed || reveal == this.reveal) return;
     this.reveal = reveal;
-    notifyListeners();
+    cover.changed();
+    _chromeCovered();
+    if (_scheduled) return;
+    _scheduled = true;
+    SchedulerBinding.instance.addPostFrameCallback((_) {
+      _scheduled = false;
+      if (!_disposed) notifyListeners();
+    });
+    SchedulerBinding.instance.ensureVisualUpdate();
   }
 
   @override
   void dispose() {
     _disposed = true;
+    cover.dispose();
     super.dispose();
   }
 }

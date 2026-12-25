@@ -151,8 +151,7 @@ void main() {
     expect(top(tester, _row(row)), moreOrLessEquals(tabs.bottom + row * 40 - position.pixels, epsilon: .5));
     // The glass ends with the visible tab row, and the place of the header
     // row belongs to the content.
-    final glass = find.descendant(of: find.byType(FrostPinnedChromeGlass), matching: find.byType(Positioned)).first;
-    expect(tester.widget<Positioned>(glass).bottom, moreOrLessEquals(header.height, epsilon: .5));
+    expect(tester.getRect(find.byType(FrostPinnedChromeGlass)).bottom, moreOrLessEquals(tester.getRect(_tabs).bottom, epsilon: .5));
     await tester.tapAt(Offset(200, tabs.bottom - 4));
     expect(taps, isNotEmpty);
 

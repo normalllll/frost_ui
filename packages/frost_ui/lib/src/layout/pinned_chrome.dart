@@ -17,9 +17,11 @@ import '../primitives/surface.dart';
 import '_chrome_body_scope.dart';
 import '_chrome_scroll_away.dart';
 import '_header_search_body.dart';
+import '_page_scroll_behavior.dart';
 import 'chrome_active_body.dart';
 import 'content_viewport.dart';
 
+part 'pinned_chrome_cover.dart';
 part 'pinned_chrome_glass.dart';
 part 'pinned_sections_sliver.dart';
 
@@ -118,12 +120,21 @@ class _FpPinnedChromeState extends State<FrostPinnedChrome> with SingleTickerPro
       });
       return;
     }
-    _scrollables.removeWhere((scrollable) => !scrollable.mounted);
+    final bodies = _bodyCovers();
+    if (!listEquals(bodies, _bodies)) setState(() => _bodies = bodies);
+  }
+
+  // Scroll views taken out of the tree in this frame are still mounted.
+  Iterable<ScrollableState> get _attachedScrollables =>
+      _scrollables.where((scrollable) => scrollable.mounted && ((scrollable.context as Element).renderObject?.attached ?? false));
+
+  static double _amount(ScrollPosition position) => position.hasContentDimensions ? (position.extentBefore / _revealDistance).clamp(0.0, 1.0) : 0.0;
+
+  List<(RenderBox, double)>? _bodyCovers() {
     final grouped = <RenderBox, double>{};
     var loose = 0.0;
-    for (final scrollable in _scrollables) {
-      final position = scrollable.position;
-      final amount = position.hasContentDimensions ? (position.extentBefore / _revealDistance).clamp(0.0, 1.0) : 0.0;
+    for (final scrollable in _attachedScrollables) {
+      final amount = _amount(scrollable.position);
       final body = FrostChromeBodyScope.boxOf(scrollable.context);
       if (body == null) {
         // A pane outside the group shares the band with every body.
@@ -132,13 +143,60 @@ class _FpPinnedChromeState extends State<FrostPinnedChrome> with SingleTickerPro
         grouped[body] = math.max(grouped[body] ?? 0, amount);
       }
     }
-    final bodies = grouped.isEmpty
-        ? null
-        : [
-            for (final MapEntry(key: body, value: amount) in grouped.entries)
-              if (math.max(amount, loose) > 0) (body, math.max(amount, loose)),
-          ];
-    if (!listEquals(bodies, _bodies)) setState(() => _bodies = bodies);
+    if (grouped.isEmpty) return null;
+    return [
+      for (final MapEntry(key: body, value: amount) in grouped.entries)
+        if (math.max(amount, loose) > 0) (body, math.max(amount, loose)),
+    ];
+  }
+
+  // Independently scrolling panes share one band. A pane returning to zero
+  // must not hide glass while another pane still has content under the bar.
+  double _sharedCover() {
+    var coverage = 0.0;
+    for (final scrollable in _attachedScrollables) {
+      if (FrostChromeActiveBody.isActive(scrollable.context)) coverage = math.max(coverage, _amount(scrollable.position));
+    }
+    return coverage;
+  }
+
+  late final _GlassCover _cover = _GlassCover(
+    // The header sits on the suggestions page, not over scrolled content. A
+    // sections header draws one glass for both bars.
+    () => _search.showing || _band.reveal != null ? (opacity: 0, bodies: null) : (opacity: _coverage, bodies: _bodies),
+  );
+  bool _coverSettles = false;
+
+  void _viewportCame(ScrollableState scrollable) {
+    _scrollables.add(scrollable);
+    // One moved here with its layout reports nothing further.
+    if (scrollable.position.hasContentDimensions) _coverFromBodies();
+  }
+
+  void _viewportLeft(ScrollableState scrollable) {
+    _scrollables.remove(scrollable);
+    _coverFromBodies();
+  }
+
+  /// Takes the glass from where the bodies are now. Runs while the tree is
+  /// built or laid out, so only the glass follows in this frame.
+  void _coverFromBodies() {
+    if (!mounted) return;
+    final coverage = _sharedCover(), bodies = _bodyCovers();
+    if (coverage == _coverage && listEquals(bodies, _bodies)) return;
+    _coverage = coverage;
+    _bodies = bodies;
+    _cover.changed();
+    if (_coverSettles || (!widget.overMedia && _heldExtent == null)) return;
+    // The look of the bar's controls and the body's top are built from it too.
+    _coverSettles = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _coverSettles = false;
+      if (!mounted) return;
+      setState(() {
+        if (_coverage == 0) _heldExtent = null;
+      });
+    });
   }
 
   bool _handleMetrics(ScrollMetricsNotification notification) {
@@ -243,13 +301,14 @@ class _FpPinnedChromeState extends State<FrostPinnedChrome> with SingleTickerPro
     _drag = position.drag(details, () => _drag = null);
   }
 
-  final _band = _SectionsBand();
+  late final _SectionsBand _band = _SectionsBand(_cover.changed);
   late final _traversal = _ChromeFirstTraversalPolicy(_away);
 
   @override
   void dispose() {
     _drag?.cancel();
     _band.dispose();
+    _cover.dispose();
     _bodiesMoved.dispose();
     _away.dispose();
     _hidden.dispose();
@@ -309,16 +368,7 @@ class _FpPinnedChromeState extends State<FrostPinnedChrome> with SingleTickerPro
 
   void _applyCoverage(ScrollMetrics? metrics) {
     _scrollables.removeWhere((scrollable) => !scrollable.mounted);
-    // Independently scrolling panes share one band. A pane returning to zero
-    // must not hide glass while another pane still has content under the bar.
-    var coverage = metrics == null ? 0.0 : (metrics.extentBefore / _revealDistance).clamp(0.0, 1.0);
-    for (final scrollable in _scrollables) {
-      final position = scrollable.position;
-      if (position.hasContentDimensions && FrostChromeActiveBody.isActive(scrollable.context)) {
-        final amount = (position.extentBefore / _revealDistance).clamp(0.0, 1.0);
-        if (amount > coverage) coverage = amount;
-      }
-    }
+    final coverage = math.max(metrics == null ? 0.0 : (metrics.extentBefore / _revealDistance).clamp(0.0, 1.0), _sharedCover());
     // Back at the top nothing is under the bar to hold still.
     final release = coverage == 0 && _heldExtent != null;
     if (coverage != _coverage || release) {
@@ -400,7 +450,7 @@ class _FpPinnedChromeState extends State<FrostPinnedChrome> with SingleTickerPro
                             child: ListenableBuilder(
                               listenable: _search,
                               builder: (context, body) => ExcludeFocus(excluding: _search.showing, child: body!),
-                              child: widget.body,
+                              child: ScrollConfiguration(behavior: _BodyScrollBehavior(ScrollConfiguration.of(context), this), child: widget.body),
                             ),
                           ),
                         ),
@@ -432,22 +482,24 @@ class _FpPinnedChromeState extends State<FrostPinnedChrome> with SingleTickerPro
                 animation: Listenable.merge([_awayMotion, _band]),
                 builder: (context, chrome) => _ChromeHitArea(
                   exposed: _away.offset,
-                  child: FrostPinnedChromeGlass._(
-                    // The header sits on the suggestions page, not over scrolled
-                    // content. A sections header draws one glass for both bars.
-                    opacity: _search.showing || _band.reveal != null ? 0 : _coverage,
-                    bodies: _search.showing || _band.reveal != null ? null : _bodies,
-                    bodiesMoved: _bodiesMoved,
-                    // The value already follows the scroll position frame by frame.
-                    animate: false,
-                    // The glass ends where the visible rows end once the top
-                    // row has slid away; content shows below it.
-                    hiddenExtent: _away.offset,
-                    child: FrostChromeOverMedia(
-                      declared: widget.overMedia,
-                      active: widget.overMedia && !_search.showing && (_band.reveal ?? _coverage) < 1,
-                      child: chrome!,
-                    ),
+                  child: Stack(
+                    fit: StackFit.passthrough,
+                    children: [
+                      Positioned.fill(
+                        // The glass ends where the visible rows end once the top
+                        // row has slid away; content shows below it.
+                        bottom: _away.offset,
+                        child: _CoverLayout(
+                          cover: _cover,
+                          builder: (context, cover) => FrostPinnedChromeGlass._(cover, bodiesMoved: _bodiesMoved),
+                        ),
+                      ),
+                      FrostChromeOverMedia(
+                        declared: widget.overMedia,
+                        active: widget.overMedia && !_search.showing && (_band.reveal ?? _coverage) < 1,
+                        child: chrome!,
+                      ),
+                    ],
                   ),
                 ),
                 child: chrome,

@@ -14,19 +14,16 @@ enum FrostPinnedChromeCorners { all, top, bottom }
 /// keep an edge-to-edge bar under the status bar.
 class FrostPinnedChromeGlass extends StatelessWidget {
   const FrostPinnedChromeGlass({required this.opacity, this.child, this.animate = true, this.corners = FrostPinnedChromeCorners.all, super.key})
-    : _hiddenExtent = 0,
-      _bodies = null,
+    : _bodies = null,
       _bodiesMoved = null;
 
-  const FrostPinnedChromeGlass._({
-    required this.opacity,
-    required this._hiddenExtent,
-    this.child,
-    this.animate = true,
-    this.corners = FrostPinnedChromeCorners.all,
-    this._bodies,
-    this._bodiesMoved,
-  });
+  FrostPinnedChromeGlass._(_Cover cover, {this._bodiesMoved})
+    : opacity = cover.opacity,
+      _bodies = cover.bodies,
+      child = null,
+      // The value already follows the scroll position frame by frame.
+      animate = false,
+      corners = FrostPinnedChromeCorners.all;
 
   /// The bodies of a group under the bar that have content beneath it, each
   /// with how much glass its own scrolling shows. The glass over a body is
@@ -40,9 +37,6 @@ class FrostPinnedChromeGlass extends StatelessWidget {
 
   final double opacity;
 
-  /// How far a pinned bar's top row has slid away: the glass ends that much
-  /// above the bar's bottom.
-  final double _hiddenExtent;
   final Widget? child;
 
   /// Ease [opacity] changes; pass false when it already follows scrolling.
@@ -105,11 +99,10 @@ class FrostPinnedChromeGlass extends StatelessWidget {
           for (final (body, coverage) in bodies)
             Positioned.fill(
               key: ObjectKey(body),
-              bottom: _hiddenExtent,
               child: _BodyGlassClip(body: body, moved: _bodiesMoved!, child: layer(coverage)),
             )
         else
-          Positioned.fill(bottom: _hiddenExtent, child: layer(opacity)),
+          Positioned.fill(child: layer(opacity)),
         ?child,
       ],
     );
