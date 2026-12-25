@@ -7,6 +7,8 @@ import 'package:frost_ui/frost_ui.dart';
 // ignore: implementation_imports -- same checkout; each such import is a layers row of the health gate.
 import 'package:frost_ui/src/layout/content_viewport.dart' show FrostContentColumnBudget, FrostSliverFillPage;
 // ignore: implementation_imports -- same checkout; each such import is a layers row of the health gate.
+import 'package:frost_ui/src/layout/grouped_sliver_list.dart' show FrostGroupedSliverList;
+// ignore: implementation_imports -- same checkout; each such import is a layers row of the health gate.
 import 'package:frost_ui/src/layout/waterfall_grid.dart' show FrostCrossAxisSliverBuilder, frostBrowseGridPadding, frostFittedColumnCount;
 
 import 'list_source.dart';
@@ -15,6 +17,22 @@ import 'loading_more_indicator.dart';
 export 'loading_more_indicator.dart' show FrostLoadingMoreIndicator;
 
 typedef FrostLoadingItemBuilder<T> = Widget Function(BuildContext context, T item, int index);
+
+/// The groups of a [FrostSliverDataList], such as the days of a history.
+@immutable
+class FrostListGroups<T> {
+  const FrostListGroups({required this.groupOf, required this.headingBuilder});
+
+  /// The group of an item. Items that follow one another with equal groups
+  /// form one section, across pages too.
+  final Object? Function(T item) groupOf;
+
+  /// Builds a section's heading from its first item. The page's background
+  /// shows through it, and the rows never do. While it stays at the top another
+  /// copy is shown for it, so it takes no [GlobalKey], and what it shows comes
+  /// from the App: the copies do not share State.
+  final Widget Function(BuildContext context, T first) headingBuilder;
+}
 
 /// A source-owned paged list. Mix with arbitrary slivers in FrostLoadingScrollView.
 /// The page creates/disposes [source]; this widget never copies its items.
@@ -26,9 +44,10 @@ class FrostSliverDataList<T> extends StatelessWidget {
     this.empty,
     this.padding,
     this.itemExtent,
+    this.groups,
     this.autoLoadMore = true,
     super.key,
-  });
+  }) : assert(itemExtent == null || groups == null, 'Headings and rows of a grouped list take their own heights.');
   final FrostListSource<T> source;
   final FrostLoadingItemBuilder<T> itemBuilder;
 
@@ -40,6 +59,11 @@ class FrostSliverDataList<T> extends StatelessWidget {
   final Widget? empty;
   final EdgeInsetsGeometry? padding;
   final double? itemExtent;
+
+  /// Sections with a heading above their first item. The heading of the rows in
+  /// view stays at the top of the scroll area, below a page header lying over
+  /// it, until the next one pushes it off. Null, the default, is a plain list.
+  final FrostListGroups<T>? groups;
   final bool autoLoadMore;
   @override
   Widget build(BuildContext context) => _PagedSliver<T>(
@@ -48,6 +72,21 @@ class FrostSliverDataList<T> extends StatelessWidget {
     empty: empty,
     autoLoadMore: autoLoadMore,
     contentBuilder: (context) {
+      final items = source.items, groups = this.groups;
+      if (groups != null) {
+        final keys = [for (final item in items) groups.groupOf(item)];
+        final starts = [
+          for (var i = 0; i < keys.length; i++)
+            if (i == 0 || keys[i] != keys[i - 1]) i,
+        ];
+        final content = FrostGroupedSliverList(
+          itemCount: items.length,
+          starts: starts,
+          itemBuilder: (context, index) => itemBuilder(context, items[index], index),
+          headingBuilder: (context, group) => groups.headingBuilder(context, items[starts[group]]),
+        );
+        return padding == null ? content : SliverPadding(padding: padding!, sliver: content);
+      }
       final delegate = SliverChildBuilderDelegate((context, index) => itemBuilder(context, source.items[index], index), childCount: source.items.length);
       final content = itemExtent == null ? SliverList(delegate: delegate) : SliverFixedExtentList(delegate: delegate, itemExtent: itemExtent!);
       return padding == null ? content : SliverPadding(padding: padding!, sliver: content);

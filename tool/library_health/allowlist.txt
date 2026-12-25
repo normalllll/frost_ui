@@ -64,6 +64,7 @@ layers	foundation/feedback.dart	-	primitives/_on_media_chrome_scope.dart	1	basel
 layers	foundation/metrics.dart	-	motion/_spring_simulation.dart	1	baseline-20261102
 layers	foundation/theme.dart	-	motion/page_transition.dart	1	baseline-20261102
 layers	frost_data:data_slivers.dart	-	frost_ui:layout/content_viewport.dart	1	reviewed:20261103:frost_data may read this hidden helper
+layers	frost_data:data_slivers.dart	-	frost_ui:layout/grouped_sliver_list.dart	1	reviewed:20261225:pass: The hidden renderer needs frost_ui's page header state, so exporting it or moving it to frost_data would widen the public API or add more hidden imports.
 layers	frost_data:data_slivers.dart	-	frost_ui:layout/waterfall_grid.dart	1	reviewed:20261103:frost_data may read this hidden helper
 layers	frost_data:load_state_switcher.dart	-	frost_ui:motion/layout_crossfade.dart	1	reviewed:20261103:frost_data may read this hidden helper
 layers	frost_data:loading_more_indicator.dart	-	frost_ui:feedback/error_content.dart	1	reviewed:20261103:frost_data may read this hidden helper

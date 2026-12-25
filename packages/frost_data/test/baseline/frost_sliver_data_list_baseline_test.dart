@@ -21,6 +21,22 @@ Widget _list(BaselineFeed feed, {Widget? empty, EdgeInsetsGeometry? padding, dou
   ]),
 );
 
+Widget _groups(BuildContext _) => BaselineSourceHost(
+  feed: BaselineFeed.content,
+  count: 30,
+  builder: (_, source) => baselineScroll([
+    FrostSliverDataList<int>(
+      source: source,
+      itemBuilder: baselineRow,
+      firstLoadSkeleton: baselineSkeleton,
+      groups: FrostListGroups(
+        groupOf: (item) => item ~/ 4,
+        headingBuilder: (_, first) => FrostSectionHeader(title: 'Group ${first ~/ 4}'),
+      ),
+    ),
+  ]),
+);
+
 void main() {
   const height = 400.0;
   baselineGroup('FrostSliverDataList', [
@@ -45,6 +61,8 @@ void main() {
       height: height,
     ),
     BaselineCase('FrostSliverDataList/itemExtent', (_) => _list(BaselineFeed.content, itemExtent: 48), height: height),
+    const BaselineCase('FrostSliverDataList/groups', _groups, height: height, envs: BaselineEnv.all),
+    BaselineCase('FrostSliverDataList/groups#scrolled', _groups, height: height, act: baselineScrollBy(const Offset(0, -300))),
     // Without automatic loading the footer keeps showing the pending next page.
     BaselineCase('FrostSliverDataList/autoLoadMore=false', (_) => _list(BaselineFeed.content, autoLoadMore: false), height: height),
     BaselineCase(

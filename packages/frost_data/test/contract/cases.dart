@@ -60,4 +60,10 @@ final displayCases = <DisplayCase>[
 ];
 
 /// Classes with no component case, with the category that says why.
-const notApplicable = {'FrostCursorListSource': 'controller', 'FrostGridLeadRow': 'data', 'FrostListSource': 'controller', 'FrostRetryAfter': 'data'};
+const notApplicable = {
+  'FrostCursorListSource': 'controller',
+  'FrostGridLeadRow': 'data',
+  'FrostListGroups': 'data',
+  'FrostListSource': 'controller',
+  'FrostRetryAfter': 'data',
+};

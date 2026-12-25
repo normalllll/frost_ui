@@ -384,6 +384,7 @@ class _FpPinnedChromeState extends State<FrostPinnedChrome> with SingleTickerPro
                   child: _PinnedBodyScope(
                     band: _band,
                     rowRoom: measured + _away.rowRoomKept - extent,
+                    away: _away,
                     child: NotificationListener<ScrollMetricsNotification>(
                       onNotification: _handleMetrics,
                       child: NotificationListener<ScrollNotification>(
@@ -483,8 +484,9 @@ class _RenderChromeHitArea extends RenderProxyBox {
 // The body keeps the public MediaQuery/spacer contract, but its top padding
 // must never be consumed as another system safe area by a nested pinned bar.
 class _PinnedBodyScope extends InheritedWidget {
-  const _PinnedBodyScope({required this.band, required this.rowRoom, required super.child});
+  const _PinnedBodyScope({required this.band, required this.rowRoom, required this.away, required super.child});
   final _SectionsBand band;
+  final FrostChromeScrollAway away;
 
   /// How much taller the bar is, or will be with its row, than the body's top.
   final double rowRoom;
@@ -493,6 +495,13 @@ class _PinnedBodyScope extends InheritedWidget {
   @override
   bool updateShouldNotify(_PinnedBodyScope oldWidget) => rowRoom != oldWidget.rowRoom;
 }
+
+/// Library-only: what a sliver that sticks under the pinned bar adds to the
+/// body's top padding to follow the bar; null outside a pinned body.
+({double rowRoom, FrostChromeScrollAway away})? frostPinnedBodyChrome(BuildContext context) => switch (_PinnedBodyScope.maybeOf(context)) {
+  final scope? => (rowRoom: scope.rowRoom, away: scope.away),
+  null => null,
+};
 
 enum _PinnedSlot { body, chrome }
 

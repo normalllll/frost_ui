@@ -99,6 +99,7 @@ class	FrostLazyIndexedStack	layout/lazy_indexed_stack.dart	-	baseline-20261102
 class	FrostLeading	primitives/glyph.dart	-	baseline-20261102
 class	FrostLinkCard	social/link_card.dart	-	baseline-20261102
 class	FrostList	lists/list.dart	-	baseline-20261102
+class	FrostListGroups	frost_data:data_slivers.dart	-	reviewed:20261225:pass: Existing slivers cannot pin group headings under a page header inside one paged list, and this type describes grouping without any business concept.
 class	FrostListRow	lists/list_row.dart	-	baseline-20261102
 class	FrostListSource	frost_data:list_source.dart	-	reviewed:20261103:moved to frost_data unchanged
 class	FrostLoadStateSwitcher	frost_data:load_state_switcher.dart	-	reviewed:20261103:moved to frost_data unchanged
@@ -400,6 +401,7 @@ ctor	FrostLeading.new	primitives/glyph.dart	-	baseline-20261102
 ctor	FrostLinkCard.new	social/link_card.dart	description,image,key,onPressed,style,title,url	baseline-20261102
 ctor	FrostLinkCard.skeleton	social/link_card.dart	description,host,image,key,style,title	baseline-20261102
 ctor	FrostList.new	lists/list.dart	dividers,itemBuilder,items,key,onSelected,reserveIconColumn,selected	baseline-20261102
+ctor	FrostListGroups.new	frost_data:data_slivers.dart	groupOf,headingBuilder	reviewed:20261225:pass: Both parameters are required and enough: one says which items belong together, the other draws the heading from the group's first item.
 ctor	FrostListRow.check	lists/list_row.dart	checked,contentTitle,key,leading,onPressed,selected,subtitle,title	baseline-20261102
 ctor	FrostListRow.new	lists/list_row.dart	accessory,contentTitle,contextMenu,destructive,enabled,key,leading,onOpenInBackground,onOpenInNewTab,onPressed,selected,subtitle,title,trailing,value	reviewed:20261108:parity with FrostMediaRow; click surface is internal
 ctor	FrostListRow.skeleton	lists/list_row.dart	icon,subtitle,title,value	baseline-20261102
@@ -513,7 +515,7 @@ ctor	FrostSkeletonStyle.new	foundation/skeleton_style.dart	color,effect,highligh
 ctor	FrostSlider.new	controls/slider.dart	divisions,key,max,min,onChangeEnd,onChanged,semanticLabel,value,valueLabel	baseline-20261102
 ctor	FrostSliverContentColumn.new	layout/content_viewport.dart	key,maxWidth,sliver	baseline-20261102
 ctor	FrostSliverDataGrid.new	frost_data:data_slivers.dart	empty,firstLoadSkeleton,itemBuilder,key,leadRow,minTileWidth,source,spacing,tileHeight	reviewed:20261225:pass: one optional parameter leaves the default layout unchanged and keeps both row kinds in one sliver, source and child list
-ctor	FrostSliverDataList.new	frost_data:data_slivers.dart	autoLoadMore,empty,firstLoadSkeleton,itemBuilder,itemExtent,key,padding,source	reviewed:20261103:moved to frost_data unchanged
+ctor	FrostSliverDataList.new	frost_data:data_slivers.dart	autoLoadMore,empty,firstLoadSkeleton,groups,itemBuilder,itemExtent,key,padding,source	reviewed:20261225:pass: One optional parameter that leaves the plain list unchanged and keeps grouping inside the same source, paging and scroll position.
 ctor	FrostSliverDataWaterfallGrid.new	frost_data:data_slivers.dart	autoLoadMore,columns,controller,crossAxisSpacing,empty,firstLoadSkeleton,itemBuilder,key,mainAxisSpacing,maxColumns,minTileWidth,padding,preferredTileWidth,source	reviewed:20261114:adds the card column rule (as many columns as fit at a minimum width, down to one) to a variable-height waterfall, which no public component gives without an app-side SliverLayoutBuilder rebuilding every scroll frame; consistent with FrostSliverDataGrid.minTileWidth and FrostSliverList.columns
 ctor	FrostSliverExpand.new	layout/sliver_expand.dart	expanded,key,sliver	baseline-20261102
 ctor	FrostSliverGrid.new	layout/grid.dart	aspectRatio,itemBuilder,itemCount,key,minItemWidth	baseline-20261102
