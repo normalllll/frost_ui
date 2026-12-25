@@ -15,7 +15,15 @@ import 'pinned_chrome.dart';
 /// past the pin line. The entries are not painted and take no pointer under
 /// that copy, so it needs no background of its own.
 class FrostGroupedSliverList extends StatelessWidget {
-  const FrostGroupedSliverList({required this.itemCount, required this.starts, required this.itemBuilder, required this.headingBuilder, super.key});
+  const FrostGroupedSliverList({
+    required this.itemCount,
+    required this.starts,
+    required this.itemBuilder,
+    required this.headingBuilder,
+    this.itemKey,
+    this.groupKey,
+    super.key,
+  });
   final int itemCount;
 
   /// The index of each group's first item, ascending from 0.
@@ -25,6 +33,10 @@ class FrostGroupedSliverList extends StatelessWidget {
   /// Builds the heading of a group by its position in [starts].
   final IndexedWidgetBuilder headingBuilder;
 
+  /// The identity of an item by its index, and with it that of a group by its
+  /// position in [starts]: entries then keep their State when they move.
+  final Object? Function(int index)? itemKey, groupKey;
+
   @override
   Widget build(BuildContext context) => _PinnedHeading(
     // An entry is a heading or an item: each heading moves the items after it
@@ -32,12 +44,20 @@ class FrostGroupedSliverList extends StatelessWidget {
     headings: [for (final (group, start) in starts.indexed) start + group],
     top: MediaQuery.paddingOf(context).top,
     chrome: frostPinnedBodyChrome(context),
-    list: SliverList.builder(
-      itemCount: itemCount + starts.length,
-      itemBuilder: (context, entry) {
-        final group = _groupOf(entry);
-        return entry == starts[group] + group ? headingBuilder(context, group) : itemBuilder(context, entry - group - 1);
-      },
+    list: SliverList(
+      delegate: frostKeyedDelegate(
+        count: itemCount + starts.length,
+        builder: (context, entry) {
+          final group = _groupOf(entry);
+          return _isHeading(entry, group) ? headingBuilder(context, group) : itemBuilder(context, entry - group - 1);
+        },
+        keyOf: itemKey == null
+            ? null
+            : (entry) {
+                final group = _groupOf(entry), heading = _isHeading(entry, group);
+                return (heading, heading ? groupKey?.call(group) : itemKey!(entry - group - 1));
+              },
+      ),
     ),
     heading: _copy(),
     measured: TickerMode(enabled: false, child: _copy()),
@@ -53,7 +73,40 @@ class FrostGroupedSliverList extends StatelessWidget {
     ),
   );
 
+  bool _isHeading(int entry, int group) => entry == starts[group] + group;
+
   int _groupOf(int entry) => _lastWhere(starts.length, (group) => starts[group] + group <= entry);
+}
+
+/// Library-only: a lazy list's children, which with [keyOf] keep their State
+/// when the order changes. Several children may have equal keys: they are told
+/// apart by their order. A key is asked for once per child and build of the
+/// list, and only as far down as a child is built or looked for.
+SliverChildBuilderDelegate frostKeyedDelegate({required int count, required IndexedWidgetBuilder builder, Object? Function(int index)? keyOf}) {
+  if (keyOf == null) return SliverChildBuilderDelegate(builder, childCount: count);
+  final keys = <Key>[], indexes = <Key, int>{}, seen = <Object?, int>{};
+  void add() {
+    final id = keyOf(keys.length);
+    final key = ValueKey((id, seen.update(id, (before) => before + 1, ifAbsent: () => 0)));
+    indexes[key] = keys.length;
+    keys.add(key);
+  }
+
+  return SliverChildBuilderDelegate(
+    (context, index) {
+      while (keys.length <= index) {
+        add();
+      }
+      return KeyedSubtree(key: keys[index], child: builder(context, index));
+    },
+    childCount: count,
+    findChildIndexCallback: (key) {
+      while (!indexes.containsKey(key) && keys.length < count) {
+        add();
+      }
+      return indexes[key];
+    },
+  );
 }
 
 /// The last index below [count] that passes [test], when those that pass come

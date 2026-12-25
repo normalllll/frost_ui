@@ -7,7 +7,7 @@ import 'package:frost_ui/frost_ui.dart';
 // ignore: implementation_imports -- same checkout; each such import is a layers row of the health gate.
 import 'package:frost_ui/src/layout/content_viewport.dart' show FrostContentColumnBudget, FrostSliverFillPage;
 // ignore: implementation_imports -- same checkout; each such import is a layers row of the health gate.
-import 'package:frost_ui/src/layout/grouped_sliver_list.dart' show FrostGroupedSliverList;
+import 'package:frost_ui/src/layout/grouped_sliver_list.dart' show FrostGroupedSliverList, frostKeyedDelegate;
 // ignore: implementation_imports -- same checkout; each such import is a layers row of the health gate.
 import 'package:frost_ui/src/layout/waterfall_grid.dart' show FrostCrossAxisSliverBuilder, frostBrowseGridPadding, frostFittedColumnCount;
 
@@ -41,6 +41,7 @@ class FrostSliverDataList<T> extends StatelessWidget {
     required this.source,
     required this.itemBuilder,
     required this.firstLoadSkeleton,
+    this.itemKey,
     this.empty,
     this.padding,
     this.itemExtent,
@@ -50,6 +51,12 @@ class FrostSliverDataList<T> extends StatelessWidget {
   }) : assert(itemExtent == null || groups == null, 'Headings and rows of a grouped list take their own heights.');
   final FrostListSource<T> source;
   final FrostLoadingItemBuilder<T> itemBuilder;
+
+  /// A stable identity for an item, such as its id. The State of a row (hover,
+  /// focus, an open menu, loaded pictures) then follows the item when the order
+  /// changes, and that of a heading its group; without it, State stays with the
+  /// index. Items that share a key are told apart by their order.
+  final Object Function(T item)? itemKey;
 
   /// Explicit first-load geometry; next pages use the shared three-dot footer.
   final Widget firstLoadSkeleton;
@@ -72,7 +79,7 @@ class FrostSliverDataList<T> extends StatelessWidget {
     empty: empty,
     autoLoadMore: autoLoadMore,
     contentBuilder: (context) {
-      final items = source.items, groups = this.groups;
+      final items = source.items, groups = this.groups, itemKey = this.itemKey;
       if (groups != null) {
         final keys = [for (final item in items) groups.groupOf(item)];
         final starts = [
@@ -84,10 +91,16 @@ class FrostSliverDataList<T> extends StatelessWidget {
           starts: starts,
           itemBuilder: (context, index) => itemBuilder(context, items[index], index),
           headingBuilder: (context, group) => groups.headingBuilder(context, items[starts[group]]),
+          itemKey: itemKey == null ? null : (index) => itemKey(items[index]),
+          groupKey: (group) => keys[starts[group]],
         );
         return padding == null ? content : SliverPadding(padding: padding!, sliver: content);
       }
-      final delegate = SliverChildBuilderDelegate((context, index) => itemBuilder(context, source.items[index], index), childCount: source.items.length);
+      final delegate = frostKeyedDelegate(
+        count: items.length,
+        builder: (context, index) => itemBuilder(context, source.items[index], index),
+        keyOf: itemKey == null ? null : (index) => itemKey(items[index]),
+      );
       final content = itemExtent == null ? SliverList(delegate: delegate) : SliverFixedExtentList(delegate: delegate, itemExtent: itemExtent!);
       return padding == null ? content : SliverPadding(padding: padding!, sliver: content);
     },
@@ -183,6 +196,7 @@ class FrostSliverDataGrid<T> extends StatelessWidget {
     required this.source,
     required this.itemBuilder,
     required this.firstLoadSkeleton,
+    this.itemKey,
     this.empty,
     required this.minTileWidth,
     required this.tileHeight,
@@ -193,6 +207,9 @@ class FrostSliverDataGrid<T> extends StatelessWidget {
   final FrostListSource<T> source;
   final FrostLoadingItemBuilder<T> itemBuilder;
   final Widget firstLoadSkeleton;
+
+  /// As [FrostSliverDataList.itemKey], for the cards.
+  final Object Function(T item)? itemKey;
 
   /// App-owned empty-result content, normally FrostEmptyState. Null uses the
   /// generic localized noItems title; noMoreItems only describes a list's end.
@@ -236,7 +253,7 @@ class FrostSliverDataGrid<T> extends StatelessWidget {
     autoLoadMore: true,
     contentBuilder: (_) => FrostCrossAxisSliverBuilder(
       builder: (context, crossAxisExtent) {
-        final leadRow = this.leadRow;
+        final leadRow = this.leadRow, itemKey = this.itemKey;
         final layout = geometry(context, crossAxisExtent, minTileWidth: minTileWidth, spacing: spacing, leadColumns: leadRow?.columns);
         SliverGridDelegateWithFixedCrossAxisCount rows(int columns, double height) =>
             SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: columns, crossAxisSpacing: spacing, mainAxisSpacing: spacing, mainAxisExtent: height);
@@ -249,9 +266,10 @@ class FrostSliverDataGrid<T> extends StatelessWidget {
               gridDelegate: leads == 0 ? ordinary : _LeadRowDelegate(lead: rows(leads, leadRow!.tileHeight(context, layout.leadTileWidth)), rows: ordinary),
               // One child list for both kinds of row, so an item keeps its
               // element when the columns change which row holds it.
-              delegate: SliverChildBuilderDelegate(
-                (context, index) => (index < leads ? leadRow!.itemBuilder : itemBuilder)(context, source.items[index], index),
-                childCount: source.items.length,
+              delegate: frostKeyedDelegate(
+                count: source.items.length,
+                builder: (context, index) => (index < leads ? leadRow!.itemBuilder : itemBuilder)(context, source.items[index], index),
+                keyOf: itemKey == null ? null : (index) => itemKey(source.items[index]),
               ),
             ),
           ),
