@@ -37,10 +37,26 @@ class FrostSelectionAction {
 /// and lets its final item scroll above the bar. In a Stack, the caller must
 /// reserve equivalent space; this widget does not report height after layout.
 class FrostSelectionBar<T> extends StatelessWidget {
-  const FrostSelectionBar({required this.selection, required this.allItems, this.actions = const [], super.key});
+  const FrostSelectionBar({
+    required this.selection,
+    required this.allItems,
+    this.actions = const [],
+    this.maxWidth = double.infinity,
+    this.startInset = 0,
+    super.key,
+  }) : assert(startInset >= 0 && startInset < double.infinity);
   final FrostSelection<T> selection;
   final Iterable<T> allItems;
   final List<FrostSelectionAction> actions;
+
+  /// The width of the column that the count and the actions stand in, placed as
+  /// a [FrostContentColumn] of this width is: give the list's own, and both
+  /// share its lines. The bar's surface always spans the page.
+  final double maxWidth;
+
+  /// Space at the reading start that the column leaves free, such as a pane
+  /// beside the list when the bar lies below both.
+  final double startInset;
   @override
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: selection,
@@ -51,75 +67,80 @@ class FrostSelectionBar<T> extends StatelessWidget {
         visible: selection.active,
         // Dismissing (Escape by default) leaves selection while it is active;
         // otherwise the intent passes on.
-        child: FrostDismissKey(child: Actions(
-          actions: {if (selection.active) DismissIntent: CallbackAction<DismissIntent>(onInvoke: (_) => selection.exit())},
-          child: Semantics(
-            container: true,
-            explicitChildNodes: true,
-            child: FrostSurface(
-              role: FrostSurfaceRole.chrome,
-              borderRadius: BorderRadius.zero,
-              edge: FrostSurfaceEdge.none,
-              elevated: false,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const FrostDivider(),
-                  SafeArea(
-                    top: false,
-                    child: FrostContentColumn(
-                      maxWidth: double.infinity,
+        child: FrostDismissKey(
+          child: Actions(
+            actions: {if (selection.active) DismissIntent: CallbackAction<DismissIntent>(onInvoke: (_) => selection.exit())},
+            child: Semantics(
+              container: true,
+              explicitChildNodes: true,
+              child: FrostSurface(
+                role: FrostSurfaceRole.chrome,
+                borderRadius: BorderRadius.zero,
+                edge: FrostSurfaceEdge.none,
+                elevated: false,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const FrostDivider(),
+                    SafeArea(
+                      top: false,
                       child: Padding(
-                        padding: const EdgeInsets.symmetric(vertical: FrostGap.related),
-                        child: FrostInlineOrBelow(
-                          direction: Directionality.of(context),
-                          gap: FrostGap.related,
-                          measuresEndAtWidth: false,
-                          start: FrostSpacedWrap(
-                            spacing: FrostGap.group,
-                            runSpacing: FrostGap.related,
-                            crossAxisAlignment: WrapCrossAlignment.center,
-                            children: [
-                              _SelectionCount(labels.selectedCount(selection.selected.length)),
-                              FrostButtonControl(
-                                label: labels.selectAll,
-                                variant: FrostButtonVariant.plain,
-                                // This is a neighbour of the count, not a keyline
-                                // edge: keep its visible label exactly one group gap away.
-                                geometry: FrostButtonGeometry(
-                                  horizontalInset: 0,
-                                  verticalInset: 0,
-                                  minimumWidth: FrostDensity.of(context).targetHeight,
-                                  alignment: MainAxisAlignment.start,
-                                ),
-                                onPressed: all.every(selection.isSelected) ? null : () => selection.selectAll(all),
+                        padding: EdgeInsetsDirectional.only(start: startInset),
+                        child: FrostContentColumn(
+                          maxWidth: maxWidth,
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(vertical: FrostGap.related),
+                            child: FrostInlineOrBelow(
+                              direction: Directionality.of(context),
+                              gap: FrostGap.related,
+                              measuresEndAtWidth: false,
+                              start: FrostSpacedWrap(
+                                spacing: FrostGap.group,
+                                runSpacing: FrostGap.related,
+                                crossAxisAlignment: WrapCrossAlignment.center,
+                                children: [
+                                  _SelectionCount(labels.selectedCount(selection.selected.length)),
+                                  FrostButtonControl(
+                                    label: labels.selectAll,
+                                    variant: FrostButtonVariant.plain,
+                                    // This is a neighbour of the count, not a keyline
+                                    // edge: keep its visible label exactly one group gap away.
+                                    geometry: FrostButtonGeometry(
+                                      horizontalInset: 0,
+                                      verticalInset: 0,
+                                      minimumWidth: FrostDensity.of(context).targetHeight,
+                                      alignment: MainAxisAlignment.start,
+                                    ),
+                                    onPressed: all.every(selection.isSelected) ? null : () => selection.selectAll(all),
+                                  ),
+                                ],
                               ),
-                            ],
-                          ),
-                          end: FrostSpacedWrap(
-                            spacing: FrostGap.group,
-                            runSpacing: FrostGap.related,
-                            alignment: WrapAlignment.end,
-                            children: [
-                              for (final action in actions)
-                                FrostButton.plain(
-                                  label: action.label,
-                                  icon: action.icon,
-                                  role: action.destructive ? FrostButtonRole.destructive : FrostButtonRole.normal,
-                                  onPressed: selection.selected.isEmpty ? null : action.onPressed,
-                                ),
-                              FrostButton.plain(label: labels.done, onPressed: selection.exit),
-                            ],
+                              end: FrostSpacedWrap(
+                                spacing: FrostGap.group,
+                                runSpacing: FrostGap.related,
+                                alignment: WrapAlignment.end,
+                                children: [
+                                  for (final action in actions)
+                                    FrostButton.plain(
+                                      label: action.label,
+                                      icon: action.icon,
+                                      role: action.destructive ? FrostButtonRole.destructive : FrostButtonRole.normal,
+                                      onPressed: selection.selected.isEmpty ? null : action.onPressed,
+                                    ),
+                                  FrostButton.plain(label: labels.done, onPressed: selection.exit),
+                                ],
+                              ),
+                            ),
                           ),
                         ),
                       ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           ),
-        )),
+        ),
       );
     },
   );

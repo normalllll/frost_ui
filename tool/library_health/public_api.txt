@@ -492,7 +492,7 @@ ctor	FrostSectionsDetail.new	layout/settings_sections.dart	child,onClose	baselin
 ctor	FrostSelectableItem.new	lists/selection.dart	child,item,key	baseline-20261102
 ctor	FrostSelectableList.new	lists/selection.dart	itemBuilder,items,key,selection	baseline-20261102
 ctor	FrostSelectionAction.new	lists/selection_bar.dart	destructive,icon,label,onPressed	baseline-20261102
-ctor	FrostSelectionBar.new	lists/selection_bar.dart	actions,allItems,key,selection	baseline-20261102
+ctor	FrostSelectionBar.new	lists/selection_bar.dart	actions,allItems,key,maxWidth,selection,startInset	reviewed:20261225:pass: Wrapping the bar narrows its surface as well, so only the bar itself can keep a full-width surface while its controls share the lines of a width-limited list beside a pane; the defaults change nothing.
 ctor	FrostSelectionScope.new	lists/selection.dart	child,items,key,selection	baseline-20261102
 ctor	FrostSettingsSections.new	layout/settings_sections.dart	compact,detail,header,icons,key,labels,onSelected,search,searchResults,sectionBuilder,selectedIndex,status	reviewed:20261216:pass: the category column, its insets and the narrow list page are built inside the component, so a field in the column and results that clear the selection mark need these slots
 ctor	FrostSettingsSelectTile.new	layout/settings_select_tile.dart	enabled,icon,items,key,onChanged,subtitle,subtitleStatus,title,value	baseline-20261102
