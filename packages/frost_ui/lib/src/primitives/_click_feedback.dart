@@ -30,6 +30,7 @@ class FrostClickFeedbackVisual extends StatelessWidget {
     this.highlighted = false,
     this.scalesOnPress = false,
     this.mediaImages,
+    this.focusRingInside = false,
     super.key,
   });
   final Set<WidgetState> states;
@@ -39,6 +40,7 @@ class FrostClickFeedbackVisual extends StatelessWidget {
   final bool clipsContent;
   final bool fillsBounds;
   final bool highlighted;
+  final bool focusRingInside;
   // Slider animates its own thumb diameter but shares feedback and focus.
   final bool scalesOnPress;
   final FrostMediaImageRegistry? mediaImages;
@@ -106,7 +108,7 @@ class FrostClickFeedbackVisual extends StatelessWidget {
     }
     return CustomPaint(
       foregroundPainter: enabled && frostShowsFocus(activeStates)
-          ? FrostFocusOutlinePainter(border, tokens.focus, FrostMetrics.focusBorderWidth, Directionality.of(context))
+          ? FrostFocusOutlinePainter(border, tokens.focus, FrostMetrics.focusBorderWidth, Directionality.of(context), inside: focusRingInside)
           : null,
       child: content,
     );

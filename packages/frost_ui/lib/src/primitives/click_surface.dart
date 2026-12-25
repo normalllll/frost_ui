@@ -68,6 +68,7 @@ class FrostClickSurface extends StatefulWidget {
     this.onLongPress,
     this.feedback = FrostClickFeedback.surface,
     this.shape,
+    this.focusRingInside = false,
     this.autofocus = false,
     this.focusNode,
     this.mouseCursor,
@@ -91,6 +92,11 @@ class FrostClickSurface extends StatefulWidget {
   /// The corner geometry of the hover, press and focus feedback. Defaults to
   /// rounded corners of [FrostRadius.md].
   final FrostClickShape? shape;
+
+  /// Draws the focus ring just inside [shape] instead of around it, for a
+  /// surface that reaches the edge of what clips it, such as a row as wide as
+  /// its scroll view.
+  final bool focusRingInside;
   final bool autofocus;
   final FocusNode? focusNode;
   final MouseCursor? mouseCursor;
@@ -325,6 +331,7 @@ class _AppClickSurfaceState extends State<FrostClickSurface> {
         scalesOnPress: FrostClickSurfaceVisuals.scalesOnPressOf(context),
         mediaImages: FrostClickSurfaceVisuals.mediaImagesOf(context),
         highlighted: rowCurrent,
+        focusRingInside: widget.focusRingInside,
         child: content,
       );
     }

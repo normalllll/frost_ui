@@ -317,7 +317,7 @@ ctor	FrostChromeSpacer.new	layout/pinned_chrome.dart	key	baseline-20261102
 ctor	FrostClickShape.circle	primitives/click_surface.dart	-	baseline-20261102
 ctor	FrostClickShape.new	primitives/click_surface.dart	-	baseline-20261102
 ctor	FrostClickShape.rounded	primitives/click_surface.dart	corners	baseline-20261102
-ctor	FrostClickSurface.new	primitives/click_surface.dart	autofocus,child,feedback,focusNode,key,mouseCursor,onFocusChange,onHover,onLongPress,onOpenInBackground,onOpenInNewTab,onPressed,onPressedChange,shape	reviewed:20261204:click surface press callback renamed to onPressed, same parameter set
+ctor	FrostClickSurface.new	primitives/click_surface.dart	autofocus,child,feedback,focusNode,focusRingInside,key,mouseCursor,onFocusChange,onHover,onLongPress,onOpenInBackground,onOpenInNewTab,onPressed,onPressedChange,shape	reviewed:20261225:pass: The focus ring is drawn by the surface and cannot be moved or turned off from outside, so a surface that reaches a clipped edge needs this option to show it; the default ring stays outside.
 ctor	FrostCodeBlock.new	display/code_block.dart	copyable,key,text,wrap	baseline-20261102
 ctor	FrostColorSwatch.new	controls/color_swatch.dart	color,focusNode,icon,key,label,onPressed,selected	baseline-20261102
 ctor	FrostColumnPlacement.new	layout/column_placement.dart	alignment,child,key,maxWidth	baseline-20261102
