@@ -19,7 +19,7 @@ class FrostFilterBar extends StatefulWidget {
 }
 
 class _FilterBarState extends State<FrostFilterBar> {
-  final _scroll = ScrollController();
+  final _scroll = ScrollController(keepScrollOffset: false);
   List<FrostFilterChip> _lastChips = const [];
   @override
   void initState() {

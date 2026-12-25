@@ -25,6 +25,7 @@ import '../overlays/context_menu.dart';
 import '../overlays/menu_entry.dart';
 import '../overlays/tooltip.dart';
 import '../primitives/_eager_layout_builder.dart';
+import '../primitives/_local_scroll_view.dart';
 import '../primitives/glyph.dart';
 import '../primitives/keyline.dart';
 import '_toolbar_date.dart';
@@ -203,8 +204,7 @@ class _FrostToolbarState extends State<FrostToolbar> with TickerProviderStateMix
               final extraStart = math.max(0.0, (direction == TextDirection.ltr ? outsets.left : outsets.right) - inset);
               final extraEnd = math.max(0.0, (direction == TextDirection.ltr ? outsets.right : outsets.left) - inset);
               return FrostEagerLayoutBuilder(
-                builder: (context, viewport) => SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
+                builder: (context, viewport) => FrostLocalScrollView(
                   child: Padding(
                     padding: EdgeInsetsDirectional.only(start: extraStart, end: extraEnd),
                     child: FrostLayoutCrossfade(

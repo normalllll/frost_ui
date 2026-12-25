@@ -10,6 +10,7 @@ import '../foundation/tokens.dart';
 import '../foundation/typography.dart';
 import '../motion/_material_reveal.dart';
 import '../motion/rolling_text.dart';
+import '../primitives/_local_scroll_view.dart';
 import '../primitives/_on_media_chrome_scope.dart';
 
 // The mask belongs to the two-row control region. Extending it far into the
@@ -107,8 +108,7 @@ class FrostVideoBar extends StatelessWidget {
         outlinesWords: !emphasizesWords,
         child: Padding(
           padding: EdgeInsets.only(left: start, right: end, bottom: safe.bottom),
-          child: SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
+          child: FrostLocalScrollView(
             child: _VideoControlLayout(width: math.max(0, frameWidth - start - end), direction: Directionality.of(context), children: [slider, ...controls]),
           ),
         ),

@@ -58,7 +58,7 @@ class FrostTabBar extends StatefulWidget {
 
 class _AppTabBarState extends State<FrostTabBar> with TickerProviderStateMixin {
   _IndicatorTabController? _visual;
-  late final ScrollController _scroll = ScrollController()..addListener(() => _updateEdges(_scroll.position));
+  late final ScrollController _scroll = ScrollController(keepScrollOffset: false)..addListener(() => _updateEdges(_scroll.position));
   // Whether tabs lie before and after the visible part of an overflowing strip.
   final _edges = ValueNotifier((back: false, forward: true));
   final _nodes = <FocusNode>[];

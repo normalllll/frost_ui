@@ -10,6 +10,7 @@ import '../foundation/radius.dart';
 import '../foundation/spacing.dart';
 import '../foundation/tokens.dart';
 import '../foundation/typography.dart';
+import '../primitives/_local_scroll_view.dart';
 import '../primitives/_text_selection_chrome.dart';
 
 /// Diagnostic prose can wrap while source listings retain their original lines.
@@ -32,14 +33,14 @@ class FrostCodeBlock extends StatelessWidget {
       FrostTypography.of(context).style(FrostTextRole.callout, tabular: true, monospace: true).copyWith(color: FrostThemeTokens.of(context).textPrimary);
 
   Widget _text(BuildContext context) => FrostSkeletonText(
-    child: SelectableText(text, selectionControls: frostTextSelectionControls, contextMenuBuilder: frostTextSelectionMenu, style: _style(context)),
+    child: FrostLocalTextStorage(
+      child: SelectableText(text, selectionControls: frostTextSelectionControls, contextMenuBuilder: frostTextSelectionMenu, style: _style(context)),
+    ),
   );
 
   @override
   Widget build(BuildContext context) {
-    final source = wrap == FrostCodeWrap.anywhere
-        ? _text(context)
-        : SingleChildScrollView(primary: false, scrollDirection: Axis.horizontal, child: _text(context));
+    final source = wrap == FrostCodeWrap.anywhere ? _text(context) : FrostLocalScrollView(child: _text(context));
     return FrostCopyFeedback(
       text: text,
       enabled: copyable,

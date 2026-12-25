@@ -17,6 +17,7 @@ import '../overlays/_additional_menu_entries.dart';
 import '../overlays/context_menu.dart';
 import '../overlays/menu_entry.dart';
 import '../primitives/_inline_or_below.dart';
+import '../primitives/_local_scroll_view.dart';
 import '../primitives/click_surface.dart';
 import '../primitives/glyph.dart';
 import '../primitives/icon.dart';
@@ -328,8 +329,7 @@ class _SwipeActionsState extends State<FrostSwipeActions> with SingleTickerProvi
           child: SizedBox(
             width: open,
             height: double.infinity,
-            child: SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
+            child: FrostLocalScrollView(
               physics: const NeverScrollableScrollPhysics(),
               reverse: !leading,
               child: Row(

@@ -11,6 +11,7 @@ import '../foundation/scope.dart';
 import '../foundation/spacing.dart';
 import '../overlays/context_menu.dart';
 import '../overlays/menu_entry.dart';
+import '../primitives/_local_scroll_view.dart';
 import '../primitives/_text_selection_chrome.dart';
 
 /// Library-only: selectable, wrapping text in [style] whose copy button and
@@ -52,7 +53,9 @@ class FrostCopyableText extends StatelessWidget {
               child: IgnorePointer(
                 ignoring: !FrostControlScope.enabledOf(context),
                 child: FrostSkeletonText(
-                  child: SelectableText(display ?? text, contextMenuBuilder: null, selectionControls: frostTextSelectionControls, style: style),
+                  child: FrostLocalTextStorage(
+                    child: SelectableText(display ?? text, contextMenuBuilder: null, selectionControls: frostTextSelectionControls, style: style),
+                  ),
                 ),
               ),
             ),

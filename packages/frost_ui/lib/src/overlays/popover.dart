@@ -6,6 +6,7 @@ import '../foundation/control_scope.dart';
 import '../foundation/sizes.dart';
 import '../foundation/spacing.dart';
 import '../foundation/typography.dart';
+import '../primitives/_local_scroll_view.dart';
 import '../primitives/text.dart';
 import '_popover_options.dart';
 import '_popover_surface.dart';
@@ -107,8 +108,8 @@ class _PopoverPanel extends StatelessWidget {
         child: IntrinsicWidth(
           child: FrostPopoverSurface(
             padding: const EdgeInsets.symmetric(vertical: frostPopoverContentInset),
-            child: SingleChildScrollView(
-              primary: false,
+            child: FrostLocalScrollView(
+              scrollDirection: Axis.vertical,
               padding: const EdgeInsets.symmetric(horizontal: frostPopoverContentInset),
               child: Column(
                 mainAxisSize: MainAxisSize.min,

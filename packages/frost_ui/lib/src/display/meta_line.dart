@@ -3,6 +3,7 @@ import 'package:flutter/widgets.dart';
 import '../feedback/_skeleton_geometry.dart';
 import '../foundation/tokens.dart';
 import '../foundation/typography.dart';
+import '../primitives/_local_scroll_view.dart';
 
 // Metadata punctuation is shared by visual and spoken representations.
 const _metaSeparator = ' · ';
@@ -22,8 +23,7 @@ class FrostMetaLine extends StatelessWidget {
       child: Wrap(
         children: [
           for (final (index, item) in values.indexed)
-            SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
+            FrostLocalScrollView(
               child: FrostSkeletonText(child: Text([item, if (index < values.length - 1) _metaSeparator].join(), style: style, softWrap: false)),
             ),
         ],

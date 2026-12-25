@@ -8,6 +8,7 @@ import '../foundation/scope.dart';
 import '../foundation/spacing.dart';
 import '../foundation/tokens.dart';
 import '../foundation/typography.dart';
+import '../primitives/_local_scroll_view.dart';
 import '../primitives/icon.dart';
 import '../primitives/text.dart';
 
@@ -86,8 +87,8 @@ class FrostStateContent extends StatelessWidget {
     return _CenteredScroll(
       layout: layout,
       bottom: bottom,
-      child: SingleChildScrollView(
-        primary: false,
+      child: FrostLocalScrollView(
+        scrollDirection: Axis.vertical,
         padding: EdgeInsets.only(bottom: bottom),
         child: Center(child: body),
       ),

@@ -194,7 +194,8 @@ class _CalendarYearsState extends State<FrostCalendarYears> {
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, constraints) {
       final centered = (_row(_focused) + 0.5) * widget.rowHeight - constraints.maxHeight / 2;
-      _scroll ??= ScrollController(initialScrollOffset: centered.clamp(0.0, math.max(0.0, _contentHeight - constraints.maxHeight)))..addListener(_followScroll);
+      _scroll ??= ScrollController(keepScrollOffset: false, initialScrollOffset: centered.clamp(0.0, math.max(0.0, _contentHeight - constraints.maxHeight)))
+        ..addListener(_followScroll);
       return GridView.builder(
         controller: _scroll,
         padding: EdgeInsets.zero,

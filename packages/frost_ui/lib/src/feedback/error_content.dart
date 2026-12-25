@@ -7,6 +7,7 @@ import '../foundation/icon_data.dart';
 import '../foundation/scope.dart';
 import '../foundation/spacing.dart';
 import '../foundation/tokens.dart';
+import '../primitives/_local_scroll_view.dart';
 import 'empty_state.dart';
 import 'error_action_button.dart';
 
@@ -81,8 +82,8 @@ class FrostErrorDetails extends StatelessWidget {
     final title = FrostScope.labelsOf(context).errorDetails;
     final body = ConstrainedBox(
       constraints: const BoxConstraints(maxHeight: _errorDetailsMaximumHeight),
-      child: SingleChildScrollView(
-        primary: false,
+      child: FrostLocalScrollView(
+        scrollDirection: Axis.vertical,
         child: FrostCodeBlock(text: details, wrap: FrostCodeWrap.anywhere),
       ),
     );

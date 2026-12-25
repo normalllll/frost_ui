@@ -18,6 +18,7 @@ import '../motion/layout_crossfade.dart';
 import '../motion/spring.dart';
 import '../primitives/_click_feedback.dart';
 import '../primitives/_directional_icon.dart';
+import '../primitives/_local_scroll_view.dart';
 import '../primitives/icon.dart';
 import '../primitives/text.dart';
 import '_calendar_years.dart';
@@ -454,7 +455,7 @@ class _CalendarState extends State<FrostCalendar> {
             ],
           ),
         );
-        if (contentWidth > available) content = SingleChildScrollView(scrollDirection: Axis.horizontal, child: content);
+        if (contentWidth > available) content = FrostLocalScrollView(child: content);
         // A sheet can be wider than the months; they stay in its middle.
         return Align(alignment: Alignment.topCenter, heightFactor: 1, child: content);
       },
@@ -465,7 +466,7 @@ class _CalendarState extends State<FrostCalendar> {
       ? days
       : SizedBox(
           height: height,
-          child: SingleChildScrollView(primary: false, child: days),
+          child: FrostLocalScrollView(scrollDirection: Axis.vertical, child: days),
         );
 
   Widget _title(DateTime month, int index) {

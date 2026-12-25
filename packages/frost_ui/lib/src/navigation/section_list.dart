@@ -51,7 +51,7 @@ class FrostSectionList extends StatefulWidget {
 }
 
 class _SectionListState extends State<FrostSectionList> {
-  final _scroll = ScrollController();
+  final _scroll = ScrollController(keepScrollOffset: false);
   final _nodes = <FocusNode>[];
 
   /// The focused name while the keys that moved to it hold it in view, until a

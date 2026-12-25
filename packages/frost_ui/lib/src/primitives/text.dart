@@ -6,6 +6,7 @@ import '../foundation/_page_title_scope.dart';
 import '../foundation/fonts.dart';
 import '../foundation/tokens.dart';
 import '../foundation/typography.dart';
+import '_local_scroll_view.dart';
 import '_on_media_chrome_scope.dart';
 import '_text_selection_chrome.dart';
 import 'surface.dart';
@@ -119,25 +120,29 @@ class FrostText extends StatelessWidget {
       final rich = span;
       return rich == null
           ? FrostSkeletonText(
-              child: SelectableText(
-                data!,
-                selectionControls: frostTextSelectionControls,
-                contextMenuBuilder: frostTextSelectionMenu,
-                style: style,
-                maxLines: maxLines,
-                textAlign: textAlign,
-                semanticsLabel: semanticsLabel,
+              child: FrostLocalTextStorage(
+                child: SelectableText(
+                  data!,
+                  selectionControls: frostTextSelectionControls,
+                  contextMenuBuilder: frostTextSelectionMenu,
+                  style: style,
+                  maxLines: maxLines,
+                  textAlign: textAlign,
+                  semanticsLabel: semanticsLabel,
+                ),
               ),
             )
           : FrostSkeletonText(
-              child: SelectableText.rich(
-                rich is TextSpan ? rich : TextSpan(children: [rich]),
-                selectionControls: frostTextSelectionControls,
-                contextMenuBuilder: frostTextSelectionMenu,
-                style: style,
-                maxLines: maxLines,
-                textAlign: textAlign,
-                semanticsLabel: semanticsLabel,
+              child: FrostLocalTextStorage(
+                child: SelectableText.rich(
+                  rich is TextSpan ? rich : TextSpan(children: [rich]),
+                  selectionControls: frostTextSelectionControls,
+                  contextMenuBuilder: frostTextSelectionMenu,
+                  style: style,
+                  maxLines: maxLines,
+                  textAlign: textAlign,
+                  semanticsLabel: semanticsLabel,
+                ),
               ),
             );
     }

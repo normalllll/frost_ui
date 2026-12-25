@@ -422,8 +422,8 @@ class _FloatingTaskPanel extends StatelessWidget {
                     ),
                   ),
                   Flexible(
-                    child: SingleChildScrollView(
-                      primary: false,
+                    child: FrostLocalScrollView(
+                      scrollDirection: Axis.vertical,
                       padding: const EdgeInsets.fromLTRB(frostPopoverContentInset, 0, frostPopoverContentInset, frostPopoverContentInset),
                       child: Builder(builder: panel.builder),
                     ),

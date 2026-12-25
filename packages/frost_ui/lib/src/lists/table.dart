@@ -128,8 +128,10 @@ class FrostTable<T> extends StatefulWidget {
 
 class _TableState<T> extends State<FrostTable<T>> {
   final _focus = FocusNode();
-  final _vertical = ScrollController();
-  final _horizontal = ScrollController();
+  // A table at its full height scrolls with the page, whose stored offset is not
+  // its own; neither is a sideways one the offset of the rows.
+  late final _vertical = ScrollController(keepScrollOffset: !widget.shrinkWrap);
+  final _horizontal = ScrollController(keepScrollOffset: false);
   final _rowKeys = <int, GlobalKey>{};
   final _overrides = <int, double>{};
   // Widths of measured cell text, valid for the style, scale and direction
