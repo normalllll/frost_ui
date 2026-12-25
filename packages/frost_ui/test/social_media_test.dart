@@ -134,6 +134,104 @@ void main() {
     });
   }
   for (final rtl in [false, true]) {
+    testWidgets('a long picture shows its start with a word in the corner, and others stay, rtl=$rtl', (tester) async {
+      final semantics = tester.ensureSemantics();
+      final picture = (await tester.runAsync(() => createTestImage(width: 10, height: 50)))!;
+      Widget mosaic(int count, Set<int> long, {bool hero = false}) => host(
+        FrostMediaMosaic(
+          images: [for (var i = 0; i < count; i++) ControlledImage()..completer.complete(ImageInfo(image: picture.clone()))],
+          semanticLabel: (index) => 'Image $index',
+          longMark: (index) => long.contains(index) ? 'Long' : null,
+          heroTag: hero ? (_) => FrostMediaHeroTag(image: mediaTestImage, aspectRatio: .2) : null,
+        ),
+        rtl: rtl,
+      );
+      await tester.pumpWidget(mosaic(2, {1}));
+      await tester.pumpAndSettle();
+      final images = find.byType(RawImage);
+      expect([for (final image in tester.widgetList<RawImage>(images)) image.alignment], [Alignment.center, Alignment.topCenter]);
+      final cell = tester.getRect(find.byType(FrostMediaFrame).last), badge = tester.getRect(find.byType(FrostBadge));
+      expect(cell.bottom - badge.bottom, FrostGap.related);
+      expect(rtl ? badge.left - cell.left : cell.right - badge.right, FrostGap.related);
+      expect(find.bySemanticsLabel('Image 0'), findsOneWidget);
+      expect(find.bySemanticsLabel('Image 1, Long'), findsOneWidget);
+
+      // The cell of the rest shows the start too, but tells only how many.
+      await tester.pumpWidget(mosaic(6, {3, 4}));
+      await tester.pumpAndSettle();
+      expect(tester.widgetList<RawImage>(images).last.alignment, Alignment.topCenter);
+      expect(find.byType(FrostBadge), findsNothing);
+      expect(find.bySemanticsLabel('Image 3'), findsOneWidget);
+
+      // A hero lays out the whole picture; the word stays in the cell.
+      await tester.pumpWidget(mosaic(2, {1}, hero: true));
+      await tester.pumpAndSettle();
+      final total = tester.getRect(find.byType(FrostMediaMosaic));
+      expect(tester.getRect(images.last).top, total.top);
+      expect(tester.getRect(images.first).center.dy, moreOrLessEquals(total.center.dy, epsilon: .01));
+      expect(tester.getRect(find.byType(FrostBadge)).bottom, total.bottom - FrostGap.related);
+
+      // So does how many more there are, in its middle.
+      await tester.pumpWidget(mosaic(6, {3}, hero: true));
+      await tester.pumpAndSettle();
+      final last = tester.getRect(find.byType(FrostMediaHero).last);
+      expect(tester.getRect(images.last).top, last.top);
+      expect((tester.getCenter(find.text('+2')) - last.center).distance, lessThan(.5));
+      expect(tester.getRect(find.ancestor(of: find.text('+2'), matching: find.byType(ColoredBox)).first), last);
+      semantics.dispose();
+    });
+  }
+  for (final count in [2, 6]) {
+    testWidgets('a long picture flies from its start and takes its overlay along, of $count', (tester) async {
+      final tags = [for (var i = 0; i < count; i++) FrostMediaHeroTag(image: mediaTestImage, aspectRatio: .2)];
+      final cell = count == 2 ? 1 : 3;
+      await tester.pumpWidget(
+        host(
+          FrostMediaMosaic(
+            images: [for (var i = 0; i < count; i++) ControlledImage()],
+            longMark: (index) => index == cell ? 'Long' : null,
+            heroTag: (index) => tags[index],
+          ),
+        ),
+      );
+      final overlay = find.text(count == 2 ? 'Long' : '+2');
+      final top = tester.getRect(find.byType(FrostMediaHero).at(cell)).top;
+      final flight = find.byWidgetPredicate((widget) => widget is Image && widget.fit == BoxFit.fill);
+      expect(overlay, findsOneWidget);
+      final navigator = tester.state<NavigatorState>(find.byType(Navigator).first);
+      navigator.push(
+        PageRouteBuilder<void>(
+          opaque: false,
+          transitionDuration: const Duration(seconds: 1),
+          reverseTransitionDuration: const Duration(seconds: 1),
+          pageBuilder: (_, _, _) => Center(
+            child: SizedBox(
+              width: 100,
+              height: 500,
+              child: FrostMediaHero(tag: tags[cell], fit: BoxFit.contain, child: const SizedBox.expand()),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 1));
+      expect(tester.getRect(flight).top, moreOrLessEquals(top, epsilon: 1));
+      expect(overlay, findsNothing);
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(overlay, findsNothing);
+      await tester.pumpAndSettle();
+      navigator.pop();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(overlay, findsNothing);
+      await tester.pump(const Duration(milliseconds: 499));
+      expect(tester.getRect(flight).top, moreOrLessEquals(top, epsilon: 1));
+      await tester.pumpAndSettle();
+      expect(flight, findsNothing);
+      expect(overlay, findsOneWidget);
+    });
+  }
+  for (final rtl in [false, true]) {
     testWidgets('shared Hero partial source radii mirror rtl=$rtl', (tester) async {
       final tags = List.generate(3, (_) => FrostMediaHeroTag(image: mediaTestImage, aspectRatio: 1));
       await tester.pumpWidget(

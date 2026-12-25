@@ -2,14 +2,17 @@ import 'dart:math' as math;
 
 import 'package:flutter/widgets.dart';
 
+import '../display/badge.dart';
 import '../feedback/skeleton.dart';
 import '../foundation/radius.dart';
 import '../foundation/scope.dart';
+import '../foundation/spacing.dart';
 import '../foundation/tokens.dart';
 import '../foundation/typography.dart';
 import '../media/_hero_radius.dart';
 import '../media/media_hero.dart';
 import '../primitives/_click_surface_visuals.dart';
+import '../primitives/_media_crop.dart';
 import '../primitives/_media_image_registry.dart';
 import '../primitives/click_surface.dart';
 import '../primitives/media_frame.dart';
@@ -29,7 +32,7 @@ bool _validSize(Size size) => size.width.isFinite && size.height.isFinite && siz
 /// There is no automatic loading skeleton: declare its count and sizes using
 /// the explicit constructor, or skeletonize a known application layout.
 class FrostMediaMosaic extends StatelessWidget {
-  FrostMediaMosaic({required this.images, this.sizes, this.onPressed, this.heroTag, this.semanticLabel, super.key})
+  FrostMediaMosaic({required this.images, this.sizes, this.onPressed, this.heroTag, this.semanticLabel, this.longMark, super.key})
     : _skeletonCount = null,
       assert(images.isNotEmpty),
       assert(sizes == null || sizes.length == images.length),
@@ -41,6 +44,7 @@ class FrostMediaMosaic extends StatelessWidget {
       onPressed = null,
       heroTag = null,
       semanticLabel = null,
+      longMark = null,
       assert(count > 0),
       assert(sizes.length == math.min(count, _maximumCells)),
       assert(() {
@@ -54,6 +58,12 @@ class FrostMediaMosaic extends StatelessWidget {
   final ValueChanged<int>? onPressed;
   final FrostMediaHeroTag Function(int index)? heroTag;
   final String Function(int index)? semanticLabel;
+
+  /// Names a picture far too tall for its cell, such as "Long"; null for any
+  /// other. The cell then shows the top of the picture instead of its centre,
+  /// with the word in its bottom end corner and after its semantics label. The
+  /// cell that tells how many more there are carries no word.
+  final String? Function(int index)? longMark;
   final int? _skeletonCount;
   int get _count => _skeletonCount ?? images.length;
   double get _ratio {
@@ -92,13 +102,11 @@ class FrostMediaMosaic extends StatelessWidget {
       );
     }
     final more = _count > _maximumCells && index == _maximumCells - 1 ? FrostScope.labelsOf(context).moreMedia(_count - _maximumCells) : null;
-    final label = semanticLabel?.call(index) ?? FrostScope.labelsOf(context).pageOf(index + 1, _count);
-    Widget content = Stack(
-      fit: StackFit.expand,
-      children: [
-        FrostMediaFrame(image: images[index], radius: 0, fit: BoxFit.cover, placeholderBuilder: (_, progress) => const SizedBox.shrink()),
-        if (more != null)
-          ColoredBox(
+    final long = longMark?.call(index);
+    final mark = more == null ? long : null;
+    final name = semanticLabel?.call(index) ?? FrostScope.labelsOf(context).pageOf(index + 1, _count);
+    final overlay = more != null
+        ? ColoredBox(
             color: tokens.onMediaScrim,
             child: Center(
               child: DefaultTextStyle(
@@ -106,21 +114,34 @@ class FrostMediaMosaic extends StatelessWidget {
                 child: FrostText(more, role: FrostTextRole.title2),
               ),
             ),
-          ),
-      ],
+          )
+        : mark != null
+        ? Padding(
+            padding: const EdgeInsets.all(FrostGap.related),
+            child: Align(
+              alignment: AlignmentDirectional.bottomEnd,
+              child: FrostBadge(label: mark, tone: FrostBadgeTone.onMedia),
+            ),
+          )
+        : null;
+    final frame = FrostMediaFrame(image: images[index], radius: 0, fit: BoxFit.cover, placeholderBuilder: (_, progress) => const SizedBox.shrink());
+    final tag = heroTag?.call(index);
+    final content = FrostMediaCrop(
+      alignment: long == null ? Alignment.center : Alignment.topCenter,
+      overlay: overlay,
+      child: tag == null
+          ? Stack(fit: StackFit.expand, children: [frame, ?overlay])
+          : FrostMediaHeroRadius(
+              radius: _corners(context, index),
+              child: FrostMediaHero(tag: tag, child: frame),
+            ),
     );
-    if (heroTag case final tag?) {
-      content = FrostMediaHeroRadius(
-        radius: _corners(context, index),
-        child: FrostMediaHero(tag: tag(index), child: content),
-      );
-    }
     final action = onPressed == null ? null : () => onPressed!(index);
     return FrostMediaImageHost(
       builder: (context, images) => Semantics(
         image: true,
         button: action != null,
-        label: label,
+        label: mark == null ? name : '$name, $mark',
         value: more,
         onTap: action,
         excludeSemantics: true,

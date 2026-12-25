@@ -4,6 +4,7 @@ import 'package:flutter/widgets.dart';
 import '../foundation/metrics.dart';
 import '../foundation/scope.dart';
 import '../motion/_page_curve.dart';
+import '../primitives/_media_crop.dart';
 import '_hero_radius.dart';
 import 'media_stage.dart';
 
@@ -158,6 +159,8 @@ class _FrostMediaHeroState extends State<FrostMediaHero> with SingleTickerProvid
             radius: FrostMediaHeroRadius.of(context),
             ratio: FrostMediaStageGeometry.maybeOf(context) ?? widget.tag.aspectRatio,
             fit: widget.fit,
+            alignment: FrostMediaCrop.of(context).alignment,
+            overlay: FrostMediaCrop.of(context).overlay,
             child: widget.child,
           ),
         ),
@@ -174,6 +177,8 @@ Widget _flight(BuildContext context, Animation<double> animation, HeroFlightDire
   final ratio = FrostMediaStageGeometry.maybeOf(direction == HeroFlightDirection.push ? toContext : fromContext) ?? source.tag.aspectRatio;
   final sourceRadius = FrostMediaHeroRadius.of(direction == HeroFlightDirection.push ? fromContext : toContext, listen: false);
   final targetRadius = FrostMediaHeroRadius.of(direction == HeroFlightDirection.push ? toContext : fromContext, listen: false);
+  final sourceAlignment = FrostMediaCrop.of(direction == HeroFlightDirection.push ? fromContext : toContext, listen: false).alignment;
+  final targetAlignment = FrostMediaCrop.of(direction == HeroFlightDirection.push ? toContext : fromContext, listen: false).alignment;
   Size canvas(BuildContext endpoint, BoxFit fit) {
     final box = endpoint.findRenderObject()! as RenderBox;
     final fitted = applyBoxFit(fit, Size(ratio, 1), box.size);
@@ -202,6 +207,7 @@ Widget _flight(BuildContext context, Animation<double> animation, HeroFlightDire
         frame: frame,
         radius: BorderRadius.lerp(sourceRadius, targetRadius, progress)!,
         canvas: Size.lerp(cardCanvas, detailCanvas, progress)!,
+        alignment: Alignment.lerp(sourceAlignment, targetAlignment, progress)!,
         child: child!,
       );
     },
@@ -209,10 +215,11 @@ Widget _flight(BuildContext context, Animation<double> animation, HeroFlightDire
 }
 
 class _FlightFrame extends StatelessWidget {
-  const _FlightFrame({required this.frame, required this.radius, required this.canvas, required this.child});
+  const _FlightFrame({required this.frame, required this.radius, required this.canvas, required this.alignment, required this.child});
   final Size frame;
   final BorderRadius radius;
   final Size canvas;
+  final Alignment alignment;
   final Widget child;
   @override
   Widget build(BuildContext context) => OverflowBox(
@@ -227,7 +234,7 @@ class _FlightFrame extends StatelessWidget {
     child: ClipRRect(
       borderRadius: radius,
       child: OverflowBox(
-        alignment: Alignment.center,
+        alignment: alignment,
         minWidth: canvas.width,
         maxWidth: canvas.width,
         minHeight: canvas.height,
@@ -239,15 +246,18 @@ class _FlightFrame extends StatelessWidget {
 }
 
 class _HeroFrame extends StatelessWidget {
-  const _HeroFrame({required this.radius, required this.ratio, required this.fit, required this.child});
+  const _HeroFrame({required this.radius, required this.ratio, required this.fit, required this.alignment, required this.overlay, required this.child});
   final BorderRadius radius;
   final double ratio;
   final BoxFit fit;
+  final Alignment alignment;
+  final Widget? overlay;
   final Widget child;
 
   @override
   Widget build(BuildContext context) {
-    final content = _HeroCanvas(ratio: ratio, fit: fit, child: child);
+    Widget content = _HeroCanvas(ratio: ratio, fit: fit, alignment: alignment, child: child);
+    if (overlay case final overlay?) content = Stack(fit: StackFit.expand, children: [content, overlay]);
     return FrostScope.configOf(context).continuousCorners
         ? ClipRSuperellipse(borderRadius: radius, clipBehavior: Clip.antiAlias, child: content)
         : ClipRRect(borderRadius: radius, clipBehavior: Clip.antiAlias, child: content);
@@ -255,25 +265,28 @@ class _HeroFrame extends StatelessWidget {
 }
 
 /// Fills a bounded frame and lays its child out at the image's fitted canvas,
-/// centred and overflowing where the fit crops. Unbounded, the child sizes it.
+/// overflowing about its alignment where the fit crops. Unbounded, the child sizes it.
 class _HeroCanvas extends SingleChildRenderObjectWidget {
-  const _HeroCanvas({required this.ratio, required this.fit, required super.child});
+  const _HeroCanvas({required this.ratio, required this.fit, required this.alignment, required super.child});
   final double ratio;
   final BoxFit fit;
+  final Alignment alignment;
   @override
-  RenderObject createRenderObject(BuildContext context) => _RenderHeroCanvas(ratio, fit);
+  RenderObject createRenderObject(BuildContext context) => _RenderHeroCanvas(ratio, fit, alignment);
   @override
-  void updateRenderObject(BuildContext context, _RenderHeroCanvas renderObject) => renderObject.update(ratio, fit);
+  void updateRenderObject(BuildContext context, _RenderHeroCanvas renderObject) => renderObject.update(ratio, fit, alignment);
 }
 
 class _RenderHeroCanvas extends RenderShiftedBox {
-  _RenderHeroCanvas(this._ratio, this._fit) : super(null);
+  _RenderHeroCanvas(this._ratio, this._fit, this._alignment) : super(null);
   double _ratio;
   BoxFit _fit;
-  void update(double ratio, BoxFit fit) {
-    if (ratio == _ratio && fit == _fit) return;
+  Alignment _alignment;
+  void update(double ratio, BoxFit fit, Alignment alignment) {
+    if (ratio == _ratio && fit == _fit && alignment == _alignment) return;
     _ratio = ratio;
     _fit = fit;
+    _alignment = alignment;
     markNeedsLayout();
   }
 
@@ -294,6 +307,6 @@ class _RenderHeroCanvas extends RenderShiftedBox {
         ? Size.zero
         : Size(image.width * fitted.destination.width / fitted.source.width, image.height * fitted.destination.height / fitted.source.height);
     child.layout(BoxConstraints.tight(canvas), parentUsesSize: true);
-    data.offset = Alignment.center.alongOffset(size - canvas as Offset);
+    data.offset = _alignment.alongOffset(size - canvas as Offset);
   }
 }

@@ -424,7 +424,7 @@ ctor	FrostMediaHero.new	media/media_hero.dart	child,fit,key,tag	baseline-2026110
 ctor	FrostMediaHeroSource.new	media/media_hero.dart	aspectRatio,builder,identity,image,key	baseline-20261102
 ctor	FrostMediaHeroTag.new	media/media_hero.dart	aspectRatio,image	baseline-20261102
 ctor	FrostMediaImage.new	media/media_image.dart	child,key	baseline-20261102
-ctor	FrostMediaMosaic.new	social/media_mosaic.dart	heroTag,images,key,onPressed,semanticLabel,sizes	baseline-20261102
+ctor	FrostMediaMosaic.new	social/media_mosaic.dart	heroTag,images,key,longMark,onPressed,semanticLabel,sizes	reviewed:20261225:pass: Cells, their centred crop and their hero wiring are private to the mosaic, so an app cannot show the start of one long picture or mark it from outside; null keeps every cell as it was.
 ctor	FrostMediaMosaic.skeleton	social/media_mosaic.dart	count,key,sizes	baseline-20261102
 ctor	FrostMediaRow.new	media/media_row.dart	contextMenu,key,media,metadata,metadataLeading,onOpenInBackground,onOpenInNewTab,onPressed,overlay,progress,title,topStart	baseline-20261102
 ctor	FrostMediaStage.new	media/media_stage.dart	aspectRatio,child,key	baseline-20261102

@@ -12,6 +12,7 @@ import '../media/_hero_radius.dart';
 import '../media/media_image.dart';
 import '../surface/_window_background.dart';
 import '_measured_layout_builder.dart';
+import '_media_crop.dart';
 import '_media_image_registry.dart';
 import '_media_shape.dart';
 import 'icon.dart';
@@ -236,13 +237,14 @@ class _ProviderImageState extends State<_ProviderImage> {
   Widget _placeholder(BuildContext context, double? progress) => FrostMediaImagePending(child: _stand(context, progress));
 
   Widget _outgoingImage(ImageProvider image) => FrostMediaImage(
-    child: Image(image: image, fit: widget.fit, excludeFromSemantics: true),
+    child: Image(image: image, fit: widget.fit, alignment: FrostMediaCrop.of(context).alignment, excludeFromSemantics: true),
   );
 
   @override
   Widget build(BuildContext context) => Image(
     image: widget.image,
     fit: widget.fit,
+    alignment: FrostMediaCrop.of(context).alignment,
     opacity: _opacity,
     excludeFromSemantics: true,
     frameBuilder: (context, imageChild, frame, synchronous) {
