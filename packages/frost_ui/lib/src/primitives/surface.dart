@@ -485,14 +485,24 @@ class _FrostSurfaceState extends State<FrostSurface> with SingleTickerProviderSt
           );
     Widget layered = content;
     if (glass) {
-      final filter = sigma == 0 ? ImageFilter.blur() : frostGlassFilter(sigma: sigma, opacity: frostGlassFilterOpacity(materialProgress, alpha));
+      // The page is transparent where a system material shows through it.
+      // Laid over that page, its blurred copy is transparent as well and
+      // leaves the sharp original visible, so there the copy replaces the
+      // page. A faded copy would then thin the page, so the reveal moves its
+      // radius instead.
+      final filter = sigma == 0
+          ? ImageFilter.blur()
+          : systemMaterial
+          ? frostGlassFilter(sigma: sigma * materialProgress, opacity: 1)
+          : frostGlassFilter(sigma: sigma, opacity: frostGlassFilterOpacity(materialProgress, alpha));
+      final blendMode = systemMaterial ? BlendMode.src : BlendMode.srcOver;
       final enabled = sigma > 0 && materialProgress > 0;
       // Chrome bars under a group (a page's pinned header and the bottom
       // navigation) read the backdrop once between them. Where one lies over
       // another, the overlap shows the blurred page, not the bar below.
       layered = role == FrostSurfaceRole.chrome && BackdropGroup.of(context) != null
-          ? BackdropFilter.grouped(filter: filter, enabled: enabled, child: content)
-          : BackdropFilter(filter: filter, blendMode: BlendMode.srcOver, enabled: enabled, child: content);
+          ? BackdropFilter.grouped(filter: filter, blendMode: blendMode, enabled: enabled, child: content)
+          : BackdropFilter(filter: filter, blendMode: blendMode, enabled: enabled, child: content);
     }
     Widget shaded = DecoratedBox(
       decoration: ShapeDecoration(shape: shapeFor(), shadows: shadow),
