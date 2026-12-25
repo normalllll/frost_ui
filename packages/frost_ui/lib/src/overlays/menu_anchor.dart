@@ -21,6 +21,9 @@ typedef FrostMenuTriggerBuilder = Widget Function(BuildContext context, FocusNod
 /// click does not focus a button, and without focus in the anchor Escape and
 /// the arrow keys never reach the open menu. Closing returns focus to the
 /// trigger, which is already where it is.
+///
+/// Until it closes, a key that the menu does not use ends there, as with a
+/// dialog: it runs no shortcut of the page and scrolls nothing under the menu.
 class FrostMenuAnchor extends StatelessWidget {
   const FrostMenuAnchor({required this.entries, required this.builder, super.key});
   final List<FrostMenuEntry> entries;
@@ -79,6 +82,22 @@ class _AppMenuAnchorState extends State<FrostMenuHost> with SingleTickerProvider
   final _controller = MenuController();
   final _focusNode = FocusNode(debugLabel: 'Menu trigger');
   final _menuFocus = FocusScopeNode(debugLabel: 'Menu');
+
+  /// Around the trigger and, in the focus tree, the open panel.
+  final _around = FocusNode(debugLabel: 'Menu anchor', skipTraversal: true);
+
+  /// What had the focus when a trigger that leaves [_focusNode] unused opened.
+  FocusNode? _opener;
+
+  bool get _hasFocus => _menuFocus.hasFocus || (_focusNode.context == null ? _around : _focusNode).hasFocus;
+
+  /// Where closing leaves the focus: on the trigger, or, for one that leaves its
+  /// node unused, where it was, else here, within reach of the page's keys.
+  FocusNode get _origin {
+    if (_focusNode.context != null) return _focusNode;
+    final opener = _opener;
+    return opener != null && opener.context != null && opener.canRequestFocus ? opener : _around;
+  }
 
   /// 0 closed, 1 open; a spring, so reopening mid-close turns back smoothly.
   late final AnimationController _reveal = AnimationController.unbounded(vsync: this);
@@ -183,6 +202,7 @@ class _AppMenuAnchorState extends State<FrostMenuHost> with SingleTickerProvider
     super.initState();
     _focusNode.addListener(_focusChanged);
     _menuFocus.addListener(_focusChanged);
+    _around.addListener(_focusChanged);
     if (widget.autoOpen) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) _toggle();
@@ -204,12 +224,31 @@ class _AppMenuAnchorState extends State<FrostMenuHost> with SingleTickerProvider
     _reveal.dispose();
     _menuFocus.dispose();
     _focusNode.dispose();
+    _around.dispose();
     super.dispose();
   }
 
   void _focusChanged() {
     if (_closing || !mounted) return;
-    if (!_focusNode.hasFocus && !_menuFocus.hasFocus && _controller.isOpen) _dismiss();
+    if (!_hasFocus && _controller.isOpen) _dismiss();
+  }
+
+  /// Whether the keyboard belongs to this panel, or to the trigger under it.
+  bool get _holdsKeys => _controller.isOpen && !_closing;
+
+  /// The panel's focus scope is a child of the trigger's in the page. A key that
+  /// neither used goes on above the navigator, where the keys of the whole app
+  /// are bound, such as Tab, Enter and text editing, and never to the page.
+  KeyEventResult _keepKey(FocusNode node, KeyEvent event) {
+    // What tracks a held key learns of its release.
+    if (!_holdsKeys || event is KeyUpEvent) return KeyEventResult.ignored;
+    final navigator = Navigator.maybeOf(context, rootNavigator: true)?.focusNode;
+    if (navigator == null) return KeyEventResult.ignored;
+    for (final outer in [navigator, ...navigator.ancestors]) {
+      final result = outer.onKeyEvent?.call(outer, event) ?? KeyEventResult.ignored;
+      if (result != KeyEventResult.ignored) return result;
+    }
+    return KeyEventResult.skipRemainingHandlers;
   }
 
   bool get _tickersEnabled => TickerMode.valuesOf(context).enabled;
@@ -230,6 +269,8 @@ class _AppMenuAnchorState extends State<FrostMenuHost> with SingleTickerProvider
       _dismiss();
       return;
     }
+    final focus = FocusManager.instance.primaryFocus;
+    _opener = focus is FocusScopeNode ? null : focus;
     _focusNode.requestFocus();
     _controller.open();
   }
@@ -239,7 +280,7 @@ class _AppMenuAnchorState extends State<FrostMenuHost> with SingleTickerProvider
     // The menu grows out of its anchor on a spring and shrinks back into it,
     // on the glass overlay material; the framework's
     // own menu animation has fixed Material timings.
-    return RawMenuAnchor(
+    final anchor = RawMenuAnchor(
       controller: _controller,
       childFocusNode: _focusNode,
       onClose: () {
@@ -248,7 +289,7 @@ class _AppMenuAnchorState extends State<FrostMenuHost> with SingleTickerProvider
       },
       onOpenRequested: (position, showOverlay) {
         _closed = Completer<void>();
-        _closing = false;
+        setState(() => _closing = false);
         _outer?._inner = this;
         _fieldMenu = FrostCaptionFieldScope.read(context)?.menu?..open = true;
         final route = widget.route ?? ModalRoute.of(context);
@@ -289,15 +330,15 @@ class _AppMenuAnchorState extends State<FrostMenuHost> with SingleTickerProvider
         final outer = _outer;
         final returnsFocus = outer == null || !outer._closing && identical(outer._inner, this);
         if (outer != null && identical(outer._inner, this)) outer._inner = null;
-        final ownsFocus = returnsFocus && (_focusNode.hasFocus || _menuFocus.hasFocus);
-        _closing = true;
+        final ownsFocus = returnsFocus && _hasFocus;
+        setState(() => _closing = true);
         _fieldMenu?.open = false;
         final history = _history;
         _history = null;
         history?.remove();
         _releaseBack();
         if (ownsFocus) {
-          final target = widget.returnFocus ?? FrostCaptionFieldScope.read(context)?.editor ?? _focusNode;
+          final target = widget.returnFocus ?? FrostCaptionFieldScope.read(context)?.editor ?? _origin;
           if (target.context != null && target.canRequestFocus) target.requestFocus();
         }
         if (!_tickersEnabled) {
@@ -361,10 +402,37 @@ class _AppMenuAnchorState extends State<FrostMenuHost> with SingleTickerProvider
         );
       },
     );
+    return Actions(
+      // Keys here reach no action of the page either: Enter does not activate a
+      // card around the trigger.
+      actions: {
+        ActivateIntent: DoNothingAction(consumesKey: false),
+        ButtonActivateIntent: DoNothingAction(consumesKey: false),
+        if (_holdsKeys) ScrollIntent: _PanelScrollAction(context),
+      },
+      child: Focus(focusNode: _around, includeSemantics: false, onKeyEvent: _keepKey, child: anchor),
+    );
   }
 
   // With reduced motion the spring goes straight to its end, for popovers as for menus.
   TickerFuture _animateReveal(bool opening) => FrostMotion.springTo(context, _reveal, opening ? 1 : 0, opening ? FrostMotion.standard : FrostMotion.snappy);
+}
+
+/// Scrolls inside an open panel and never what lies around its [anchor].
+class _PanelScrollAction extends ScrollAction {
+  _PanelScrollAction(this.anchor);
+  final BuildContext anchor;
+
+  @override
+  bool isEnabled(ScrollIntent intent, [BuildContext? context]) => true;
+
+  @override
+  bool consumesKey(ScrollIntent intent) => false;
+
+  @override
+  void invoke(ScrollIntent intent, [BuildContext? context]) {
+    if (!identical(Scrollable.maybeOf(context!), Scrollable.maybeOf(anchor))) super.invoke(intent, context);
+  }
 }
 
 /// Lets the items of an open [FrostMenuAnchor] close it.
