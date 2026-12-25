@@ -56,6 +56,7 @@ framework	primitives/keyline.dart	_RenderBleed.hitTest	hitTest	1	reviewed:202611
 framework	primitives/keyline.dart	frostHasBleedBoundary	visitAncestorElements	1	baseline-20261102
 layers	foundation/app.dart	-	controls/toast.dart	1	baseline-20261102
 layers	foundation/app.dart	-	feedback/skeleton.dart	1	baseline-20261102
+layers	foundation/app.dart	-	layout/_focus_reveal.dart	1	reviewed:20261225:pass: FrostApp is the composition root and mounts this app-wide focus listener once; the listener needs the pinned header state in layout, so moving it down would only move the upward import.
 layers	foundation/app.dart	-	layout/auto_scaffold.dart	1	baseline-20261102
 layers	foundation/app.dart	-	media/system_chrome.dart	1	baseline-20261102
 layers	foundation/app.dart	-	surface/_window_background.dart	1	baseline-20261102

@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:frost_ui/frost_ui.dart';
 import 'package:frost_ui/src/controls/_button_control.dart';
 import 'package:frost_ui/src/controls/_button_types.dart';
+import 'package:frost_ui/src/layout/_focus_reveal.dart';
 import 'package:frost_ui/src/motion/_material_reveal.dart';
 import 'package:frost_ui/src/overlays/overlay_region.dart';
 import 'package:frost_ui/src/primitives/_focus_outline.dart';
@@ -250,7 +251,7 @@ Widget frostTestApp(
     reduceTransparency: reduceTransparency,
     child: MaterialApp(
       theme: FrostTheme.build(config: config, brightness: brightness, platform: platform, locale: const Locale('en'), density: density),
-      builder: (context, child) => FrostToastHost(child: child!),
+      builder: (context, child) => FrostToastHost(child: FrostFocusReveal(child: child!)),
       home: child,
     ),
   );

@@ -89,7 +89,7 @@ export 'src/layout/header_sections.dart' show FrostHeaderSections;
 export 'src/layout/keep_alive.dart';
 export 'src/layout/lazy_indexed_stack.dart';
 export 'src/layout/navigation_column_row.dart' show FrostNavigationColumnRow;
-export 'src/layout/pinned_chrome.dart' hide frostPinnedBodyChrome;
+export 'src/layout/pinned_chrome.dart' hide frostPinnedBodyChrome, frostPinnedChromeLine;
 export 'src/layout/settings_sections.dart';
 export 'src/layout/settings_select_tile.dart';
 export 'src/layout/shelf.dart';

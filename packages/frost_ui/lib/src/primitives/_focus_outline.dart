@@ -7,10 +7,16 @@ class FrostFocusOutlinePainter extends CustomPainter {
   final Color color;
   final double width;
   final TextDirection direction;
+
+  // A gap between the hit surface and the keyboard ring.
+  static const _gap = 2.0;
+
+  /// How far a ring of [width] reaches outside its surface.
+  static double outsetOf(double width) => _gap + width;
+
   @override
   void paint(Canvas canvas, Size size) {
-    // Leave a two-pixel gap between the hit surface and the keyboard ring.
-    final gap = width / 2 + 2;
+    final gap = width / 2 + _gap;
     final rect = (Offset.zero & size).inflate(gap);
     if (rect.isEmpty) return;
     // Grow rounded corners with the ring so it stays concentric with the

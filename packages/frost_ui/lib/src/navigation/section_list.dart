@@ -10,6 +10,7 @@ import '../foundation/metrics.dart';
 import '../foundation/spacing.dart';
 import '../foundation/tokens.dart';
 import '../foundation/typography.dart';
+import '../layout/_focus_reveal.dart';
 import '../primitives/divider.dart';
 import '../primitives/text.dart';
 import '_navigation_tile.dart';
@@ -194,17 +195,19 @@ class _SectionListState extends State<FrostSectionList> {
         const SingleActivator(LogicalKeyboardKey.arrowLeft): () => true,
         const SingleActivator(LogicalKeyboardKey.arrowRight): () => true,
       },
-      child: FocusTraversalGroup(
-        child: NotificationListener<UserScrollNotification>(
-          onNotification: (_) {
-            _reached = null;
-            return false;
-          },
-          child: SingleChildScrollView(
-            primary: false,
-            controller: _scroll,
-            padding: EdgeInsets.only(top: padding.top, bottom: padding.bottom),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: _names(context)),
+      child: FrostFocusRevealOwner(
+        child: FocusTraversalGroup(
+          child: NotificationListener<UserScrollNotification>(
+            onNotification: (_) {
+              _reached = null;
+              return false;
+            },
+            child: SingleChildScrollView(
+              primary: false,
+              controller: _scroll,
+              padding: EdgeInsets.only(top: padding.top, bottom: padding.bottom),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: _names(context)),
+            ),
           ),
         ),
       ),

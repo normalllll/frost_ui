@@ -17,6 +17,7 @@ import '../foundation/scope.dart';
 import '../foundation/sizes.dart';
 import '../foundation/tokens.dart';
 import '../foundation/typography.dart';
+import '../layout/_focus_reveal.dart';
 import '../primitives/_click_feedback.dart';
 import '../primitives/_click_surface_visuals.dart';
 import '../primitives/_directional_icon.dart';
@@ -157,76 +158,78 @@ class _AppTabBarState extends State<FrostTabBar> with TickerProviderStateMixin {
     final natural = [for (final tab in widget.tabs) _labelWidth(context, tab) + frostTabInset * 2];
     return FrostBleed(
       amount: frostTabInset,
-      child: FrostKeyBindings(
-        bindings: _keys,
-        child: FrostMeasuredLayoutBuilder(
-          naturalSize: Size(natural.fold(0.0, (a, b) => a + b), hitHeight),
-          builder: (context, constraints) {
-            final total = natural.fold(0.0, (a, b) => a + b);
-            final available = constraints.hasBoundedWidth ? constraints.maxWidth : total;
-            final scroll = widget.scrollable || total > available || natural.any((width) => width > available / natural.length);
-            final widths = [for (var i = 0; i < natural.length; i++) scroll ? natural[i] : available / natural.length];
-            final contentWidth = widths.fold(0.0, (a, b) => a + b);
-            final centers = <double>[];
-            var offset = 0.0;
-            final rtl = Directionality.of(context) == TextDirection.rtl;
-            for (var i = 0; i < widths.length; i++) {
-              final iconShift = widget.tabs[i].icon == null ? 0.0 : ((widget.size ?? FrostControlSize.regular).iconSize + frostTabIconGap) / 2;
-              final center = offset + widths[i] / 2 + iconShift;
-              centers.add(rtl ? contentWidth - center : center);
-              offset += widths[i];
-            }
-            return SizedBox(
-              height: hitHeight,
-              child: Stack(
-                children: [
-                  if (widget.showDivider)
-                    PositionedDirectional(
-                      start: 0,
-                      end: 0,
-                      bottom: visualInset,
-                      child: ColoredBox(
-                        color: tokens.separator,
-                        child: SizedBox(height: 1 / MediaQuery.devicePixelRatioOf(context)),
+      child: FrostFocusRevealOwner(
+        child: FrostKeyBindings(
+          bindings: _keys,
+          child: FrostMeasuredLayoutBuilder(
+            naturalSize: Size(natural.fold(0.0, (a, b) => a + b), hitHeight),
+            builder: (context, constraints) {
+              final total = natural.fold(0.0, (a, b) => a + b);
+              final available = constraints.hasBoundedWidth ? constraints.maxWidth : total;
+              final scroll = widget.scrollable || total > available || natural.any((width) => width > available / natural.length);
+              final widths = [for (var i = 0; i < natural.length; i++) scroll ? natural[i] : available / natural.length];
+              final contentWidth = widths.fold(0.0, (a, b) => a + b);
+              final centers = <double>[];
+              var offset = 0.0;
+              final rtl = Directionality.of(context) == TextDirection.rtl;
+              for (var i = 0; i < widths.length; i++) {
+                final iconShift = widget.tabs[i].icon == null ? 0.0 : ((widget.size ?? FrostControlSize.regular).iconSize + frostTabIconGap) / 2;
+                final center = offset + widths[i] / 2 + iconShift;
+                centers.add(rtl ? contentWidth - center : center);
+                offset += widths[i];
+              }
+              return SizedBox(
+                height: hitHeight,
+                child: Stack(
+                  children: [
+                    if (widget.showDivider)
+                      PositionedDirectional(
+                        start: 0,
+                        end: 0,
+                        bottom: visualInset,
+                        child: ColoredBox(
+                          color: tokens.separator,
+                          child: SizedBox(height: 1 / MediaQuery.devicePixelRatioOf(context)),
+                        ),
                       ),
-                    ),
-                  _overflowCue(
-                    bounded: constraints.hasBoundedWidth,
-                    overflows: contentWidth > available + precisionErrorTolerance,
-                    child: SingleChildScrollView(
-                      controller: _scroll,
-                      scrollDirection: Axis.horizontal,
-                      child: SizedBox(
-                        width: contentWidth,
-                        height: hitHeight,
-                        child: CustomPaint(
-                          foregroundPainter: _IndicatorPainter(tokens.keyGraphicOn(tokens.surface), _visual!.animation, centers, visualInset),
-                          child: Row(
-                            children: [
-                              for (var i = 0; i < widget.tabs.length; i++)
-                                SizedBox(
-                                  width: widths[i],
-                                  height: hitHeight,
-                                  child: _TabLabel(
-                                    tab: widget.tabs[i],
-                                    index: i,
-                                    controller: _visual!.source,
-                                    height: geometry.height,
-                                    size: widget.size ?? FrostControlSize.regular,
-                                    focusNode: _nodes[i],
-                                    onTap: () => _activate(i),
+                    _overflowCue(
+                      bounded: constraints.hasBoundedWidth,
+                      overflows: contentWidth > available + precisionErrorTolerance,
+                      child: SingleChildScrollView(
+                        controller: _scroll,
+                        scrollDirection: Axis.horizontal,
+                        child: SizedBox(
+                          width: contentWidth,
+                          height: hitHeight,
+                          child: CustomPaint(
+                            foregroundPainter: _IndicatorPainter(tokens.keyGraphicOn(tokens.surface), _visual!.animation, centers, visualInset),
+                            child: Row(
+                              children: [
+                                for (var i = 0; i < widget.tabs.length; i++)
+                                  SizedBox(
+                                    width: widths[i],
+                                    height: hitHeight,
+                                    child: _TabLabel(
+                                      tab: widget.tabs[i],
+                                      index: i,
+                                      controller: _visual!.source,
+                                      height: geometry.height,
+                                      size: widget.size ?? FrostControlSize.regular,
+                                      focusNode: _nodes[i],
+                                      onTap: () => _activate(i),
+                                    ),
                                   ),
-                                ),
-                            ],
+                              ],
+                            ),
                           ),
                         ),
                       ),
                     ),
-                  ),
-                ],
-              ),
-            );
-          },
+                  ],
+                ),
+              );
+            },
+          ),
         ),
       ),
     );

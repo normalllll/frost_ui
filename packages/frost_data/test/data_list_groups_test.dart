@@ -524,6 +524,27 @@ void main() {
     }
   });
 
+  testWidgets('a row partly behind the heading comes out below it when the arrow reaches it from the next one', (tester) async {
+    await open(
+      tester,
+      around: (list) => FrostPinnedChrome(
+        chrome: const SizedBox(height: 64, child: Text('header')),
+        body: CustomScrollView(controller: scroll, slivers: [const FrostChromeSpacer(), list]),
+      ),
+    );
+    for (final offset in [600.0, 625.0, 650.0, 700.0, 760.0]) {
+      scroll.jumpTo(offset);
+      await tester.pumpAndSettle();
+      final heading = headings(tester)['B']!;
+      final hidden = rows(tester).entries.lastWhere((row) => row.value.top < heading.bottom).key;
+      Focus.of(tester.element(find.text('row ${hidden + 1}'))).requestFocus();
+      await tester.pumpAndSettle();
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowUp);
+      await tester.pumpAndSettle();
+      expect(rows(tester)[hidden]!.top, greaterThanOrEqualTo(heading.bottom - .01), reason: '$offset');
+    }
+  });
+
   testWidgets('it follows a header row that slides away and comes back', (tester) async {
     final tabs = FrostTabController(length: 2, vsync: tester);
     addTearDown(tabs.dispose);

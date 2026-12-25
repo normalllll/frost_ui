@@ -6,6 +6,7 @@ import 'package:skeletonizer/skeletonizer.dart';
 
 import '../controls/toast.dart';
 import '../feedback/skeleton.dart';
+import '../layout/_focus_reveal.dart';
 import '../layout/auto_scaffold.dart';
 import '../media/system_chrome.dart';
 import '../surface/_window_background.dart';
@@ -149,7 +150,7 @@ class _FrostAppBodyState extends State<_FrostAppBody> {
                         child: FrostAmbientThemeScope(
                           tokens: config.palettes.palette(targetBrightness, selected.effectiveToneFor(targetBrightness), selected.accentFor(targetBrightness)),
                           child: FrostMediaSystemChromeHost(
-                            child: Builder(builder: (context) => builder?.call(context, child) ?? child ?? const SizedBox.shrink()),
+                            child: FrostFocusReveal(child: Builder(builder: (context) => builder?.call(context, child) ?? child ?? const SizedBox.shrink())),
                           ),
                         ),
                       ),

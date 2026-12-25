@@ -503,6 +503,18 @@ class _PinnedBodyScope extends InheritedWidget {
   null => null,
 };
 
+/// Library-only, for event handlers: where the pinned bar over [context] ends,
+/// as a global y, with its sliding row back and as it shows now; null outside a
+/// pinned body.
+({double full, double shown})? frostPinnedChromeLine(BuildContext context) {
+  final chrome = context.getInheritedWidgetOfExactType<_PinnedBodyScope>();
+  final scope = context.getElementForInheritedWidgetOfExactType<_PinnedBodyScope>(), body = scope?.findRenderObject();
+  if (chrome == null || body is! RenderBox || !body.hasSize) return null;
+  final reserved = scope!.getInheritedWidgetOfExactType<MediaQuery>()!.data.padding.top;
+  final full = body.localToGlobal(Offset.zero).dy + reserved + chrome.rowRoom;
+  return (full: full, shown: full - chrome.away.offset);
+}
+
 enum _PinnedSlot { body, chrome }
 
 class _PinnedLayoutDelegate extends MultiChildLayoutDelegate {
