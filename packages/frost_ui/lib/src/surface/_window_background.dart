@@ -1,3 +1,5 @@
+import 'dart:ui' as ui;
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/scheduler.dart';
@@ -413,13 +415,11 @@ class _Placement {
   }
 }
 
-/// Chrome over media. Runs at paint time, after layout, so it sees
-/// where the media is in this frame: when a registered media rect overlaps
-/// it, it paints the extra fill that brings the chrome from [fillAlpha] to
-/// [safeAlpha] at once, then [onCovered] lets the surface take that alpha
-/// itself. It repaints with every frame while media is registered, without
-/// asking for frames of its own; give it a child that is a repaint boundary,
-/// so that repaint stays within the guard.
+/// Chrome over media. Decides while the frame is composited, once all of it is
+/// painted, so it sees where the media is in this frame, media that came with
+/// it included: when a registered media rect overlaps it, it adds the extra
+/// fill that brings the chrome from [fillAlpha] to [safeAlpha] at once, then
+/// [onCovered] lets the surface take that alpha itself.
 class FrostChromeMediaGuard extends SingleChildRenderObjectWidget {
   const FrostChromeMediaGuard({
     required this.registry,
@@ -450,79 +450,82 @@ class FrostChromeMediaGuard extends SingleChildRenderObjectWidget {
 }
 
 class FrostRenderChromeMediaGuard extends RenderProxyBox {
-  FrostRenderChromeMediaGuard(this.registry, this._color, this._fillAlpha, this._safeAlpha, this.onCovered);
+  FrostRenderChromeMediaGuard(this.registry, this.color, this.fillAlpha, this.safeAlpha, this.onCovered);
   FrostAmbientCardRegistry registry;
   VoidCallback onCovered;
-  Color _color;
-  set color(Color value) {
-    if (value == _color) return;
-    _color = value;
-    markNeedsPaint();
-  }
-
-  double _fillAlpha, _safeAlpha;
-  set fillAlpha(double value) {
-    if (value == _fillAlpha) return;
-    _fillAlpha = value;
-    markNeedsPaint();
-  }
-
-  set safeAlpha(double value) {
-    if (value == _safeAlpha) return;
-    _safeAlpha = value;
-    markNeedsPaint();
-  }
+  Color color;
+  double fillAlpha, safeAlpha;
 
   bool _covered = false;
-  int? _tick;
+  final _fill = LayerHandle<_SafeFillLayer>();
 
-  // The per-frame repaint below records the extra fill and nothing else: the
-  // chrome's content sits behind a boundary of its own (see FrostSurface).
   @override
-  bool get isRepaintBoundary => true;
+  bool get alwaysNeedsCompositing => true;
 
-  /// The chrome's composed fill alpha in the latest paint.
+  /// The chrome's composed fill alpha in the latest frame.
   @visibleForTesting
   double debugEffectiveAlpha = 0;
 
-  // Media moves without repainting this box (scrolling reuses layers), so
-  // mark it for paint at the start of every frame that happens anyway.
-  void _everyFrame(Duration _) {
-    _tick = null;
-    if (!attached) return;
-    if (registry._boxes.isNotEmpty) markNeedsPaint();
-    _tick = SchedulerBinding.instance.scheduleFrameCallback(_everyFrame, scheduleNewFrame: false);
+  @override
+  void dispose() {
+    _fill.layer = null;
+    super.dispose();
   }
 
-  @override
-  void attach(PipelineOwner owner) {
-    super.attach(owner);
-    _tick ??= SchedulerBinding.instance.scheduleFrameCallback(_everyFrame, scheduleNewFrame: false);
-  }
-
-  @override
-  void detach() {
-    if (_tick case final id?) SchedulerBinding.instance.cancelFrameCallbackWithId(id);
-    _tick = null;
-    super.detach();
-  }
-
-  @override
-  void paint(PaintingContext context, Offset offset) {
-    final own = MatrixUtils.transformRect(getTransformTo(null), Offset.zero & size);
-    final covered = registry.overlaps(own);
-    var extra = 0.0;
-    if (covered && _fillAlpha < _safeAlpha) {
-      // 1 − (1 − fill)(1 − extra) = safe.
-      extra = (_safeAlpha - _fillAlpha) / (1 - _fillAlpha);
-      context.canvas.drawRect(offset & size, Paint()..color = _color.withValues(alpha: extra));
-    }
-    debugEffectiveAlpha = 1 - (1 - _fillAlpha) * (1 - extra);
+  /// What to lay over the chrome's own fill in the frame being composited.
+  Color? _extraFill() {
+    final covered = registry.overlaps(MatrixUtils.transformRect(getTransformTo(null), Offset.zero & size));
+    // 1 − (1 − fill)(1 − extra) = safe.
+    final extra = covered && fillAlpha < safeAlpha ? (safeAlpha - fillAlpha) / (1 - fillAlpha) : 0.0;
+    debugEffectiveAlpha = 1 - (1 - fillAlpha) * (1 - extra);
     if (covered != _covered) {
       _covered = covered;
       SchedulerBinding.instance.addPostFrameCallback((_) => onCovered());
     }
+    return extra > 0 ? color.withValues(alpha: extra) : null;
+  }
+
+  @override
+  void paint(PaintingContext context, Offset offset) {
+    context.addLayer((_fill.layer ??= _SafeFillLayer(this))..bounds = offset & size);
     super.paint(context, offset);
+  }
+}
+
+/// The extra fill of a [FrostRenderChromeMediaGuard]. A page's repaint
+/// boundaries are painted in no set order, so at paint time some of the media
+/// may not be in the picture yet; when the scene is built all of it is.
+class _SafeFillLayer extends Layer {
+  _SafeFillLayer(this.guard);
+  final FrostRenderChromeMediaGuard guard;
+  Rect bounds = Rect.zero;
+  ui.Picture? _picture;
+  (Rect, Color)? _drawn;
+
+  // Media moves without repainting the guard: scrolling reuses layers.
+  @override
+  bool get alwaysNeedsAddToScene => guard._covered || guard.registry._boxes.isNotEmpty;
+
+  @override
+  void addToScene(ui.SceneBuilder builder) {
+    if (!guard.attached || !guard.hasSize) return;
+    final color = guard._extraFill();
+    if (color == null) return;
+    if (_drawn != (bounds, color)) {
+      final recorder = ui.PictureRecorder();
+      Canvas(recorder).drawRect(bounds, Paint()..color = color);
+      _picture?.dispose();
+      _picture = recorder.endRecording();
+      _drawn = (bounds, color);
+    }
+    builder.addPicture(Offset.zero, _picture!);
+  }
+
+  @override
+  void dispose() {
+    _picture?.dispose();
+    _picture = null;
+    super.dispose();
   }
 }
 

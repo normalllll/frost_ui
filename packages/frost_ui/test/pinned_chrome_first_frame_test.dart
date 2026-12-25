@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
@@ -5,6 +6,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:frost_ui/frost_ui.dart';
 import 'package:frost_ui/src/motion/_material_reveal.dart';
+import 'package:frost_ui/src/surface/_window_background.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'support.dart';
@@ -48,11 +50,12 @@ void main() {
     await tester.pumpAndSettle();
     expect(glass(tester), opacities, reason: 'the settled frame');
     final settled = await picture(tester);
-    var different = 0;
+    var furthest = 0;
     for (var i = 0; i < first.length; i++) {
-      if (first[i] != settled[i]) different++;
+      furthest = math.max(furthest, (first[i] - settled[i]).abs());
     }
-    expect(different, 0);
+    // Two fills in place of one may round apart, which nobody sees.
+    expect(furthest, lessThanOrEqualTo(2));
   }
 
   Widget rows({double offset = 0, int count = 100, Key? key}) => CustomScrollView(
@@ -196,6 +199,76 @@ void main() {
     await tester.pumpWidget(sections(0));
     await expectSettled(tester, [0, 0]);
   });
+
+  // Media under chrome asks for a denser fill. The page's own repaint
+  // boundaries are painted in no set order, before or after the bar.
+  for (final deep in [false, true]) {
+    testWidgets('pictures that come with the body get the safe fill at once${deep ? ', the bar being deeper' : ''}', (tester) async {
+      final rects = ValueNotifier<List<Rect>>(const []);
+      late final FrostAmbientCardRegistry media;
+      media = FrostAmbientCardRegistry(() => rects.value = media.current);
+      final cards = FrostAmbientCardRegistry(() {});
+      final body = ValueNotifier<Widget>(const SizedBox());
+      addTearDown(() {
+        media.dispose();
+        cards.dispose();
+        rects.dispose();
+        body.dispose();
+      });
+      Widget chrome = bar;
+      for (var i = 0; deep && i < 40; i++) {
+        chrome = Padding(padding: EdgeInsets.zero, child: chrome);
+      }
+      await tester.pumpWidget(
+        app(
+          FrostAmbientCardScope(
+            registry: cards,
+            media: media,
+            mediaRects: rects,
+            child: FrostPinnedChrome(
+              chrome: chrome,
+              body: LayoutBuilder(
+                builder: (context, _) => ValueListenableBuilder(
+                  valueListenable: body,
+                  builder: (context, child, _) => RepaintBoundary(child: child),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      body.value = CustomScrollView(
+        controller: ScrollController(initialScrollOffset: 500),
+        slivers: [
+          SliverList.builder(
+            itemCount: 60,
+            itemBuilder: (context, i) => SizedBox(
+              height: 40,
+              child: Row(
+                children: [
+                  const SizedBox.square(
+                    dimension: 36,
+                    child: FrostMediaFrame(child: ColoredBox(color: Color(0xFF3366CC))),
+                  ),
+                  FrostText('row $i'),
+                ],
+              ),
+            ),
+          ),
+        ],
+      );
+      await tester.pump();
+      final guard = tester.renderObject<FrostRenderChromeMediaGuard>(
+        find.descendant(of: find.byType(FrostPinnedChromeGlass), matching: find.byType(FrostChromeMediaGuard)),
+      );
+      final first = guard.debugEffectiveAlpha;
+      expect(guard.fillAlpha, lessThan(first), reason: 'the surface itself has not heard of the pictures yet');
+      await expectSettled(tester, [1]);
+      expect(first, closeTo(guard.debugEffectiveAlpha, 1e-6));
+      expect(guard.fillAlpha, closeTo(first, 1e-6));
+    });
+  }
 
   testWidgets('controls over media settle on the glass', (tester) async {
     await tester.pumpWidget(app(FrostPinnedChrome(overMedia: true, chrome: bar, body: rows(offset: 500))));
