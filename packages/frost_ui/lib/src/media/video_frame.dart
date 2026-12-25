@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
@@ -183,6 +184,18 @@ class _VideoFrameState extends State<FrostVideoFrame> {
     _schedule();
   }
 
+  void _tapped() {
+    if (SchedulerBinding.instance.schedulerPhase != SchedulerPhase.persistentCallbacks) {
+      _toggleControls();
+      return;
+    }
+    // A double tap recognizer in the video holds a tap back. When a build takes
+    // it away it lets go amid that build, where nothing can be marked dirty.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _toggleControls();
+    });
+  }
+
   void _toggleControls() {
     _focus.requestFocus();
     if (widget.controlsMode != FrostVideoControls.automatic || _keepVisible) {
@@ -337,7 +350,7 @@ class _VideoFrameState extends State<FrostVideoFrame> {
         child: Stack(
           fit: StackFit.expand,
           children: [
-            GestureDetector(behavior: HitTestBehavior.opaque, onTap: _toggleControls, child: widget.video),
+            GestureDetector(behavior: HitTestBehavior.opaque, onTap: _tapped, child: widget.video),
             Center(
               child: FrostLoadingGate(
                 loading: widget.state.buffering,

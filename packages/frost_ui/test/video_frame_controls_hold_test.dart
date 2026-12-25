@@ -291,4 +291,78 @@ void main() {
       hasLength(1),
     );
   });
+
+  // The double tap of a media layer in the video holds the tap back. When it
+  // goes within that time the tap is decided at once, amid a build.
+  group('a tap still waiting for a second one', () {
+    var doubles = 0, shown = true;
+    setUp(() => doubles = 0);
+    Widget player({bool present = true, bool layer = true, Key? key, VoidCallback? onDoubleTap}) => frostTestApp(
+      Center(
+        child: SizedBox(
+          width: 800,
+          height: 400,
+          child: present
+              ? FrostVideoFrame(
+                  key: key,
+                  video: layer
+                      ? GestureDetector(behavior: HitTestBehavior.opaque, onDoubleTap: onDoubleTap, child: const SizedBox.expand())
+                      : const SizedBox.expand(),
+                  state: _playing,
+                  onPlayPause: () {},
+                  onSeek: (_) {},
+                  onControlsChanged: (report) => shown = report.shown,
+                )
+              : null,
+        ),
+      ),
+    );
+    void twice() => doubles++;
+    Future<void> press(WidgetTester tester) async {
+      await tester.tapAt(tester.getCenter(find.byType(FrostVideoFrame)), kind: PointerDeviceKind.mouse);
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+
+    testWidgets('is dropped with a frame that is removed or replaced', (tester) async {
+      for (final next in [player(present: false), player(key: const ValueKey('next'), onDoubleTap: twice)]) {
+        await tester.pumpWidget(player(onDoubleTap: twice));
+        await press(tester);
+        await tester.pumpWidget(next);
+        expect(tester.takeException(), isNull);
+        await tester.pump(kDoubleTapTimeout);
+        expect(tester.takeException(), isNull);
+        if (find.byType(FrostVideoFrame).evaluate().isNotEmpty) expect(shown, isTrue);
+        await tester.pumpWidget(const SizedBox());
+      }
+    });
+
+    testWidgets('still toggles the controls when only the layer goes', (tester) async {
+      for (final next in [player(layer: false), player()]) {
+        await tester.pumpWidget(player(onDoubleTap: twice));
+        await press(tester);
+        expect(shown, isTrue);
+        await tester.pumpWidget(next);
+        expect(tester.takeException(), isNull);
+        await tester.pump();
+        expect(shown, isFalse);
+        await tester.pump(kDoubleTapTimeout);
+        expect(shown, isFalse);
+        await tester.pumpWidget(const SizedBox());
+      }
+    });
+
+    testWidgets('toggles once its time is over, and a second one is a double tap', (tester) async {
+      await tester.pumpWidget(player(onDoubleTap: twice));
+      await press(tester);
+      expect(shown, isTrue);
+      await tester.pump(kDoubleTapTimeout);
+      expect(shown, isFalse);
+      await press(tester);
+      await press(tester);
+      await tester.pump(kDoubleTapTimeout);
+      expect(shown, isFalse);
+      expect(doubles, 1);
+      await tester.pumpWidget(const SizedBox());
+    });
+  });
 }
