@@ -1,5 +1,7 @@
 import 'dart:math' as math;
 
+import 'package:flutter/gestures.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
 import '../foundation/metrics.dart';
@@ -19,10 +21,10 @@ class FrostMediaViewportController {
   VoidCallback? _reset;
   ValueChanged<double>? _zoom;
 
-  /// Zooms about the viewport center, clamped to 1–maxScale and so the media
-  /// still covers the viewport, with the shared standard spring and current
-  /// velocity. Reduced motion takes the endpoint
-  /// immediately. The owning viewport reports actual intermediate scale frames.
+  /// Zooms about the viewport center, or to [FrostMediaViewport.zoomAnchor],
+  /// clamped to 1–maxScale and so the media still covers the viewport, with the
+  /// shared standard spring and current velocity. Reduced motion takes the
+  /// endpoint immediately. The owning viewport reports actual intermediate scale frames.
   void zoomTo(double scale) {
     assert(scale.isFinite && scale > 0, 'Scale must be finite and positive.');
     _zoom?.call(scale);
@@ -57,6 +59,7 @@ class FrostMediaViewport extends StatefulWidget {
     this.overlay,
     this.maxScale = 5,
     this.doubleTapScale = 2.5,
+    this.zoomAnchor,
     super.key,
   }) : assert(maxScale >= 1 && maxScale < double.infinity),
        assert(doubleTapScale > 1 && doubleTapScale < double.infinity);
@@ -83,6 +86,17 @@ class FrostMediaViewport extends StatefulWidget {
   final Widget? overlay;
   final double maxScale;
   final double doubleTapScale;
+
+  /// The part of the viewport's content that a double tap and
+  /// [FrostMediaViewportController.zoomTo] end at, such as
+  /// [Alignment.topCenter] for a very long picture read from its top. Null, the
+  /// default, zooms about the tapped point and about the center.
+  ///
+  /// With an anchor the picture is also read on from there with the wheel: while
+  /// enlarged, the wheel moves it, sideways with Shift, and changes the scale
+  /// only with Ctrl. Without one, and at scale 1, the wheel changes the scale.
+  /// Pinching and panning are the same either way.
+  final Alignment? zoomAnchor;
   @override
   State<FrostMediaViewport> createState() => _FrostMediaViewportState();
 }
@@ -203,18 +217,50 @@ class _FrostMediaViewportState extends State<FrostMediaViewport> with TickerProv
       _reset();
       return;
     }
-    final viewport = context.findRenderObject()! as RenderBox;
-    final center = viewport.size.center(Offset.zero);
-    final scene = _transform.toScene(center);
-    final size = viewport.size;
+    if (widget.zoomAnchor case final anchor?) {
+      _zoomToAnchor(anchor, scale);
+      return;
+    }
+    _animateTransform(_about((context.findRenderObject()! as RenderBox).size.center(Offset.zero), scale));
+  }
+
+  /// The transform at [scale] that shows what is at [point] now at [to], or as
+  /// near to it as the media still covers the viewport.
+  Matrix4 _about(Offset point, double scale, {Offset? to}) {
+    final size = (context.findRenderObject()! as RenderBox).size, scene = _transform.toScene(point), at = to ?? point;
+    return Matrix4.identity()
+      ..translateByDouble(
+        (at.dx - scene.dx * scale).clamp(size.width * (1 - scale), 0.0),
+        (at.dy - scene.dy * scale).clamp(size.height * (1 - scale), 0.0),
+        0,
+        1,
+      )
+      ..scaleByDouble(scale, scale, 1, 1);
+  }
+
+  /// The wheel of a picture read from its [FrostMediaViewport.zoomAnchor]. A
+  /// trackpad's scroll already pans.
+  void _wheel(PointerSignalEvent event) {
+    if (widget.zoomAnchor == null || event is! PointerScrollEvent || event.kind == PointerDeviceKind.trackpad) return;
+    final point = event.localPosition, scale = _transform.value.getMaxScaleOnAxis(), delta = event.scrollDelta, keyboard = HardwareKeyboard.instance;
+    if (!_zoomed || keyboard.isControlPressed) {
+      _transform.value = _about(point, (scale * math.exp(-delta.dy / kDefaultMouseScrollToScaleFactor)).clamp(1.0, widget.maxScale));
+      return;
+    }
+    // Nothing around the viewer scrolls along.
+    GestureBinding.instance.pointerSignalResolver.register(
+      event,
+      (_) => _transform.value = _about(point, scale, to: point - (keyboard.isShiftPressed ? Offset(delta.dy, delta.dx) : delta)),
+    );
+  }
+
+  // Scaling the whole picture about a point of its own edge or inside keeps
+  // the viewport covered.
+  void _zoomToAnchor(Alignment anchor, double scale) {
+    final point = anchor.alongSize((context.findRenderObject()! as RenderBox).size) * (1 - scale);
     _animateTransform(
       Matrix4.identity()
-        ..translateByDouble(
-          (center.dx - scene.dx * scale).clamp(size.width * (1 - scale), 0.0),
-          (center.dy - scene.dy * scale).clamp(size.height * (1 - scale), 0.0),
-          0,
-          1,
-        )
+        ..translateByDouble(point.dx, point.dy, 0, 1)
         ..scaleByDouble(scale, scale, 1, 1),
     );
   }
@@ -222,6 +268,8 @@ class _FrostMediaViewportState extends State<FrostMediaViewport> with TickerProv
   void _doubleTap() {
     if (_zoomed) {
       _reset();
+    } else if (widget.zoomAnchor case final anchor?) {
+      _zoomToAnchor(anchor, math.min(widget.doubleTapScale, widget.maxScale));
     } else {
       final scale = math.min(widget.doubleTapScale, widget.maxScale);
       final scene = _transform.toScene(_doubleTapPoint);
@@ -318,6 +366,7 @@ class _FrostMediaViewportState extends State<FrostMediaViewport> with TickerProv
                       opacity: 1 - time,
                       child: Listener(
                         onPointerDown: (event) => _pointerOrigin = event.position,
+                        onPointerSignal: _wheel,
                         child: GestureDetector(
                           onDoubleTapDown: (details) => _doubleTapPoint = details.localPosition,
                           onDoubleTap: _doubleTap,
@@ -326,6 +375,8 @@ class _FrostMediaViewportState extends State<FrostMediaViewport> with TickerProv
                             minScale: 1,
                             maxScale: widget.maxScale,
                             panEnabled: _zoomed,
+                            // Infinite, its own wheel changes nothing: [_wheel] does.
+                            scaleFactor: widget.zoomAnchor == null ? kDefaultMouseScrollToScaleFactor : double.infinity,
                             onInteractionStart: _start,
                             onInteractionUpdate: _update,
                             onInteractionEnd: _end,

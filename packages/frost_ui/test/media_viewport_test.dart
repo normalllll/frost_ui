@@ -1,6 +1,7 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/scheduler.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:frost_ui/frost_ui.dart';
 import 'package:frost_ui/media.dart';
@@ -18,6 +19,7 @@ Future<void> host(
   ValueChanged<double>? scale,
   VoidCallback? dismiss,
   FrostMediaViewportController? controller,
+  Alignment? anchor,
 }) => tester.pumpWidget(
   frostTestApp(
     Builder(
@@ -29,6 +31,7 @@ Future<void> host(
             height: 300,
             child: FrostMediaViewport(
               controller: controller,
+              zoomAnchor: anchor,
               onZoomChanged: zoom,
               onScaleChanged: scale,
               onDismiss: dismiss,
@@ -197,6 +200,39 @@ void main() {
     });
   }
 
+  for (final reduced in [false, true]) {
+    testWidgets('with an anchor the button and a double tap end at the same place, reduced=$reduced', (tester) async {
+      final controller = FrostMediaViewportController();
+      await host(tester, controller: controller, anchor: Alignment.topCenter, reduced: reduced);
+      void expectTop(double scale) {
+        final view = transform(tester);
+        expect(view.value.getMaxScaleOnAxis(), closeTo(scale, .001));
+        final top = view.toScene(const Offset(200, 0));
+        expect(top.dx, closeTo(200, .01));
+        expect(top.dy, closeTo(0, .01));
+      }
+
+      controller.zoomTo(5);
+      await tester.pumpAndSettle();
+      expectTop(5);
+      controller.reset();
+      await tester.pumpAndSettle();
+      expect(transform(tester).value, Matrix4.identity());
+      await doubleTap(tester);
+      await tester.pumpAndSettle();
+      expectTop(2.5);
+      // The gestures of an enlarged picture are the usual ones.
+      await tester.drag(_viewport, const Offset(0, -100));
+      await tester.pumpAndSettle();
+      expect(transform(tester).toScene(Offset.zero).dy, greaterThan(20));
+      await doubleTap(tester);
+      await tester.pumpAndSettle();
+      expect(transform(tester).value, Matrix4.identity());
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox());
+    });
+  }
+
   testWidgets('distance threshold is strict and subthreshold downward velocity rebounds', (tester) async {
     for (final distance in [119.0, 120.0, 121.0]) {
       var calls = 0;
@@ -350,6 +386,87 @@ void main() {
     expect(values, [true]);
     await tester.pumpWidget(const SizedBox());
     expect(tester.takeException(), isNull);
+  });
+  group('the wheel', () {
+    void wheel(WidgetTester tester, Offset delta, {PointerDeviceKind kind = PointerDeviceKind.mouse, Offset at = const Offset(120, 80)}) =>
+        tester.binding.handlePointerEvent(PointerScrollEvent(position: tester.getTopLeft(_viewport) + at, scrollDelta: delta, kind: kind));
+    double scaleOf(WidgetTester tester) => transform(tester).value.getMaxScaleOnAxis();
+    Offset shiftOf(WidgetTester tester) => Offset(transform(tester).value.storage[12], transform(tester).value.storage[13]);
+    Future<void> enlarge(WidgetTester tester, {Alignment? anchor}) async {
+      await host(tester, anchor: anchor);
+      await doubleTap(tester);
+      await tester.pumpAndSettle();
+      expect(scaleOf(tester), 2.5);
+    }
+
+    testWidgets('reads a picture with an anchor from its first to its last row and stops there', (tester) async {
+      await enlarge(tester, anchor: Alignment.topCenter);
+      final start = shiftOf(tester);
+      expect(start.dy, 0);
+      wheel(tester, const Offset(0, -100));
+      expect(shiftOf(tester), start);
+      wheel(tester, const Offset(0, 100));
+      expect(shiftOf(tester), start - const Offset(0, 100));
+      for (var i = 0; i < 6; i++) {
+        wheel(tester, const Offset(0, 100));
+      }
+      await tester.pump();
+      expect(shiftOf(tester), Offset(start.dx, 300 * (1 - 2.5)));
+      expect(scaleOf(tester), 2.5);
+      // Sideways, by its own axis or with Shift.
+      wheel(tester, const Offset(50, 0));
+      expect(shiftOf(tester).dx, start.dx - 50);
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+      wheel(tester, const Offset(0, -50));
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+      expect(shiftOf(tester).dx, start.dx);
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('a trackpad scroll pans the same picture and its pinch zooms', (tester) async {
+      await enlarge(tester, anchor: Alignment.topCenter);
+      final start = shiftOf(tester);
+      wheel(tester, const Offset(0, 100), kind: PointerDeviceKind.trackpad);
+      expect(shiftOf(tester).dy, closeTo(start.dy - 100, .01));
+      expect(scaleOf(tester), closeTo(2.5, 1e-6));
+      final fingers = await tester.createGesture(kind: PointerDeviceKind.trackpad);
+      final at = tester.getCenter(_viewport);
+      await fingers.panZoomStart(at);
+      await fingers.panZoomUpdate(at, scale: 1.2);
+      await fingers.panZoomUpdate(at, scale: 1.5);
+      await fingers.panZoomEnd();
+      expect(scaleOf(tester), greaterThan(2.6));
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('zooms at scale 1, with Ctrl and without an anchor, alike', (tester) async {
+      Future<List<(double, Offset)>> turns(Alignment? anchor, {required bool control}) async {
+        await host(tester, anchor: anchor);
+        final seen = <(double, Offset)>[];
+        void turn(double by) {
+          wheel(tester, Offset(0, by));
+          seen.add((scaleOf(tester), shiftOf(tester)));
+        }
+
+        turn(-120);
+        if (control) await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+        for (final by in [-120.0, 60.0, -900.0, 100.0, 2000.0]) {
+          turn(by);
+        }
+        if (control) await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+        await tester.pumpWidget(const SizedBox());
+        return seen;
+      }
+
+      final plain = await turns(null, control: false), anchored = await turns(Alignment.topCenter, control: true);
+      for (final (i, (scale, shift)) in plain.indexed) {
+        expect(anchored[i].$1, closeTo(scale, 1e-6), reason: '$i');
+        expect((anchored[i].$2 - shift).distance, lessThan(1e-3), reason: '$i');
+      }
+      expect(plain.last.$1, 1);
+      expect(plain[3].$1, 5);
+    });
   });
   testWidgets('actual scale coalesces per frame, ignores pan and cancels after disposal', (tester) async {
     final values = <double>[], phases = <SchedulerPhase>[];
