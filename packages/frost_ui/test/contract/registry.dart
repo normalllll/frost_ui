@@ -185,6 +185,7 @@ const _scope = [
   'FrostSelectionArea',
   'FrostScope',
   'FrostShellNavigationScope',
+  'FrostShellPageName',
   'FrostShellWholeWindow',
   'FrostShortcuts',
   'FrostSolidMaterial',

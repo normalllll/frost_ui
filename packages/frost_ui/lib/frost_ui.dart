@@ -129,6 +129,7 @@ export 'src/navigation/page_header.dart' hide frostPageHeaderHeight;
 export 'src/navigation/section_list.dart' show FrostSectionList, FrostSectionListGroup;
 export 'src/navigation/shell/shell.dart';
 export 'src/navigation/shell_navigation_scope.dart';
+export 'src/navigation/shell_page_name.dart';
 export 'src/navigation/shell_tabs.dart' hide showFrostContentTabs;
 export 'src/navigation/split_view.dart' show FrostSplitView;
 export 'src/navigation/toolbar.dart' show FrostToolbar, FrostToolbarItem, FrostToolbarPriority, FrostToolbarTitle;

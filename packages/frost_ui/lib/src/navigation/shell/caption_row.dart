@@ -222,8 +222,9 @@ class _CaptionLead extends StatelessWidget {
               ? const SizedBox.shrink()
               : KeyedSubtree(
                   key: ObjectKey(pageTitle.owner),
-                  // The page header keeps the title for screen readers.
+                  // A page header keeps its title for screen readers.
                   child: ExcludeSemantics(
+                    excluding: !pageTitle.spoken,
                     child: DefaultTextStyle.merge(
                       style: TextStyle(color: brand == null ? tokens.textPrimary : tokens.textSecondary),
                       maxLines: 1,

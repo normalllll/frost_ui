@@ -184,38 +184,6 @@ class _PageHeaderState extends State<FrostPageHeader> with SingleTickerProviderS
   /// The shell row this header gave its title to, if any.
   FrostShellPageTitle? _titleRow;
 
-  /// Whether this page and every page holding its navigator inside the shell
-  /// of [titleRow] are current and on stage. A route over the whole shell, such
-  /// as a dialog, covers the title row too, so it does not count.
-  bool _visible(BuildContext context, FrostShellPageTitle titleRow) {
-    if (!TickerMode.valuesOf(context).enabled) return false;
-    var route = ModalRoute.of(context);
-    while (route != null) {
-      final owner = route.navigator;
-      if (owner == null || !identical(owner.context.getInheritedWidgetOfExactType<FrostShellPageTitleScope>()?.title, titleRow)) break;
-      if (!route.isCurrent && _coveredByPage(route)) return false;
-      route = ModalRoute.of(owner.context);
-    }
-    return true;
-  }
-
-  /// Whether a route above [route] covers it as a page. A page route moves
-  /// with the next route only when that route is a page too, so a dialog,
-  /// sheet or menu above leaves its secondary animation dismissed and the page
-  /// stays the visible one.
-  static bool _coveredByPage(ModalRoute<Object?> route) => route is! PageRoute || !(route.secondaryAnimation?.isDismissed ?? true);
-
-  /// Whether this page, or a page holding its navigator, is being removed.
-  bool _leaving(BuildContext context) {
-    var route = ModalRoute.of(context);
-    while (route != null) {
-      if (!route.isActive) return true;
-      final owner = route.navigator;
-      route = owner == null ? null : ModalRoute.of(owner.context);
-    }
-    return false;
-  }
-
   @override
   void initState() {
     super.initState();
@@ -289,7 +257,7 @@ class _PageHeaderState extends State<FrostPageHeader> with SingleTickerProviderS
     _rowSpan = FrostHeaderRowSpanScope.read(context);
     final height = frostPageHeaderHeight(context);
     final scaler = MediaQuery.textScalerOf(context);
-    final leaving = _leaving(context);
+    final leaving = FrostShellPageTitle.pageLeaving(context);
     var back = FrostPageHeader.leadingFor(context, onBack: widget.onBack);
     // A page leaving its navigator looks as it did at rest until it has gone:
     // it keeps the Back it had, inert, so the header keeps its height, and the
@@ -315,8 +283,8 @@ class _PageHeaderState extends State<FrostPageHeader> with SingleTickerProviderS
     final titleRow = widget.title == null ? null : FrostShellPageTitleScope.maybeOf(context);
     if (!identical(titleRow, _titleRow)) _titleRow?.release(this);
     _titleRow = titleRow;
-    if (titleRow != null && _visible(context, titleRow) && !leaving) {
-      titleRow.claim(this, widget.title!);
+    if (titleRow != null && titleRow.pageVisible(context) && !leaving) {
+      titleRow.claim(this, widget.title!, within: FrostShellPageNameScope.maybeOf(context));
     } else {
       titleRow?.release(this);
     }
