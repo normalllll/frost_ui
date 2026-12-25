@@ -63,9 +63,7 @@ void main() {
               child: FrostWindowCaptionScope(
                 window: window,
                 child: FrostShell(
-                  destinations: [
-                    for (final (index, name) in names.$1.indexed) FrostNavDestination(icon: _icon, label: name, badge: index == 2 ? badge : 0),
-                  ],
+                  destinations: [for (final (index, name) in names.$1.indexed) FrostNavDestination(icon: _icon, label: name, badge: index == 2 ? badge : 0)],
                   secondary: FrostShellSecondary(
                     destinations: [for (final name in names.$2) FrostNavDestination(icon: _icon, label: name)],
                     selectedIndex: selectedSecondary,
@@ -182,6 +180,33 @@ void main() {
     expect(FocusManager.instance.primaryFocus!.context!.findAncestorWidgetOfExactType<_Page>(), isNotNull);
   });
 
+  for (final rail in [true, false]) {
+    testWidgets('in a short window every entry shows its whole focus ring, labelled=$rail', (tester) async {
+      await pump(tester, size: const Size(1000, 360), rail: rail);
+      final entries = find.byWidgetPredicate((widget) => rail ? widget is FrostLabelledNavigationTile : widget is FrostNavItem, skipOffstage: false);
+      var seen = 0;
+      for (final back in [false, true]) {
+        for (var step = 0; step < 14; step++) {
+          if (back) await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+          await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+          if (back) await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+          await tester.pumpAndSettle();
+          final context = FocusManager.instance.primaryFocus!.context!;
+          final view = Scrollable.maybeOf(context)?.context.findRenderObject();
+          if (view is! RenderBox || find.ancestor(of: find.byWidget(context.widget), matching: entries).evaluate().isEmpty) continue;
+          final clip = view.localToGlobal(Offset.zero) & view.size;
+          final ring = FocusManager.instance.primaryFocus!.rect.inflate(3.5);
+          expect(ring.top, greaterThanOrEqualTo(clip.top - .01), reason: 'step $step, back=$back');
+          expect(ring.bottom, lessThanOrEqualTo(clip.bottom + .01), reason: 'step $step, back=$back');
+          expect(ring.left, greaterThanOrEqualTo(clip.left));
+          expect(ring.right, lessThanOrEqualTo(clip.right));
+          seen++;
+        }
+      }
+      expect(seen, greaterThan(8));
+    });
+  }
+
   testWidgets('each entry is announced once with its count and state, and chooses its destination', (tester) async {
     final semantics = tester.ensureSemantics();
     final chosen = <String>[];
@@ -218,7 +243,10 @@ void main() {
   }
 
   testWidgets('the notice keeps its place above the fixed destination', (tester) async {
-    await pump(tester, notice: FrostShellAction(label: 'Update', icon: _icon, onPressed: () {}));
+    await pump(
+      tester,
+      notice: FrostShellAction(label: 'Update', icon: _icon, onPressed: () {}),
+    );
     final notice = tester.getRect(find.byWidgetPredicate((widget) => widget is FrostNavItem && widget.label == 'Update'));
     expect(notice.bottom, lessThanOrEqualTo(rect(tester, '我的').top));
     expect(notice.center.dx, railWidth(tester) / 2);

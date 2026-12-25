@@ -110,13 +110,13 @@ class _LabelledRail extends StatelessWidget {
             child: Column(
               children: [
                 ?header,
-                const SizedBox(height: FrostGap.inline),
                 Expanded(
                   child: _EdgeFadeScrollView(
                     bottomAligned: bottomAligned,
                     // Every entry is built, so Tab reaches the ones out of view.
                     buildsAll: true,
-                    padding: _tileInsets.copyWith(bottom: fixed == null ? FrostGap.section : FrostGap.inline),
+                    // The gap above the first entry is inside the clip, for its focus ring.
+                    padding: _tileInsets.copyWith(top: FrostGap.inline, bottom: fixed == null ? FrostGap.section : FrostGap.inline),
                     below: fixed == null
                         ? null
                         : Column(

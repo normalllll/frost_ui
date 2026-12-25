@@ -153,12 +153,12 @@ class _SidebarNavigation extends StatelessWidget {
           child: Column(
             children: [
               ?header,
-              const SizedBox(height: 6),
               Expanded(
                 child: _EdgeFadeScrollView(
                   bottomAligned: bottomAligned, // The list spans the whole panel so an item can mark its
                   // selection on the panel edge; the items keep the inset.
-                  padding: const EdgeInsets.fromLTRB(_innerPadding, 0, _innerPadding, _navigationScrollTailSpace),
+                  // The gap above the first item is inside the clip, for its focus ring.
+                  padding: const EdgeInsets.fromLTRB(_innerPadding, 6, _innerPadding, _navigationScrollTailSpace),
                   children: [
                     for (var index = 0; index < destinations.length; index++) ...[
                       if (index > 0) const SizedBox(height: 6),
@@ -239,6 +239,9 @@ class _EdgeFadeScrollView extends StatefulWidget {
   final Widget? below;
 
   final List<Widget> children;
+
+  /// The room at the top takes no input, so that a finger just below the bar
+  /// above still reaches the bar's controls.
   final EdgeInsets padding;
 
   @override
@@ -264,7 +267,7 @@ class _EdgeFadeScrollViewState extends State<_EdgeFadeScrollView> {
 
   @override
   Widget build(BuildContext context) {
-    final list = NotificationListener<ScrollMetricsNotification>(
+    final scrolling = NotificationListener<ScrollMetricsNotification>(
       onNotification: (notification) => _update(notification.metrics),
       child: NotificationListener<ScrollNotification>(
         onNotification: (notification) => _update(notification.metrics),
@@ -291,6 +294,7 @@ class _EdgeFadeScrollViewState extends State<_EdgeFadeScrollView> {
         ),
       ),
     );
+    final list = _HitBelow(top: widget.padding.top, child: scrolling);
     final below = widget.below;
     final fadesBottom = _fadeBottom && below == null;
     final masked = FrostEdgeFadeMask(
@@ -317,6 +321,23 @@ class _EdgeFadeScrollViewState extends State<_EdgeFadeScrollView> {
       ],
     );
   }
+}
+
+/// Takes no input in the first [top] of its height.
+class _HitBelow extends SingleChildRenderObjectWidget {
+  const _HitBelow({required this.top, required super.child});
+  final double top;
+  @override
+  RenderObject createRenderObject(BuildContext context) => _RenderHitBelow(top);
+  @override
+  void updateRenderObject(BuildContext context, _RenderHitBelow renderObject) => renderObject.top = top;
+}
+
+class _RenderHitBelow extends RenderProxyBox {
+  _RenderHitBelow(this.top);
+  double top;
+  @override
+  bool hitTestChildren(BoxHitTestResult result, {required Offset position}) => position.dy >= top && super.hitTestChildren(result, position: position);
 }
 
 /// Navigation destination: a square icon tile that expands into a labelled
