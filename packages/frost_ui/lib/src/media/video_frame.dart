@@ -55,6 +55,10 @@ enum FrostVideoControls {
 /// Player-free media controls. Give the frame finite width and height; [video]
 /// owns decoding, fitting and playback. Only releasing a seek calls [onSeek].
 /// Playback time, its slider and arrow shortcuts stay LTR even in RTL content.
+///
+/// Tab takes the controls one after the other, the top strip first, as one part
+/// of the page's order. To keep the focus on the video, as in full screen, put
+/// a [FocusScope] around the frame.
 class FrostVideoFrame extends StatefulWidget {
   const FrostVideoFrame({
     required this.video,
@@ -130,7 +134,8 @@ class FrostVideoFrame extends StatefulWidget {
 }
 
 class _VideoFrameState extends State<FrostVideoFrame> {
-  final _focus = FocusNode(), _barFocus = FocusScopeNode(), _topFocus = FocusScopeNode();
+  final _focus = FocusNode(), _barFocus = FocusNode(), _topFocus = FocusNode();
+  final _order = OrderedTraversalPolicy();
   Timer? _idle;
   final _barPointers = <int>{};
   bool _visible = true, _dragging = false, _barHover = false;
@@ -293,6 +298,49 @@ class _VideoFrameState extends State<FrostVideoFrame> {
     super.dispose();
   }
 
+  /// A strip of controls, at its place in the frame's Tab [order].
+  Widget _strip(FocusNode node, double order, Widget child) => FocusTraversalOrder(
+    order: NumericFocusOrder(order),
+    child: FocusTraversalGroup(
+      child: Semantics(
+        explicitChildNodes: true,
+        child: Focus(
+          focusNode: node,
+          canRequestFocus: false,
+          skipTraversal: true,
+          includeSemantics: false,
+          onFocusChange: (focused) {
+            if (focused) _standBehindControl();
+            _activity();
+          },
+          child: child,
+        ),
+      ),
+    ),
+  );
+
+  // A control that goes away or is disabled hands its focus to what had it
+  // before. That is to be the frame, whose shortcuts then still work, and not
+  // something elsewhere on the page. The focus itself does not move here.
+  void _standBehindControl() {
+    final control = FocusManager.instance.primaryFocus;
+    if (control == null) return;
+    _focus.requestFocus();
+    control.requestFocus();
+  }
+
+  // Tab brings back controls that are away, but they can take the focus only
+  // once they are built, so the step into them waits for that.
+  bool _enterReturning(KeyEvent event) {
+    final builtWithControls = _focus.skipTraversal;
+    if (!_focus.hasPrimaryFocus || _heldHidden || builtWithControls) return false;
+    if (!const SingleActivator(LogicalKeyboardKey.tab).accepts(event, HardwareKeyboard.instance)) return false;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && _focus.hasPrimaryFocus) _focus.nextFocus();
+    });
+    return true;
+  }
+
   Widget _button(FrostIconData icon, String label, VoidCallback? action, {FrostControlSize size = FrostControlSize.compact}) =>
       FrostMediaButton.icon(label: label, size: size, onPressed: _enabled && action != null ? () => _invoke(action) : null, icon: icon);
   @override
@@ -340,9 +388,14 @@ class _VideoFrameState extends State<FrostVideoFrame> {
           );
     Widget frame = Focus(
       focusNode: _focus,
+      // A stop of its own only while there are no controls to stop at.
+      skipTraversal: _shown,
+      onFocusChange: (focused) {
+        if (focused && HardwareKeyboard.instance.isLogicalKeyPressed(LogicalKeyboardKey.tab)) _activity();
+      },
       onKeyEvent: (_, event) {
         if (event is KeyDownEvent || event is KeyRepeatEvent) _activity();
-        return KeyEventResult.ignored;
+        return _enterReturning(event) ? KeyEventResult.handled : KeyEventResult.ignored;
       },
       child: MouseRegion(
         onEnter: (_) => _activity(),
@@ -379,13 +432,13 @@ class _VideoFrameState extends State<FrostVideoFrame> {
                 child: FrostPresenceMaterial(
                   child: FrostPresence(
                     visible: _shown,
-                    child: FocusScope(
-                      node: _topFocus,
-                      onFocusChange: (_) => _activity(),
+                    child: _strip(
+                      _topFocus,
+                      1,
                       // A lone Back takes the pointer with its margins, up to the
                       // corner, and the picture has the rest of the strip. With
                       // actions the strip is a bar across the whole picture.
-                      child: Align(
+                      Align(
                         alignment: AlignmentDirectional.topStart,
                         heightFactor: 1,
                         child: MouseRegion(
@@ -450,10 +503,10 @@ class _VideoFrameState extends State<FrostVideoFrame> {
               child: FrostPresenceMaterial(
                 child: FrostPresence(
                   visible: _shown,
-                  child: FocusScope(
-                    node: _barFocus,
-                    onFocusChange: (_) => _activity(),
-                    child: Listener(
+                  child: _strip(
+                    _barFocus,
+                    2,
+                    Listener(
                       onPointerDown: (event) {
                         _barPointers.add(event.pointer);
                         _activity();
@@ -545,6 +598,10 @@ class _VideoFrameState extends State<FrostVideoFrame> {
     for (final binding in bindings.entries) {
       frame = frame.frostShortcut(binding.key, binding.value);
     }
+    frame = FocusTraversalGroup(
+      policy: _order,
+      child: FocusTraversalOrder(order: const NumericFocusOrder(0), child: frame),
+    );
     return _live ? Semantics(container: true, value: labels.live, child: frame) : frame;
   }
 }
