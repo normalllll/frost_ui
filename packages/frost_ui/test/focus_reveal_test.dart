@@ -8,6 +8,8 @@ import 'support.dart';
 /// The ring's outer edge outside a surface: a gap of 2 and a line of 1.5.
 const _ring = 3.5;
 
+void _disposeNode(FocusNode node) => node.dispose();
+
 void main() {
   late ScrollController scroll;
   setUp(() => scroll = ScrollController());
@@ -112,6 +114,104 @@ void main() {
       expect(cleared, greaterThan(20));
     });
   }
+
+  for (final nested in [false, true]) {
+    testWidgets('a page is entered at its pinned header wherever its list stands, nested=$nested', (tester) async {
+      final before = FocusNode(), first = FocusNode(), last = FocusNode();
+      addTearDown(before.dispose);
+      addTearDown(first.dispose);
+      addTearDown(last.dispose);
+      final page = FrostPinnedChrome(
+        extent: 56,
+        chrome: Row(
+          children: [
+            for (final (node, name) in [(first, 'first'), (last, 'last')]) card(name, height: 40, width: 100, node: node),
+          ],
+        ),
+        body: grid(spacer: true),
+      );
+      final outer = FocusNode();
+      addTearDown(outer.dispose);
+      await open(
+        tester,
+        Row(
+          children: [
+            // A rail, down to the foot of the window.
+            Column(
+              mainAxisAlignment: MainAxisAlignment.end,
+              children: [FocusTraversalGroup(child: card('rail', height: 40, width: 60, node: before))],
+            ),
+            Expanded(
+              child: nested
+                  ? FrostPinnedChrome(
+                      extent: 48,
+                      chrome: card('outer', height: 40, node: outer),
+                      body: Padding(padding: const EdgeInsets.only(top: 48), child: page),
+                    )
+                  : page,
+            ),
+          ],
+        ),
+      );
+      for (final share in [0.0, .5, 1.0]) {
+        scroll.jumpTo(scroll.position.maxScrollExtent * share);
+        await tester.pumpAndSettle();
+        final offset = scroll.offset;
+        before.requestFocus();
+        await tester.pump();
+        for (final node in [if (nested) outer, first, last]) {
+          await tab(tester);
+          expect(node.hasPrimaryFocus, isTrue, reason: '$share');
+        }
+        for (final node in [first, if (nested) outer, before]) {
+          await tab(tester, back: true);
+          expect(node.hasPrimaryFocus, isTrue, reason: 'back at $share');
+        }
+        expect(scroll.offset, offset);
+        last.requestFocus();
+        await tester.pump();
+        await tab(tester);
+        expect(focused().height, 130, reason: 'a card at $share');
+      }
+    });
+  }
+
+  testWidgets('pages side by side are walked one after the other, on to what follows and back', (tester) async {
+    final names = ['before', 'a', 'a0', 'a1', 'a2', 'a3', 'b', 'b0', 'b1', 'b2', 'b3', 'after'];
+    final nodes = {for (final name in names) name: FocusNode()};
+    addTearDown(() => nodes.values.forEach(_disposeNode));
+    Widget page(String name) => Expanded(
+      child: FrostPinnedChrome(
+        extent: 48,
+        chrome: card(name, height: 40, node: nodes[name]),
+        body: ListView(
+          primary: false,
+          padding: const EdgeInsets.only(top: 48),
+          children: [for (var i = 0; i < 4; i++) card('$name$i', height: 60, node: nodes['$name$i'])],
+        ),
+      ),
+    );
+    await open(
+      tester,
+      Column(
+        children: [
+          card('before', height: 40, node: nodes['before']),
+          Expanded(child: Row(children: [page('a'), page('b')])),
+          card('after', height: 40, node: nodes['after']),
+        ],
+      ),
+    );
+    nodes['before']!.requestFocus();
+    await tester.pump();
+    for (final name in names.skip(1)) {
+      await tab(tester);
+      expect(nodes[name]!.hasPrimaryFocus, isTrue, reason: name);
+    }
+    for (final name in names.reversed.skip(1)) {
+      await tab(tester, back: true);
+      expect(nodes[name]!.hasPrimaryFocus, isTrue, reason: 'back to $name');
+    }
+  });
 
   testWidgets('a card in a shelf gets its room in both scroll views', (tester) async {
     await open(

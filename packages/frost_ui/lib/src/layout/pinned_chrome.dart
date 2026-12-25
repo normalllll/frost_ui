@@ -45,6 +45,9 @@ part 'pinned_sections_sliver.dart';
 /// reserved height, so its scroll position, spacer and refresh header do not
 /// move; content shows through where the row was.
 ///
+/// Tab goes through the controls of the bar before those of the body, wherever
+/// the body has scrolled to.
+///
 /// On narrow windows a suggesting search field in the chrome's page header
 /// lists its suggestions over the body: the body stays laid out underneath,
 /// hidden, and comes back as it was when the suggestions close.
@@ -241,6 +244,7 @@ class _FpPinnedChromeState extends State<FrostPinnedChrome> with SingleTickerPro
   }
 
   final _band = _SectionsBand();
+  late final _traversal = _ChromeFirstTraversalPolicy(_away);
 
   @override
   void dispose() {
@@ -455,8 +459,28 @@ class _FpPinnedChromeState extends State<FrostPinnedChrome> with SingleTickerPro
     );
     return FrostHeaderSearchBodyScope(
       link: _search,
-      child: FrostHeaderSearchPage(link: _search, child: bars),
+      child: FocusTraversalGroup(
+        policy: _traversal,
+        child: FrostHeaderSearchPage(link: _search, child: bars),
+      ),
     );
+  }
+}
+
+/// Reading order with the bar before the body. By position alone, what a lazy
+/// list keeps built above the viewport would come before the bar.
+class _ChromeFirstTraversalPolicy extends ReadingOrderTraversalPolicy {
+  _ChromeFirstTraversalPolicy(this.away);
+
+  /// Tells this bar's body from that of a pinned bar around it.
+  final FrostChromeScrollAway away;
+
+  bool _inBody(FocusNode node) => identical(node.context?.getInheritedWidgetOfExactType<_PinnedBodyScope>()?.away, away);
+
+  @override
+  Iterable<FocusNode> sortDescendants(Iterable<FocusNode> descendants, FocusNode currentNode) {
+    final sorted = super.sortDescendants(descendants, currentNode).toList();
+    return [...sorted.where((node) => !_inBody(node)), ...sorted.where(_inBody)];
   }
 }
 
