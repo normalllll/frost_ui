@@ -523,7 +523,45 @@ class FrostPalettes {
     );
   }
 
+  /// These palettes with a softer neutral dark: darker surfaces a smaller step
+  /// apart, fainter lines and less bright text, for pages of covers and long
+  /// reading. The light palettes and the cool and warm dark ones stay, and so do
+  /// the accents. Accents can also be changed after it.
+  FrostPalettes withSoftDark() => FrostPalettes(
+    lightDefaultAccent: lightDefaultAccent,
+    darkDefaultAccent: darkDefaultAccent,
+    accentPresets: accentPresets,
+    categorical: categorical,
+    lightNeutral: lightNeutral,
+    lightCool: lightCool,
+    lightWarm: lightWarm,
+    darkNeutral: _softDarkNeutral.copyWith(accent: darkDefaultAccent),
+    darkCool: darkCool,
+    darkWarm: darkWarm,
+  );
+
   static const _pink = Color(0xFFF0729F);
+
+  /// Every role in the order it has in the standard neutral dark.
+  static const _softDarkNeutral = FrostThemeTokens(
+    brightness: Brightness.dark,
+    tone: FrostTone.neutral,
+    accent: _pink,
+    canvas: Color(0xFF121212),
+    surface: Color(0xFF161616),
+    surfaceRaised: Color(0xFF1D1D1D),
+    surfaceInset: Color(0xFF131313),
+    surfaceMuted: Color(0xFF1A1A1A),
+    surfaceTint: Color(0xFF232323),
+    textPrimary: Color(0xFFD6D6D6),
+    textSecondary: Color(0xFF9E9E9E),
+    disabledText: Color(0x40DBDBDB),
+    line: Color(0xFF3C3C3C),
+    hoverSurface: Color(0xFF1D1D1D),
+    pressedSurface: Color(0xFF232323),
+    threadLine: Color(0xFF606060),
+    shadow: Color(0x52000000),
+  );
 
   /// The standard palettes with the default pink accent.
   static const pink = FrostPalettes(

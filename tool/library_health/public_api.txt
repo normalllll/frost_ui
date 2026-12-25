@@ -918,6 +918,7 @@ member	FrostPalettes.copyWith	foundation/tokens.dart	-	baseline-20261102
 member	FrostPalettes.defaultAccent	foundation/tokens.dart	-	baseline-20261102
 member	FrostPalettes.palette	foundation/tokens.dart	-	baseline-20261102
 member	FrostPalettes.pink	foundation/tokens.dart	-	baseline-20261102
+member	FrostPalettes.withSoftDark	foundation/tokens.dart	-	reviewed:20261225:pass: Apps may not define surface colors, so only Frost can offer a softer neutral dark; it takes no colors and leaves every default unchanged.
 member	FrostPinnedChromeCorners.all	layout/pinned_chrome_glass.dart	-	baseline-20261102
 member	FrostPinnedChromeCorners.bottom	layout/pinned_chrome_glass.dart	-	baseline-20261102
 member	FrostPinnedChromeCorners.top	layout/pinned_chrome_glass.dart	-	baseline-20261102
